@@ -1,0 +1,296 @@
+<?php
+
+use App\Http\Controllers\Api\AttendanceApiController;
+use App\Http\Controllers\Api\AuthApiController;
+use App\Http\Controllers\Api\CallReviewApiController;
+use App\Http\Controllers\Api\CelebrationApiController;
+use App\Http\Controllers\Api\LeaveApiController;
+use App\Http\Controllers\Api\SalesLeadApiController;
+use App\Http\Controllers\Api\UserLocationApiController;
+use App\Http\Controllers\Api\UsersApiController;
+use App\Http\Controllers\Api\DesktopSettingApiController;
+use App\Http\Controllers\Api\EnrollmentTokenApiController;
+use App\Http\Controllers\Api\FaceRecognitionApiController;
+use App\Http\Controllers\Api\PolicyApiController;
+use App\Http\Controllers\Api\DeviceApiController;
+use App\Http\Controllers\Api\OnDutyApiController;
+use App\Http\Controllers\Api\SalarySlipApiController;
+use App\Http\Controllers\Api\DeviceCommandApiController;
+use App\Http\Controllers\Api\WorkFromHomeApiController;
+use App\Http\Controllers\Api\CompOffApiController;
+use App\Http\Controllers\Api\NotificationApiController;
+use App\Http\Controllers\Api\PulseScreenshotApiController;
+use App\Http\Controllers\Api\PulseBrowserActivityApiController;
+use App\Http\Controllers\Api\PulseAppActivityApiController;
+use App\Http\Controllers\Api\PulseLivestreamApiController;
+use Illuminate\Support\Facades\Route;
+
+// PROTECTED ROUTES
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthApiController::class, 'logout']);
+    Route::get('/me', [AuthApiController::class, 'me']);
+});
+
+Route::prefix('v1')->group(function () {
+
+    Route::post('/login', [AuthApiController::class, 'login']);
+
+    Route::middleware(['tenant', 'auth:sanctum'])->group(function () {
+        
+          // Get notifications - app_id in URL
+        Route::get('/notifications', [NotificationApiController::class, 'index']);
+        
+        //
+         Route::post('/update-notification', [NotificationApiController::class, 'update']);
+
+
+        // Attendance APIs
+        Route::get('/user-locations/{user_id}', [AttendanceApiController::class, 'userLocations']);
+        Route::post('/user-punch', [AttendanceApiController::class, 'userPunch']);
+        Route::get('/user-punches', [AttendanceApiController::class, 'getUserPunches']);
+
+
+        // Attendance Punch Audit
+        Route::get('/attendance-punch-audit', [AttendanceApiController::class, 'getAttendancePunchAudit']);
+        Route::post('/attendance-punch-audit', [AttendanceApiController::class, 'storeAttendancePunchAudit']);
+        
+        Route::post('/punch-request', [AttendanceApiController::class, 'punchRequest']);
+        
+ 
+        // Manager/Admin - Get pending punch requests
+        Route::get('/punch-request', [AttendanceApiController::class, 'getPunchRequests']);
+ 
+        // Manager/Admin - Approve / Reject punch request
+        Route::post('/attendance/punch-request/update-status', [AttendanceApiController::class, 'processPunchRequest']);
+        // Route::get('/leave-requests', [LeaveApiController::class, 'getLeaveRequests']);
+        // Manager/Admin - Get pending leave requests
+        Route::get('/leave-requests', [LeaveApiController::class, 'leaveRequests']);
+         Route::post('/leave-request/update-status', [LeaveApiController::class, 'updateStatus']);
+       
+       
+        // Work From Home Request APIs
+
+        Route::post('/wfh/requests', [WorkFromHomeApiController::class,'getWorkFromHomeRequests']);
+
+        Route::post('/wfh/apply', [WorkFromHomeApiController::class, 'applyWorkFromHome']);
+
+        Route::post('/wfh/status', [WorkFromHomeApiController::class, 'updateWorkFromHomeStatus']);
+
+        Route::get('/wfh/manager', [WorkFromHomeApiController::class, 'getManagerWorkFromHomeRequests']);
+
+       
+          // comp off api 
+        
+        Route::post('/comp-off/requests', [CompOffApiController::class,'getCompOffRequests']);
+        Route::post('/comp-off/apply', [CompOffApiController::class,'applyCompOff']);
+        Route::post('/comp-off/status', [CompOffApiController::class,'updateCompOffStatus']);
+        Route::get('/comp-off/manager', [CompOffApiController::class, 'getManagerCompOffRequests']);
+      
+        
+       
+ 
+         // Manager/Admin - Get pending punch requests
+         Route::get('/punch-request', [AttendanceApiController::class, 'getPunchRequests']);
+ 
+        // Manager/Admin - Approve / Reject punch request
+         Route::post('/punch-request/{id}/process', [AttendanceApiController::class, 'processPunchRequest']);
+ 
+
+        // Holidays APIs
+        Route::get('/holidays', [AttendanceApiController::class, 'holidays']);
+
+        // Get Users APIs
+        Route::get('/users', [UsersApiController::class, 'getUsersApi']);
+
+        // Call Review APIs
+        Route::get('/reviews', [CallReviewApiController::class, 'getCallReviews']);
+        Route::post('/reviews/saveCallLog', [CallReviewApiController::class, 'saveCallReview']);
+        Route::post('/reviews/saveMultipleCallLogs', [CallReviewApiController::class, 'saveMultipleCallReviews']);
+        Route::post('/reviews/saveNote', [CallReviewApiController::class, 'saveNoteCallReview']);
+        Route::post('/reviews/saveRecording', [CallReviewApiController::class,'saveRecordingCallReview']);
+        Route::get('/reviews/{id}/history', [CallReviewApiController::class, 'history']);
+        Route::get('/leads/{lead_id}/recordings', [CallReviewApiController::class, 'getLeadRecordings']);
+        Route::get('/candidates/{candidate_id}/recordings',[CallReviewApiController::class, 'getCandidateRecordings']);
+        Route::post('/update-call-review', [CallReviewApiController::class, 'updateCallReview']);
+ 
+        
+
+        // Leave Api  vis
+        Route::get('/leave/balance', [LeaveApiController::class, 'leaveBalance']);
+        Route::post('/leave/apply', [LeaveApiController::class, 'applyLeave']);
+        Route::get('/leave/history', [LeaveApiController::class, 'leaveHistory']);
+        
+          // On Duty Request APIs
+ 
+        // Manager/Admin - Get pending On Duty requests vishal
+        Route::post('/on-duty-requests', [OnDutyApiController::class, 'getOnDutyRequests']);
+ 
+        // on duty apply status  
+        Route::post('/on-duty/apply', [OnDutyApiController::class, 'applyOnDuty' ]);
+ 
+        // on Duty status
+        Route::post('/on-duty/status', [OnDutyApiController::class, 'updateOnDutyStatus']);
+ 
+        //on duty manager
+        Route::get('/on-duty/manager', [ OnDutyApiController::class,'getManagerOnDutyRequests']);
+ 
+
+        // Attendance Setting Api
+        Route::get('/getAttendancePunchSettingApi', [AttendanceApiController::class, 'getAttendancePunchSettingApi']);
+
+        // Call Review Setting Api
+        Route::get('/getCallReviewSettingApi', [CallReviewApiController::class, 'getCallReviewSettingApi']);
+
+        // Create Lead in Sales CRM
+        Route::post('/createSalesLeadApi', [SalesLeadApiController::class, 'createSalesLeadApi']);
+        Route::post('/updateSalesLeadApi', [SalesLeadApiController::class, 'updateSalesLeadApi']);
+
+        // Celebration Api
+        Route::get('/celebrations', [CelebrationApiController::class, 'celebrations']);
+
+        // User Location tracking endpoint
+        Route::post('/user/location', [UserLocationApiController::class, 'store']);
+        Route::get('/user/location', [UserLocationApiController::class, 'index']);
+        Route::post('/user/fcm-token', [UsersApiController::class, 'updateFcmToken']);
+        
+           // Settings API
+         Route::get('/desktopsettings', [DesktopSettingApiController::class, 'index']);
+ 
+         // Pulse Screenshot API
+         Route::post('/pulse-screenshot', [PulseScreenshotApiController::class, 'store']);
+         // Salary Slip API
+        Route::post('/salary-slip', [SalarySlipApiController::class, 'show']);
+         
+         // API 1: Enrollment Token / QR Generate
+        Route::post('/enrollment-token', [EnrollmentTokenApiController::class, 'store']);
+ 
+        // API 2: Policy Create / Update
+        // Route::post('/policy', [PolicyApiController::class, 'storeOrUpdate']);
+ 
+        // API 3: Policy Get
+        // Route::get('/policy', [PolicyApiController::class, 'getPolicyByDevice']);
+        // Route::get('/policy/{device_id}', [PolicyApiController::class, 'getPolicyByDevice']);
+        
+        // Route::get('/policy', [PolicyApiController::class, 'getPolicyByDevice']);
+        // Route::get('/policy/{device_id}', [PolicyApiController::class, 'getPolicyByDevice']);
+        
+        Route::post('/policies', [PolicyApiController::class, 'storeOrUpdate']);
+        Route::post('/policy', [PolicyApiController::class, 'storeOrUpdate']);
+        Route::get('/policies/{device_id?}', [PolicyApiController::class, 'getPolicyByDevice']);
+        Route::get('/policy/{device_id?}', [PolicyApiController::class, 'getPolicyByDevice']);
+        Route::get('/policy-param-list', [PolicyApiController::class, 'getParamList']);
+        Route::get('/policy-params', [PolicyApiController::class, 'getParamList']);
+        
+        // MDM Public Policy Root routes for legacy APKs (without /v1 prefix)
+        // Route::match(['get', 'post'], '/policy/{asset_id?}', [PolicyApiController::class, 'getPolicyByDevice']);
+        // Route::match(['get', 'post'], '/policies/{asset_id?}', [PolicyApiController::class, 'getPolicyByDevice']);
+     
+        // API 4: Device Register
+        Route::post('/devices/register', [DeviceApiController::class, 'register']);
+     
+        // API 5: Command Create
+        Route::post('/devices/commands', [DeviceCommandApiController::class, 'store']);
+        Route::post('/devices/{device_id}/commands', [DeviceCommandApiController::class, 'store']);
+     
+        // API 6: Command List / Poll (Device polls pending commands)
+        Route::get('/devices/commands', [DeviceCommandApiController::class, 'index']);
+        Route::get('/devices/{device_id}/commands', [DeviceCommandApiController::class, 'index']);
+     
+        // API 7: Command Acknowledge
+        Route::post('/devices/commands/ack', [DeviceCommandApiController::class, 'acknowledge']);
+        Route::post('/devices/{device_id}/commands/{command_id}/ack', [DeviceCommandApiController::class, 'acknowledge']);
+        
+        Route::post('/devices/fcm-command', [DeviceCommandApiController::class, 'fcmCommand']);
+        Route::post('/devices/{asset_id}/fcm-command', [DeviceCommandApiController::class, 'fcmCommand']);
+        Route::post('/assets/fcm-command', [DeviceCommandApiController::class, 'fcmCommand']);
+        Route::post('/assets/{asset_id}/fcm-command', [DeviceCommandApiController::class, 'fcmCommand']);
+        Route::post('/fcm/command', [DeviceCommandApiController::class, 'fcmCommand']);
+ 
+        // API 9: Devices List (For Admin Panel)
+        Route::get('/devices', [DeviceApiController::class, 'index']);
+        
+        // API 8: Device Heartbeat
+        Route::post('/devices/heartbeat', [DeviceApiController::class, 'heartbeat']);
+        Route::post('/devices/{device_id}/heartbeat', [DeviceApiController::class, 'heartbeat']);
+        
+        // //shikhar
+        // Route::delete('/leave/delete/{id}', [LeaveApiController::class, 'deleteLeave']);
+        // Route::get('/leave/transactions', [LeaveApiController::class, 'leaveTransactions']);
+ 
+        // // Manager / Admin Leave Management APIs
+        // Route::get('/manager/leave-requests', [LeaveApiController::class, 'managerLeaveRequests']);
+        // Route::post('/manager/leave-requests/{id}/process', [LeaveApiController::class, 'processLeaveRequest']);
+        // Route::post('/manager/leave-requests/{id}/approve', [LeaveApiController::class, 'approveLeave']);
+        // Route::post('/manager/leave-requests/{id}/reject', [LeaveApiController::class, 'rejectLeave']);
+ 
+        // Route::get('/leave/details/{id}', [LeaveApiController::class, 'getLeaveDetails']);
+        // Route::post('/leave/update/{id}', [LeaveApiController::class, 'updateLeave']);
+ 
+    
+ 
+    // Face Recognition API aliases
+    Route::post('/face-recognition', [FaceRecognitionApiController::class, 'store']);
+    Route::get('/face-recognition/{user_id?}', [FaceRecognitionApiController::class, 'show']);
+    
+     // Pulse Screenshots
+        Route::post('/pulse-screenshot', [PulseScreenshotApiController::class, 'store']);
+        Route::post('/pulse/screenshot', [PulseScreenshotApiController::class, 'store']);
+        Route::get('/pulse-screenshot', [PulseScreenshotApiController::class, 'index']);
+        Route::get('/pulse/screenshots', [PulseScreenshotApiController::class, 'index']);
+        
+
+        // Pulse Browser Activity
+        Route::post('/pulse-browser-activity', [PulseBrowserActivityApiController::class, 'store']);
+        Route::post('/pulse/browser-activity', [PulseBrowserActivityApiController::class, 'store']);
+        Route::get('/pulse-browser-activity', [PulseBrowserActivityApiController::class, 'index']);
+        Route::get('/pulse/browser-activity', [PulseBrowserActivityApiController::class, 'index']);
+
+        // Pulse Application Activity
+        Route::post('/pulse-app-activity', [PulseAppActivityApiController::class, 'store']);
+        Route::post('/pulse/app-activity', [PulseAppActivityApiController::class, 'store']);
+        Route::get('/pulse-app-activity', [PulseAppActivityApiController::class, 'index']);
+        Route::get('/pulse/app-activity', [PulseAppActivityApiController::class, 'index']);
+
+        // UNIView Live Screen Streaming APIs
+        Route::post('/pulse/livestream/status', [PulseLivestreamApiController::class, 'checkStatus']);
+        Route::post('/pulse-livestream/status', [PulseLivestreamApiController::class, 'checkStatus']);
+        Route::post('/pulse/livestream/frame', [PulseLivestreamApiController::class, 'uploadFrame']);
+        Route::post('/pulse-livestream/frame', [PulseLivestreamApiController::class, 'uploadFrame']);
+        Route::post('/pulse/livestream/start', [PulseLivestreamApiController::class, 'startSession']);
+        Route::post('/pulse/livestream/stop', [PulseLivestreamApiController::class, 'stopSession']);
+        Route::get('/pulse/livestream/feed/{userId}', [PulseLivestreamApiController::class, 'getFeed']);
+        Route::get('/pulse/livestream/online-users', [PulseLivestreamApiController::class, 'getOnlineUsers']);
+    
+    });
+    
+    // Public Service Agent Endpoints (Background Client Sync)
+    Route::get('/desktopsettings', [DesktopSettingApiController::class, 'index']);
+    Route::get('/desktop-settings', [DesktopSettingApiController::class, 'index']);
+    Route::post('/pulse-screenshot', [PulseScreenshotApiController::class, 'store']);
+    Route::post('/pulse/screenshot', [PulseScreenshotApiController::class, 'store']);
+    Route::post('/pulse-browser-activity', [PulseBrowserActivityApiController::class, 'store']);
+    Route::post('/pulse/browser-activity', [PulseBrowserActivityApiController::class, 'store']);
+    Route::post('/pulse-app-activity', [PulseAppActivityApiController::class, 'store']);
+    Route::post('/pulse/app-activity', [PulseAppActivityApiController::class, 'store']);
+    
+    
+    
+    Route::get('/mobile-apps/{application}/download-latest', [EnrollmentTokenApiController::class, 'downloadLatestApk']);
+    Route::get('/mobile-apps/{application}/latest.apk', [EnrollmentTokenApiController::class, 'downloadLatestApk']);
+ 
+    
+});
+Route::get('/mobile-apps/{application}/download-latest', [EnrollmentTokenApiController::class, 'downloadLatestApk']);
+Route::get('/mobile-apps/{application}/latest.apk', [EnrollmentTokenApiController::class, 'downloadLatestApk']);
+
+
+
+
+
+
+
+// Route::get('/toolsMasterSettings', [ToolsMasterApiController::class, 'index']);
+
+// Route::get('/atsClientsSysConfigAPI/{customer_code}', [AtsClientsSysConfigApiController::class, 'getAtsSysConfig']);
+
+// Route::get('/lmsClientsSysConfigAPI/{customer_code}', [LmsClientsSysConfigApiController::class, 'getLmsSysConfig']);

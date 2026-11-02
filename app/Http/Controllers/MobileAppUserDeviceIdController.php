@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\MobileAppUserDeviceId;
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Collection;
+
+class MobileAppUserDeviceIdController extends Controller
+{
+    /**
+     * Fetch the mobile apps list from the shared Unibs tools API.
+     * Returns a plain collection of ['id' => ..., 'app_name' => ...] items.
+     * Used by both create() (dropdown options) and index() (name lookup).
+     */
+    private function fetchMobileApps(): Collection
+    {
+        $response = Http::withHeaders([
+            'Content-Type'  => 'application/json',
+            'Authorization' => 'Bearer 4230|MKHLTFXtlB5aMJMZayKXvJo4fXChkhUreUnX76Pe810acc1e',
+        ])->get(
+            'https://tools.unibs.in/api/unioneClientsSysConfigApi/uni'
+        );
+
+        if ($response->successful()) {
+            return collect($response->json('data.mobile_apps', []));
+        }
+
+        return collect();
+    }
+
+    public function index(Request $request)
+    {
+        $query = MobileAppUserDeviceId::query();
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+
+            $query->where(function ($q) use ($search) {
+                $q->where('device_id', 'like', '%' . $search . '%')
+                    ->orWhere('mobile_number', 'like', '%' . $search . '%');
+            });
+        }
+
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        if ($request->filled('app_id')) {
+            $query->where('app_id', $request->app_id);
+        }
+
+        if ($request->filled('active')) {
+            $query->where('active', $request->active);
+        }
+
+        $devices = $query
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        // user_id => name, for just the users shown on this page's rows
+        $userIds = $devices->pluck('user_id')->filter()->unique()->values();
+
+        $userNames = User::whereIn('id', $userIds)
+            ->pluck('name', 'id');
+
+        // Full mobile apps list from the API — used both to render app
+        // names in the table and to populate the "App" filter dropdown
+        $mobileApps = $this->fetchMobileApps();
+
+        $appNames = $mobileApps->pluck('app_name', 'id');
+
+        // Only the users who actually have a device registered,
+        // for the "User" filter dropdown
+        $filterUsers = User::whereIn(
+            'id',
+            MobileAppUserDeviceId::query()->distinct()->pluck('user_id')
+        )
+            ->orderBy('name')
+            ->get();
+
+        return view(
+            'mobile_app_user_device_id.index',
+            compact('devices', 'userNames', 'appNames', 'mobileApps', 'filterUsers')
+        );
+    }
+
+    public function create()
+    {
+        $users = User::where('status', 'Active')
+            ->orderBy('name')
+            ->get();
+
+        $mobileApps = $this->fetchMobileApps();
+
+        return view(
+            'mobile_app_user_device_id.create',
+            compact('users', 'mobileApps')
+        );
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'app_id' => 'required|integer',
+            'device_id' => 'required|string|max:255',
+            'mobile_number' => 'nullable|string|max:20',
+            'active' => 'required|in:yes,no',
+        ]);
+
+        $validated['created_by'] = Auth::id();
+        $validated['updated_by'] = Auth::id();
+
+        MobileAppUserDeviceId::create($validated);
+
+        return redirect()
+            ->route('mobile-app-user-devices.index')
+            ->with('success', 'Device registered successfully.');
+    }
+
+    public function edit(MobileAppUserDeviceId $mobileAppUserDevice)
+    {
+        $users = User::where('status', 'Active')
+            ->orderBy('name')
+            ->get();
+
+        $mobileApps = $this->fetchMobileApps();
+
+        return view(
+            'mobile_app_user_device_id.edit',
+            compact('mobileAppUserDevice', 'users', 'mobileApps')
+        );
+    }
+
+    public function update(
+        Request $request,
+        MobileAppUserDeviceId $mobileAppUserDevice
+    ) {
+        $validated = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'app_id' => 'required|integer',
+            'device_id' => 'required|string|max:255',
+            'mobile_number' => 'nullable|string|max:20',
+            'active' => 'required|in:yes,no',
+        ]);
+
+        $validated['updated_by'] = Auth::id();
+
+        $mobileAppUserDevice->update($validated);
+
+        return redirect()
+            ->route('mobile-app-user-devices.index')
+            ->with('success', 'Device updated successfully.');
+    }
+
+    public function destroy(MobileAppUserDeviceId $mobileAppUserDevice)
+    {
+        $mobileAppUserDevice->delete();
+
+        return redirect()
+            ->route('mobile-app-user-devices.index')
+            ->with('success', 'Device deleted successfully.');
+    }
+}

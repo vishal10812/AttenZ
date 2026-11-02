@@ -1,0 +1,1160 @@
+@extends('layouts.app')
+
+@section('title', 'Create Timesheet | Unibs Tools')
+
+@section('content')
+
+<style>
+    .working-time-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 6px;
+    }
+
+    .working-time-box {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .time-field {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .time-field select {
+        width: 100%;
+        height: 38px;
+        padding: 0 38px 0 12px;
+        border: 1px solid #dee2e6;
+        border-radius: 7px;
+        background-color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        color: #343a40;
+        cursor: pointer;
+    }
+
+    .time-field select:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 .15rem rgba(13, 110, 253, .10);
+        outline: none;
+    }
+
+    .time-unit {
+        position: absolute;
+        right: 28px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 11px;
+        font-weight: 700;
+        color: #6c757d;
+        pointer-events: none;
+        background: #fff;
+    }
+
+    .day-card {
+        border: 1px solid #e5e7eb !important;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .day-card .card-header {
+        background: #f8f9fa;
+        padding: 10px 15px;
+    }
+
+    .task-row {
+        background: #fff;
+        border-color: #e5e7eb !important;
+    }
+
+    .remove-task {
+        cursor: pointer;
+        z-index: 5;
+    }
+
+    .remove-task:hover {
+        opacity: .7;
+    }
+
+    .day-total {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    #weekTotal {
+        font-size: 20px;
+    }
+
+    .day-header-inline {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap !important;
+        gap: 18px;
+        padding: 10px 14px !important;
+        min-width: 0;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .day-header-inline .day-date {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 14px;
+    }
+
+    .attendance-summary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1 0 auto;
+        flex-wrap: nowrap !important;
+        gap: 24px;
+        min-width: max-content;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        white-space: nowrap;
+    }
+
+    .attendance-summary .summary-item {
+        display: inline-flex;
+        align-items: center;
+        flex: 0 0 auto;
+        gap: 6px;
+        min-width: max-content;
+        white-space: nowrap;
+    }
+
+    .attendance-summary .summary-label {
+        color: #64748b;
+        font-size: 14px;
+        display: inline;
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    .attendance-summary .summary-value {
+        font-size: 15px;
+        font-weight: 700;
+        display: inline;
+        white-space: nowrap;
+    }
+
+    .attendance-summary .effort-limit-message {
+        display: none;
+        flex: 0 0 auto;
+        margin: 0;
+        color: #dc3545;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .attendance-summary.effort-exceeded .effort-limit-message {
+        display: none;
+    }
+
+    .day-header-inline .day-total-wrap {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 14px;
+        margin-left: auto;
+    }
+
+    .day-card.effort-exceeded {
+        border-color: #dc3545 !important;
+    }
+
+    .attendance-summary.effort-exceeded {
+        background: #fff0f0;
+        border-color: #dc3545;
+    }
+
+    .effort-limit-message {
+        color: #dc3545;
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 8px;
+    }
+
+    .subactivity-select.is-invalid {
+        border-color: #dc3545 !important;
+    }
+
+    .validation-summary {
+        display: none;
+        padding: 12px;
+        margin-bottom: 16px;
+        color: #842029;
+        background: #f8d7da;
+        border: 1px solid #f5c2c7;
+        border-radius: 6px;
+    }
+
+    @media (max-width: 767.98px) {
+        .day-header-inline {
+            gap: 14px;
+        }
+
+        .attendance-summary {
+            gap: 18px;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+
+    @include('partials.message')
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0 fw-semibold">
+            <i class="fa-solid fa-calendar-week me-2 text-primary"></i>
+            New Weekly Timesheet
+        </h4>
+
+        <a href="{{ route('timesheets.index') }}"
+           class="btn btn-outline-secondary">
+            <i class="fa fa-arrow-left"></i>
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">
+                    Pick any date within the week
+                </label>
+
+                <div class="d-flex align-items-end gap-2 flex-wrap">
+                    <input type="date"
+                           id="weekPicker"
+                           class="form-control"
+                           style="max-width:300px;">
+
+                    <button type="button"
+                            id="copyPreviousWeek"
+                            class="btn btn-outline-primary">
+                        <i class="fa fa-copy me-1"></i>
+                        Copy from previous week
+                    </button>
+                </div>
+
+                <div class="text-muted mt-2">
+                    Week: <strong id="weekRange">-</strong>
+                </div>
+            </div>
+
+            <form method="POST"
+                  action="{{ route('timesheets.store') }}"
+                  id="timesheetForm">
+
+                @csrf
+
+                <input type="hidden" name="week_start" id="weekStart">
+                <input type="hidden" name="week_end" id="weekEnd">
+
+                <div id="validationSummary" class="validation-summary"></div>
+
+                <div id="timesheetDays"></div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">
+                        Overall Remarks
+                    </label>
+
+                    <textarea name="user_remarks"
+                              class="form-control"
+                              rows="3">{{ old('user_remarks') }}</textarea>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center border-top pt-3 flex-wrap gap-3">
+                    <h5 class="mb-0">
+                        Week Total:
+                        <strong class="text-primary">
+                            <span id="weekTotal">00 H 00 M</span>
+                        </strong>
+                    </h5>
+
+                    <button type="submit" class="btn btn-success px-4">
+                        <i class="fa-solid fa-save me-1"></i>
+                        Save Timesheet
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@endsection
+
+@push('scripts')
+<script>
+   const projects = {{ Js::from($projects ?? []) }};
+const customers = {{ Js::from($customers ?? []) }};
+const attendanceMetrics = {{ Js::from($attendanceMetrics ?? []) }};
+const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
+
+    /*
+    |--------------------------------------------------------------------------
+    | Date helpers
+    |--------------------------------------------------------------------------
+    */
+
+    function parseDate(dateString) {
+        const [year, month, day] = dateString.split('-').map(Number);
+        return new Date(year, month - 1, day);
+    }
+
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+
+        return `${year}-${month}-${day}`;
+    }
+
+    function displayDate(date) {
+        return date.toLocaleDateString('en-GB', {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[character]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Time helpers
+    |--------------------------------------------------------------------------
+    */
+
+    function formatTime(hours, minutes) {
+        return String(hours).padStart(2, '0') +
+            ' H ' +
+            String(minutes).padStart(2, '0') +
+            ' M';
+    }
+
+    function formatMinutes(totalMinutes) {
+        const minutes = Math.max(0, Math.round(totalMinutes));
+
+        return formatTime(
+            Math.floor(minutes / 60),
+            minutes % 60
+        );
+    }
+
+    function decimalHoursToMinutes(value) {
+        return Math.max(0, Math.round((Number(value) || 0) * 60));
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Week picker: Monday to Sunday
+    |--------------------------------------------------------------------------
+    */
+
+    $('#weekPicker').on('change', function () {
+        buildWeek(this.value);
+    });
+
+    function buildWeek(selectedDate) {
+        if (!selectedDate) return;
+
+        const date = parseDate(selectedDate);
+        const dayNumber = date.getDay() || 7;
+
+        date.setDate(date.getDate() - dayNumber + 1);
+
+        const start = new Date(date);
+        const end = new Date(date);
+
+        end.setDate(start.getDate() + 6);
+
+        document.getElementById('weekStart').value = formatDate(start);
+        document.getElementById('weekEnd').value = formatDate(end);
+
+        document.getElementById('weekRange').textContent =
+            formatDate(start) + ' → ' + formatDate(end);
+
+        document.getElementById('timesheetDays').innerHTML = '';
+        hideValidation();
+
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+            addDayCard(new Date(d));
+        }
+
+        calculateTotals();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Day card
+    |--------------------------------------------------------------------------
+    */
+
+    function addDayCard(date) {
+        const iso = formatDate(date);
+
+        if (document.querySelector(`[data-day="${iso}"]`)) {
+            return;
+        }
+
+        document.getElementById('timesheetDays').insertAdjacentHTML(
+            'beforeend',
+            `
+            <div class="card mb-3 day-card" data-day="${iso}">
+
+                <div class="card-header day-header-inline">
+                    <strong class="day-date">${displayDate(date)}</strong>
+
+                    <div class="attendance-summary"
+                         data-attendance-minutes="0"
+                         data-summary-ready="1">
+
+                        <div class="summary-item">
+                            <span class="summary-label">Average Attendance</span>
+                            <span class="summary-value attendance-value">-</span>
+                        </div>
+
+                        <div class="summary-item">
+                            <span class="summary-label">On Duty Hours</span>
+                            <span class="summary-value on-duty-value">-</span>
+                        </div>
+
+                        <div class="summary-item">
+                            <span class="summary-label">WFH</span>
+                            <span class="summary-value wfh-value">-</span>
+                        </div>
+
+                        <div class="summary-item">
+                            <span class="summary-label">Leave</span>
+                            <span class="summary-value leave-value">-</span>
+                        </div>
+
+                        <div class="effort-limit-message"></div>
+                    </div>
+
+                    <span class="day-total-wrap">
+                        Day total: <strong class="day-total">00 H 00 M</strong>
+                    </span>
+                </div>
+
+                <div class="card-body task-container">
+                    ${taskRowTemplate(iso)}
+
+                    <button type="button"
+                            class="btn btn-outline-primary btn-sm mt-2 add-task">
+                        <i class="fa fa-plus"></i>
+                        Add Task
+                    </button>
+                </div>
+
+            </div>
+            `
+        );
+
+        loadDaySummary(iso);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Load daily attendance, On Duty, WFH and Leave
+    |--------------------------------------------------------------------------
+    */
+
+    function loadDaySummary(date) {
+        const card = document.querySelector(`[data-day="${date}"]`);
+
+        if (!card) return;
+
+        const summary = card.querySelector('.attendance-summary');
+        const metric = attendanceMetrics[date] || null;
+
+        const attendanceMinutes = metric
+            ? decimalHoursToMinutes(metric.avg_hours)
+            : 0;
+
+        const dutyMinutes = metric
+            ? decimalHoursToMinutes(metric.on_duty_hours)
+            : 0;
+
+        const wfhMinutes = metric
+            ? decimalHoursToMinutes(metric.wfh_hours)
+            : 0;
+
+        summary.dataset.attendanceMinutes = String(attendanceMinutes);
+        summary.dataset.summaryReady = '1';
+
+        // Average Attendance
+        summary.querySelector('.attendance-value').textContent = metric
+            ? formatMinutes(attendanceMinutes)
+            : 'No record';
+
+        // On Duty Hours
+        summary.querySelector('.on-duty-value').textContent = metric
+            ? formatMinutes(dutyMinutes)
+            : 'No record';
+
+        // WFH Hours — this assignment was missing
+        summary.querySelector('.wfh-value').textContent = metric
+            ? formatMinutes(wfhMinutes)
+            : 'No record';
+
+        // Approved Leave
+        const dayLeaves = approvedLeaves.filter(leave =>
+            String(leave.start_date || '').substring(0, 10) <= date &&
+            String(leave.end_date || '').substring(0, 10) >= date
+        );
+
+        const leaveText = dayLeaves.map(leave => {
+            const type = escapeHtml(leave.type || 'Leave');
+
+            const duration = leave.duration
+                ? ` (${escapeHtml(leave.duration)})`
+                : '';
+
+            return type + duration;
+        }).join(', ');
+
+        summary.querySelector('.leave-value').textContent =
+            leaveText || 'None';
+
+        calculateTotals();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dropdown options
+    |--------------------------------------------------------------------------
+    */
+
+    function projectOptions(selectedId = '') {
+        let html = '<option value="">Project</option>';
+
+        projects.forEach(project => {
+            html += `
+                <option value="${project.id}"
+                    ${String(project.id) === String(selectedId) ? 'selected' : ''}>
+                    ${escapeHtml(project.name)}
+                </option>
+            `;
+        });
+
+        return html;
+    }
+
+    function customerOptions(selectedId = '') {
+        let html = '<option value="">Customer</option>';
+
+        customers.forEach(customer => {
+            html += `
+                <option value="${customer.id}"
+                    ${String(customer.id) === String(selectedId) ? 'selected' : ''}>
+                    ${escapeHtml(customer.customer)}
+                </option>
+            `;
+        });
+
+        return html;
+    }
+
+    function getActivities(projectId) {
+        const project = projects.find(
+            p => String(p.id) === String(projectId)
+        );
+
+        return project && Array.isArray(project.activities)
+            ? project.activities
+            : [];
+    }
+
+    function getSubActivities(projectId, activityId) {
+        const project = projects.find(
+            p => String(p.id) === String(projectId)
+        );
+
+        if (!project) return [];
+
+        const activity = (project.activities || []).find(
+            a => String(a.id) === String(activityId)
+        );
+
+        return activity && Array.isArray(activity.sub_activities)
+            ? activity.sub_activities
+            : [];
+    }
+
+    function activityOptions(projectId, selectedId = '') {
+        let html = '<option value="">Activity</option>';
+
+        getActivities(projectId).forEach(activity => {
+            html += `
+                <option value="${activity.id}"
+                    ${String(activity.id) === String(selectedId) ? 'selected' : ''}>
+                    ${escapeHtml(activity.name)}
+                </option>
+            `;
+        });
+
+        return html;
+    }
+
+    function subActivityOptions(projectId, activityId, selectedId = '') {
+        let html = '<option value="">Sub Activity</option>';
+
+        getSubActivities(projectId, activityId).forEach(sub => {
+            html += `
+                <option value="${sub.id}"
+                    ${String(sub.id) === String(selectedId) ? 'selected' : ''}>
+                    ${escapeHtml(sub.name)}
+                </option>
+            `;
+        });
+
+        return html;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Task row
+    |--------------------------------------------------------------------------
+    */
+
+    function taskRowTemplate(day, row = {}) {
+        const hours = row.hours ?? '';
+        const minutes = row.minutes ?? '';
+
+        // let hourOptions = '<option value="">00</option>';
+        let hourOptions = '';
+
+        for (let h = 0; h <= 24; h++) {
+            hourOptions += `
+                <option value="${h}"
+                    ${String(hours) === String(h) ? 'selected' : ''}>
+                    ${String(h).padStart(2, '0')}
+                </option>
+            `;
+        }
+
+        // let minuteOptions = '<option value="">00</option>';
+        let minuteOptions = '';
+
+        for (let m = 0; m < 60; m++) {
+            minuteOptions += `
+                <option value="${m}"
+                    ${String(minutes) === String(m) ? 'selected' : ''}>
+                    ${String(m).padStart(2, '0')}
+                </option>
+            `;
+        }
+
+        return `
+        <div class="task-row border rounded p-3 mb-3 position-relative">
+
+            <span class="remove-task text-danger position-absolute top-0 end-0 p-2">
+                <i class="fa fa-trash"></i>
+            </span>
+
+            <div class="row g-2">
+
+                <div class="col-md-4">
+                    <select name="tasks[${day}][project_id][]"
+                            class="form-select project-select">
+                        ${projectOptions(row.project_id)}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <select name="tasks[${day}][activity_id][]"
+                            class="form-select activity-select">
+                        ${activityOptions(row.project_id, row.activity_id)}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <select name="tasks[${day}][sub_activity_id][]"
+                            class="form-select subactivity-select">
+                        ${subActivityOptions(
+                            row.project_id,
+                            row.activity_id,
+                            row.sub_activity_id
+                        )}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <select name="tasks[${day}][customer_id][]"
+                            class="form-select customer-select">
+                        ${customerOptions(row.customer_id)}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <input type="text"
+                           name="tasks[${day}][request_id][]"
+                           class="form-control"
+                           placeholder="Request ID"
+                           value="${escapeHtml(row.request_id ?? '')}">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="working-time-label">Working Time</label>
+
+                    <div class="working-time-box">
+                        <div class="time-field">
+                            <select name="tasks[${day}][hours][]"
+                                    class="form-select hours-input">
+                                ${hourOptions}
+                            </select>
+                            <span class="time-unit">H</span>
+                        </div>
+
+                        <div class="time-field">
+                            <select name="tasks[${day}][minutes][]"
+                                    class="form-select minutes-input">
+                                ${minuteOptions}
+                            </select>
+                            <span class="time-unit">M</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-12 mt-2">
+                    <textarea name="tasks[${day}][description][]"
+                              class="form-control"
+                              placeholder="Description">${escapeHtml(row.description ?? '')}</textarea>
+                </div>
+
+            </div>
+        </div>
+        `;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Add and remove task rows
+    |--------------------------------------------------------------------------
+    */
+
+    document.addEventListener('click', function (event) {
+        const addButton = event.target.closest('.add-task');
+
+        if (addButton) {
+            const card = addButton.closest('.day-card');
+
+            addButton.insertAdjacentHTML(
+                'beforebegin',
+                taskRowTemplate(card.dataset.day)
+            );
+
+            calculateTotals();
+            return;
+        }
+
+        const removeButton = event.target.closest('.remove-task');
+
+        if (removeButton) {
+            removeButton.closest('.task-row').remove();
+            calculateTotals();
+        }
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Project / activity changes
+    |--------------------------------------------------------------------------
+    */
+
+    document.addEventListener('change', function (event) {
+        const row = event.target.closest('.task-row');
+
+        if (!row) return;
+
+        if (event.target.classList.contains('project-select')) {
+            const projectId = event.target.value;
+
+            row.querySelector('.activity-select').innerHTML =
+                activityOptions(projectId);
+
+            row.querySelector('.subactivity-select').innerHTML =
+                '<option value="">Sub Activity</option>';
+
+            row.querySelector('.subactivity-select')
+                .classList.remove('is-invalid');
+        }
+
+        if (event.target.classList.contains('activity-select')) {
+            const projectId = row.querySelector('.project-select').value;
+            const activityId = event.target.value;
+
+            row.querySelector('.subactivity-select').innerHTML =
+                subActivityOptions(projectId, activityId);
+
+            row.querySelector('.subactivity-select')
+                .classList.remove('is-invalid');
+        }
+
+        if (event.target.classList.contains('subactivity-select')) {
+            event.target.classList.remove('is-invalid');
+        }
+
+        if (
+            event.target.classList.contains('hours-input') ||
+            event.target.classList.contains('minutes-input')
+        ) {
+            checkSubActivityRequirement(row);
+            calculateTotals();
+        }
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Check whether Sub Activity is required
+    |--------------------------------------------------------------------------
+    */
+
+    function checkSubActivityRequirement(row) {
+        if (!row) return;
+
+        const hours = parseInt(
+            row.querySelector('.hours-input')?.value || 0,
+            10
+        );
+
+        const minutes = parseInt(
+            row.querySelector('.minutes-input')?.value || 0,
+            10
+        );
+
+        const subActivity = row.querySelector('.subactivity-select');
+
+        if (!subActivity) return;
+
+        if ((hours * 60) + minutes > 0 && !subActivity.value) {
+            subActivity.classList.add('is-invalid');
+        } else {
+            subActivity.classList.remove('is-invalid');
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Calculate totals and update daily effort warnings
+    |--------------------------------------------------------------------------
+    */
+
+    function calculateTotals() {
+        let weekTotalMinutes = 0;
+
+        document.querySelectorAll('.day-card').forEach(card => {
+            let dayMinutes = 0;
+
+            card.querySelectorAll('.task-row').forEach(row => {
+                const hours = parseInt(
+                    row.querySelector('.hours-input')?.value || 0,
+                    10
+                );
+
+                const minutes = parseInt(
+                    row.querySelector('.minutes-input')?.value || 0,
+                    10
+                );
+
+                dayMinutes += (hours * 60) + minutes;
+            });
+
+            weekTotalMinutes += dayMinutes;
+
+            const dayTotal = card.querySelector('.day-total');
+
+            if (dayTotal) {
+                dayTotal.textContent = formatMinutes(dayMinutes);
+            }
+
+            updateDailyEffortValidation(card, dayMinutes);
+        });
+
+        document.getElementById('weekTotal').textContent =
+            formatMinutes(weekTotalMinutes);
+    }
+
+    function updateDailyEffortValidation(card, effortMinutes) {
+        const summary = card.querySelector('.attendance-summary');
+
+        if (!summary) return;
+
+        const attendanceMinutes = Math.max(
+            0,
+            Number(summary.dataset.attendanceMinutes || 0)
+        );
+
+        const message = summary.querySelector('.effort-limit-message');
+
+        if (attendanceMinutes > 0 && effortMinutes > attendanceMinutes) {
+            card.classList.add('effort-exceeded');
+            summary.classList.add('effort-exceeded');
+
+            message.textContent =
+                `Effort ${formatMinutes(effortMinutes)} exceeds attendance limit ${formatMinutes(attendanceMinutes)}.`;
+        } else {
+            card.classList.remove('effort-exceeded');
+            summary.classList.remove('effort-exceeded');
+
+            message.textContent = '';
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Form submit validation
+    |--------------------------------------------------------------------------
+    */
+
+    document.getElementById('timesheetForm').addEventListener('submit', function (event) {
+        let firstError = '';
+        let firstErrorElement = null;
+
+        document.querySelectorAll('.day-card').forEach(card => {
+            const date = card.dataset.day;
+            const summary = card.querySelector('.attendance-summary');
+
+            let effortMinutes = 0;
+
+            card.querySelectorAll('.task-row').forEach(row => {
+                const hours = parseInt(
+                    row.querySelector('.hours-input')?.value || 0,
+                    10
+                );
+
+                const minutes = parseInt(
+                    row.querySelector('.minutes-input')?.value || 0,
+                    10
+                );
+
+                const subActivity = row.querySelector('.subactivity-select');
+                const rowMinutes = (hours * 60) + minutes;
+
+                effortMinutes += rowMinutes;
+
+                if (rowMinutes > 0 && (!subActivity || !subActivity.value)) {
+                    subActivity?.classList.add('is-invalid');
+
+                    if (!firstError) {
+                        firstError =
+                            `${date}: Please select Sub Activity for every task with working time.`;
+
+                        firstErrorElement = subActivity || row;
+                    }
+                }
+            });
+
+            if (!summary) {
+                if (!firstError) {
+                    firstError = `${date}: Attendance summary is missing.`;
+                    firstErrorElement = card;
+                }
+
+                return;
+            }
+
+            const attendanceMinutes = Math.max(
+                0,
+                Number(summary.dataset.attendanceMinutes || 0)
+            );
+
+            if (attendanceMinutes > 0 && effortMinutes > attendanceMinutes) {
+                updateDailyEffortValidation(card, effortMinutes);
+
+                if (!firstError) {
+                    firstError =
+                        `${date}: Entered effort ${formatMinutes(effortMinutes)} exceeds attendance ${formatMinutes(attendanceMinutes)}.`;
+
+                    firstErrorElement = card;
+                }
+            }
+        });
+
+        if (firstError) {
+            event.preventDefault();
+
+            const validationSummary =
+                document.getElementById('validationSummary');
+
+            validationSummary.textContent = firstError;
+            validationSummary.style.display = 'block';
+
+            validationSummary.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+
+            if (firstErrorElement) {
+                firstErrorElement.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+
+                if (typeof firstErrorElement.focus === 'function') {
+                    firstErrorElement.focus({ preventScroll: true });
+                }
+            }
+
+            alert(firstError);
+            return false;
+        }
+
+        hideValidation();
+    });
+
+    function hideValidation() {
+        const element = document.getElementById('validationSummary');
+
+        if (element) {
+            element.textContent = '';
+            element.style.display = 'none';
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Copy previous week
+    |--------------------------------------------------------------------------
+    */
+
+    document.getElementById('copyPreviousWeek').addEventListener('click', async function () {
+        const weekStart = document.getElementById('weekStart').value;
+
+        if (!weekStart) {
+            alert('Please select a week first.');
+            return;
+        }
+
+        if (!confirm('Copy tasks from the previous week into this week?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                "{{ route('timesheets.previous-week') }}?week_start=" +
+                encodeURIComponent(weekStart),
+                {
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Could not load previous week.');
+            }
+
+            const data = await response.json();
+
+            if (!data || Object.keys(data).length === 0) {
+                alert('No previous week timesheet found.');
+                return;
+            }
+
+            const start = parseDate(weekStart);
+            const container = document.getElementById('timesheetDays');
+
+            container.innerHTML = '';
+
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(start);
+                date.setDate(start.getDate() + i);
+
+                addDayCard(date);
+            }
+
+            Object.keys(data).forEach(index => {
+                const date = new Date(start);
+                date.setDate(start.getDate() + parseInt(index, 10));
+
+                const iso = formatDate(date);
+                const card = document.querySelector(`[data-day="${iso}"]`);
+
+                if (!card || !Array.isArray(data[index])) return;
+
+                const taskContainer = card.querySelector('.task-container');
+                taskContainer.querySelector('.task-row')?.remove();
+
+                const addButton = taskContainer.querySelector('.add-task');
+
+                data[index].forEach(row => {
+                    addButton.insertAdjacentHTML(
+                        'beforebegin',
+                        taskRowTemplate(iso, row)
+                    );
+
+                    const newRow = addButton.previousElementSibling;
+
+                    const projectSelect =
+                        newRow.querySelector('.project-select');
+
+                    const activitySelect =
+                        newRow.querySelector('.activity-select');
+
+                    const subActivitySelect =
+                        newRow.querySelector('.subactivity-select');
+
+                    projectSelect.dispatchEvent(
+                        new Event('change', { bubbles: true })
+                    );
+
+                    activitySelect.innerHTML =
+                        activityOptions(row.project_id, row.activity_id);
+
+                    subActivitySelect.innerHTML =
+                        subActivityOptions(
+                            row.project_id,
+                            row.activity_id,
+                            row.sub_activity_id
+                        );
+                });
+            });
+
+            calculateTotals();
+
+        } catch (error) {
+            console.error(error);
+            alert('Unable to copy previous week timesheet.');
+        }
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Initialize with today's week
+    |--------------------------------------------------------------------------
+    */
+
+    $(document).ready(function () {
+        const picker = document.getElementById('weekPicker');
+
+        if (!picker.value) {
+            picker.value = formatDate(new Date());
+        }
+
+        buildWeek(picker.value);
+    });
+</script>
+@endpush

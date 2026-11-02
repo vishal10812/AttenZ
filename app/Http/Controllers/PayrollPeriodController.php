@@ -1,0 +1,290 @@
+<?php
+ 
+namespace App\Http\Controllers;
+ 
+use App\Models\PayrollPeriod;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+ 
+class PayrollPeriodController extends Controller
+{
+    /**
+     * Display Payroll Period list.
+     */
+    public function index(Request $request)
+    {
+        $user = Auth::user();
+ 
+        if (!$user->hasRole(['admin', 'accounts'])) {
+            abort(403, 'Unauthorized Access');
+        }
+ 
+        $query = PayrollPeriod::query();
+ 
+        // Month filter
+        if ($request->filled('payroll_month')) {
+            $query->where(
+                'payroll_month',
+                $request->input('payroll_month')
+            );
+        }
+ 
+        // Year filter
+        if ($request->filled('payroll_year')) {
+            $query->where(
+                'payroll_year',
+                $request->input('payroll_year')
+            );
+        }
+ 
+        // Status filter
+        if ($request->filled('status')) {
+            $query->where(
+                'status',
+                $request->input('status')
+            );
+        }
+ 
+        $payrollPeriods = $query
+            ->orderByDesc('payroll_year')
+            ->orderByDesc('payroll_month')
+            ->paginate(20)
+            ->withQueryString();
+ 
+        return view(
+            'payroll_periods.index',
+            compact('payrollPeriods')
+        );
+    }
+ 
+    /**
+     * Show create form.
+     */
+    public function create()
+    {
+        $user = Auth::user();
+ 
+        if (!$user->hasRole(['admin', 'accounts'])) {
+            abort(403, 'Unauthorized Access');
+        }
+ 
+        return view('payroll_periods.create');
+    }
+ 
+    /**
+     * Store Payroll Period.
+     */
+    public function store(Request $request)
+    {
+        $user = Auth::user();
+ 
+        if (!$user->hasRole(['admin', 'accounts'])) {
+            abort(403, 'Unauthorized Access');
+        }
+ 
+        $validated = $request->validate([
+            'payroll_month' => [
+                'required',
+                'integer',
+                'between:1,12',
+            ],
+ 
+            'payroll_year' => [
+                'required',
+                'integer',
+                'min:2000',
+                'max:2100',
+            ],
+ 
+            'period_start' => [
+                'required',
+                'date',
+            ],
+ 
+            'period_end' => [
+                'required',
+                'date',
+                'after_or_equal:period_start',
+            ],
+ 
+            'status' => [
+                'required',
+                'in:draft,processing,processed,locked',
+            ],
+        ]);
+ 
+        // Prevent duplicate payroll period
+        $exists = PayrollPeriod::where(
+            'payroll_month',
+            $validated['payroll_month']
+        )
+            ->where(
+                'payroll_year',
+                $validated['payroll_year']
+            )
+            ->exists();
+ 
+        if ($exists) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'payroll_month' =>
+                    'Payroll period for this month and year already exists.',
+                ]);
+        }
+ 
+        PayrollPeriod::create([
+            'payroll_month' => $validated['payroll_month'],
+            'payroll_year' => $validated['payroll_year'],
+            'period_start' => $validated['period_start'],
+            'period_end' => $validated['period_end'],
+            'status' => $validated['status'],
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+        ]);
+ 
+        return redirect()
+            ->route('payroll-periods.index')
+            ->with(
+                'success',
+                'Payroll Period created successfully.'
+            );
+    }
+ 
+    /**
+     * Show edit form.
+     */
+    public function edit(PayrollPeriod $payrollPeriod)
+    {
+        $user = Auth::user();
+ 
+        if (!$user->hasRole(['admin', 'accounts'])) {
+            abort(403, 'Unauthorized Access');
+        }
+ 
+        return view(
+            'payroll_periods.edit',
+            compact('payrollPeriod')
+        );
+    }
+ 
+    /**
+     * Update Payroll Period.
+     */
+    public function update(
+        Request $request,
+        PayrollPeriod $payrollPeriod
+    ) {
+        $user = Auth::user();
+ 
+        if (!$user->hasRole(['admin', 'accounts'])) {
+            abort(403, 'Unauthorized Access');
+        }
+ 
+        $validated = $request->validate([
+            'payroll_month' => [
+                'required',
+                'integer',
+                'between:1,12',
+            ],
+ 
+            'payroll_year' => [
+                'required',
+                'integer',
+                'min:2000',
+                'max:2100',
+            ],
+ 
+            'period_start' => [
+                'required',
+                'date',
+            ],
+ 
+            'period_end' => [
+                'required',
+                'date',
+                'after_or_equal:period_start',
+            ],
+ 
+            'status' => [
+                'required',
+                'in:draft,processing,processed,locked',
+            ],
+        ]);
+ 
+        // Prevent duplicate payroll period
+        $exists = PayrollPeriod::where(
+            'payroll_month',
+            $validated['payroll_month']
+        )
+            ->where(
+                'payroll_year',
+                $validated['payroll_year']
+            )
+            ->where(
+                'id',
+                '!=',
+                $payrollPeriod->id
+            )
+            ->exists();
+ 
+        if ($exists) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'payroll_month' =>
+                    'Payroll period for this month and year already exists.',
+                ]);
+        }
+ 
+        $payrollPeriod->update([
+            'payroll_month' => $validated['payroll_month'],
+            'payroll_year' => $validated['payroll_year'],
+            'period_start' => $validated['period_start'],
+            'period_end' => $validated['period_end'],
+            'status' => $validated['status'],
+            'updated_by' => $user->id,
+        ]);
+ 
+        return redirect()
+            ->route('payroll-periods.index')
+            ->with(
+                'success',
+                'Payroll Period updated successfully.'
+            );
+    }
+ 
+    /**
+     * Delete Payroll Period.
+     */
+    public function destroy(PayrollPeriod $payrollPeriod)
+    {
+        $user = Auth::user();
+ 
+        if (!$user->hasRole(['admin', 'accounts'])) {
+            abort(403, 'Unauthorized Access');
+        }
+ 
+        // Do not delete processed or locked periods
+        if (in_array(
+            $payrollPeriod->status,
+            ['processed', 'locked']
+        )) {
+            return redirect()
+                ->route('payroll-periods.index')
+                ->with(
+                    'error',
+                    'Processed or locked Payroll Period cannot be deleted.'
+                );
+        }
+ 
+        $payrollPeriod->delete();
+ 
+        return redirect()
+            ->route('payroll-periods.index')
+            ->with(
+                'success',
+                'Payroll Period deleted successfully.'
+            );
+    }
+}
