@@ -111,15 +111,32 @@
                 </div>
             </div>
 
+            <!--{{-- User Dropdown --}}-->
+            <!--<a href="#" class="d-flex align-items-center dropdown-toggle text-decoration-none text-dark"-->
+            <!--    data-bs-toggle="dropdown">-->
+            <!--    <i class="fa fa-user-circle fs-5 me-2 text-secondary"></i>-->
+            <!--    <span class="fw-semibold small">-->
+            <!--        {{ Auth::user()->name }}-->
+            <!--        ({{ implode(', ', Auth::user()->roles ?? []) }})-->
+            <!--    </span>-->
+            <!--</a>-->
+            
+            
             {{-- User Dropdown --}}
-            <a href="#" class="d-flex align-items-center dropdown-toggle text-decoration-none text-dark"
-                data-bs-toggle="dropdown">
-                <i class="fa fa-user-circle fs-5 me-2 text-secondary"></i>
-                <span class="fw-semibold small">
-                    {{ Auth::user()->name }}
-                    ({{ implode(', ', Auth::user()->roles ?? []) }})
-                </span>
-            </a>
+@php
+    $authUser = Auth::user();
+@endphp
+
+@if($authUser)
+    <a href="#" class="d-flex align-items-center dropdown-toggle text-decoration-none text-dark"
+        data-bs-toggle="dropdown">
+        <i class="fa fa-user-circle fs-5 me-2 text-secondary"></i>
+        <span class="fw-semibold small">
+            {{ $authUser->name ?? 'User' }}
+            ({{ implode(', ', $authUser->roles ?? []) }})
+        </span>
+    </a>
+@endif
 
             <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 10px;">
                 <li>

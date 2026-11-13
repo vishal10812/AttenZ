@@ -52,10 +52,14 @@
             <span class="nav-text">Dashboard</span>
         </a>
 
+         <a href="{{ route('biometric.index') }}" class="sidebar-link {{ request()->routeIs('biometric.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-fingerprint"></i>
+                <span class="nav-text">Biometric</span>
+            </a>
         @auth
 
             {{-- User --}}
-            @if (auth()->user()->hasRole(['admin','manager','employee']))
+            @if (auth()->user()->hasRole(['admin','manager','employee','contractor']))
                 <a href="{{ route('users.index') }}" class="sidebar-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
                     <i class="fa fa-user menu-icon"></i>
                     <span class="nav-text">User</span>
@@ -355,7 +359,7 @@
                 </a>
 
                 <div class="collapse" id="expensesMenuRoot">
-                    @if (auth()->user()->hasRole(['admin', 'employee', 'accounts', 'manager']))
+                    @if (auth()->user()->hasRole(['admin', 'employee','contractor', 'accounts', 'manager']))
                         <a data-bs-toggle="collapse" href="#expensesClaimsMenu" class="sidebar-submenu-toggle" role="button" aria-expanded="false">
                             <i class="fa-file-invoice-dollar menu-icon fa fa-solid"></i>
                             <span class="nav-text flex-grow-1">Claims</span>
@@ -486,7 +490,7 @@
             @endif
 
             {{-- Performance: module id 51 --}}
-            @if (in_array(51, $enabledModuleIds) && auth()->user()->hasRole(['employee', 'hr', 'manager', 'admin']))
+            @if (in_array(51, $enabledModuleIds) && auth()->user()->hasRole(['employee', 'contractor', 'hr', 'manager', 'admin']))
                 <a data-bs-toggle="collapse" href="#performanceMenu" class="sidebar-link" role="button" aria-expanded="false">
                     <i class="fa fa-chart-line menu-icon"></i>
                     <span class="nav-text flex-grow-1">Performance</span>
@@ -590,7 +594,7 @@
             @endif
 
             {{-- Call Review: module id 55 --}}
-            @if (in_array(55, $enabledModuleIds) && auth()->user()->hasRole(['admin', 'employee']))
+            @if (in_array(55, $enabledModuleIds) && auth()->user()->hasRole(['admin', 'employee' , 'contractor']))
                 <a data-bs-toggle="collapse" href="#collReview" class="sidebar-link" role="button" aria-expanded="false">
                     <i class="fa fa-phone menu-icon"></i>
                     <span class="nav-text flex-grow-1">Call Review</span>
@@ -959,21 +963,39 @@
                 </a>
                 <a href="{{ route('customers.index') }}" class="sidebar-submenu">
                     <i class="fa-solid fa-building menu-icon"></i>
-                    <span class="nav-text">Customers</span>
+                    <span class="nav-text">Customer</span>
                 </a>
+                <a href="{{ route('customer-setting.edit') }}" class="sidebar-submenu">
+    <i class="fa-solid fa-gear menu-icon"></i>
+    <span class="nav-text">System Settings</span>
+</a>
             </div>
             @endif
         @endauth
 
-        {{-- API Documentation: module id 75 --}}
-        @if (in_array(75, $enabledModuleIds))
-            <a href="https://attenz.in/docs/api#/" target="_blank" rel="noopener noreferrer" class="sidebar-link">
-                <i class="fa-solid fa-book menu-icon"></i>
-                <span class="nav-text flex-grow-1">API Documentation</span>
-                <i class="fa fa-arrow-up-right-from-square ms-auto arrow-icon small"></i>
-            </a>
-        @endif
+        <!--{{-- API Documentation: module id 75 --}}-->
+        <!--@if (in_array(75, $enabledModuleIds))-->
+        <!--    <a href="https://attenz.in/docs/api#/" target="_blank" rel="noopener noreferrer" class="sidebar-link">-->
+        <!--        <i class="fa-solid fa-book menu-icon"></i>-->
+        <!--        <span class="nav-text flex-grow-1">API Documentation</span>-->
+        <!--        <i class="fa fa-arrow-up-right-from-square ms-auto arrow-icon small"></i>-->
+        <!--    </a>-->
+        <!--@endif-->
+    
+    
+      {{-- API Documentation: Only Admin --}}
+@if (in_array(75, $enabledModuleIds) && auth()->check() && auth()->user()->hasRole('admin'))
+    <a href="https://attenz.in/docs/api#/"
+       target="_blank"
+       rel="noopener noreferrer"
+       class="sidebar-link">
 
+        <i class="fa-solid fa-book menu-icon"></i>
+        <span class="nav-text flex-grow-1">API Documentation</span>
+        <i class="fa fa-arrow-up-right-from-square ms-auto arrow-icon small"></i>
+    </a>
+@endif
+  
     </div>
 
 </aside>

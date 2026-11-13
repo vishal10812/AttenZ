@@ -9,7 +9,6 @@ use App\Models\LeaveRequest;
 use App\Models\LeaveTransaction;
 use App\Models\LeaveType;
 use App\Models\Notification;
-use App\Models\ToolsMaster;
 use App\Models\User;
 use App\Services\FirebaseService;
 use App\Services\MailService;
@@ -630,62 +629,31 @@ class LeaveApiController extends Controller
             }
 
             /*
-             * Send notification email to manager
+             * Send Leave Application Email
+             * Same tenant-config email flow used in CompOffController.
              */
             try {
-                $managerEmail = $targetUser->manager?->email;
+                $targetUser->loadMissing('manager');
+                $leaveRequest->loadMissing('leaveType');
 
-                $tenantSysConfig = session('tenant_config.system_config')
+                $tenantConfig =
+                    session('tenant_config.system_config')
                     ?? session('tenant_config')
                     ?? [];
 
-                $config = ToolsMaster::first();
-
-                if (empty($managerEmail)) {
-                    $managerEmail =
-                        $tenantSysConfig['attendance_notification_email']
-                        ?? $config?->attendance_notification_email
-                        ?? $tenantSysConfig['hr_email']
-                        ?? $config?->hr_email
-                        ?? User::whereJsonContains(
-                            'roles',
-                            'admin'
-                        )->first()?->email;
-                }
-
                 $attendanceNotificationEmail =
-                    $tenantSysConfig['attendance_notification_email']
-                    ?? $config?->attendance_notification_email;
+                    $tenantConfig['attendance_notification_email']
+                    ?? null;
 
-                if (
-                    $managerEmail ||
-                    $attendanceNotificationEmail
-                ) {
-                    $toEmail = $managerEmail
-                        ?: $attendanceNotificationEmail;
+                $managerEmail = $targetUser->manager?->email;
+
+                if ($managerEmail || $attendanceNotificationEmail) {
+                    $toEmail = $managerEmail ?: $attendanceNotificationEmail;
 
                     $cc = array_filter([
                         $targetUser->email,
-                        $managerEmail
-                            ? $attendanceNotificationEmail
-                            : null,
+                        $managerEmail ? $attendanceNotificationEmail : null,
                     ]);
-
-                    $isUnpaid =
-                        $leaveRequest->leaveType &&
-                        $leaveRequest->leaveType->paid == 0;
-
-                    if ($isUnpaid) {
-                        $cc = array_filter(
-                            array_merge(
-                                $cc,
-                                [
-                                    $config?->hr_email,
-                                    $config?->accounts_email
-                                ]
-                            )
-                        );
-                    }
 
                     $html = view(
                         'emails.attendance_module_template',
@@ -697,14 +665,13 @@ class LeaveApiController extends Controller
                                 'Employee' => $targetUser->name,
                                 'Status' => 'Submitted',
                                 'Dates' =>
-                                    "{$leaveRequest->start_date->format('d M Y')} to {$leaveRequest->end_date->format('d M Y')}",
-                                'Duration' =>
-                                    ucfirst($leaveRequest->duration),
+                                    $leaveRequest->start_date->format('d M Y') .
+                                    ' to ' .
+                                    $leaveRequest->end_date->format('d M Y'),
+                                'Duration' => ucfirst($leaveRequest->duration),
                                 'Leave Type' =>
-                                    $leaveRequest->leaveType->leave_name
-                                    ?? 'None',
-                                'Remarks' =>
-                                    $leaveRequest->remarks ?? '-',
+                                    $leaveRequest->leaveType->leave_name ?? 'None',
+                                'Remarks' => $leaveRequest->remarks ?? '-',
                             ],
                         ]
                     )->render();
@@ -716,17 +683,29 @@ class LeaveApiController extends Controller
                             'leave',
                             'submitted'
                         ),
-                        'New Leave Application Submitted by ' .
-                            $targetUser->name,
+                        'New Leave Application Submitted by ' . $targetUser->name,
                         $html,
                         $cc
                     );
+
+                    Log::info('Leave application email sent to MailService', [
+                        'leave_request_id' => $leaveRequest->id,
+                        'to' => $toEmail,
+                        'cc' => $cc,
+                    ]);
+                } else {
+                    Log::warning('Leave email skipped: No recipient found', [
+                        'leave_request_id' => $leaveRequest->id,
+                        'employee_id' => $targetUser->id,
+                    ]);
                 }
             } catch (Throwable $mailEx) {
-                Log::error(
-                    'Leave apply mail error: ' .
-                    $mailEx->getMessage()
-                );
+                Log::error('Leave application email failed', [
+                    'leave_request_id' => $leaveRequest->id,
+                    'message' => $mailEx->getMessage(),
+                    'file' => $mailEx->getFile(),
+                    'line' => $mailEx->getLine(),
+                ]);
             }
 
             return response()->json([
@@ -1307,174 +1286,131 @@ class LeaveApiController extends Controller
                 }
 
                 /*
-                 * Send notification email.
+                 * Send Leave Approved Email using tenant configuration.
                  */
                 try {
-                    $employee =
-                        $leaveRequest->employee;
+                    $leaveRequest->loadMissing([
+                        'leaveType',
+                        'employee.manager',
+                    ]);
 
-                    $employeeEmail =
-                        $employee?->email;
+                    $employee = $leaveRequest->employee;
+                    $employeeEmail = $employee?->email;
 
-                    $config =
-                        ToolsMaster::first();
+                    // Read email settings from tenant configuration.
+                    $tenantConfig = session('tenant_config.system_config')
+                        ?? session('tenant_config')
+                        ?? [];
 
                     $attendanceNotificationEmail =
-                        $config?->attendance_notification_email;
+                        $tenantConfig['attendance_notification_email'] ?? null;
+                    $hrEmail = $tenantConfig['hr_email'] ?? null;
+                    $accountsEmail = $tenantConfig['accounts_email'] ?? null;
 
-                    if (
-                        $employeeEmail ||
-                        $attendanceNotificationEmail
-                    ) {
-                        $toEmail =
-                            $employeeEmail
-                            ?: $attendanceNotificationEmail;
+                    $isUnpaid = $leaveRequest->leaveType
+                        && (int) $leaveRequest->leaveType->paid === 0;
+
+                    if ($employeeEmail || $attendanceNotificationEmail) {
+                        $toEmail = $employeeEmail ?: $attendanceNotificationEmail;
 
                         $cc = array_filter([
-                            $attendanceNotificationEmail
+                            $employeeEmail ? $attendanceNotificationEmail : null,
+                            $currentUser?->email,
                         ]);
 
-                        $isUnpaid =
-                            $leaveRequest->leaveType &&
-                            $leaveRequest->leaveType->paid == 0;
-
                         if ($isUnpaid) {
-                            $hrEmail =
-                                $config?->hr_email;
-
-                            $accountsEmail =
-                                $config?->accounts_email;
-
-                            $managerEmail =
-                                $employee?->manager?->email;
-
-                            $cc = array_filter([
+                            $cc = array_filter(array_merge($cc, [
                                 $hrEmail,
                                 $accountsEmail,
-                                $managerEmail,
-                                $attendanceNotificationEmail,
-                                $currentUser->email,
-                            ]);
+                                $employee?->manager?->email,
+                            ]));
                         }
 
                         $html = view(
                             'emails.attendance_module_template',
                             [
-                                'model' =>
-                                    $leaveRequest,
-                                'type' =>
-                                    'leave',
-                                'status' =>
-                                    'approved',
+                                'model' => $leaveRequest,
+                                'type' => 'leave',
+                                'status' => 'approved',
                                 'tableData' => [
-                                    'Employee' =>
-                                        $employee->name ?? '-',
-                                    'Status' =>
-                                        'Approved',
+                                    'Employee' => $employee?->name ?? '-',
+                                    'Status' => 'Approved',
                                     'Dates' =>
-                                        "{$leaveRequest->start_date->format('d M Y')} to {$leaveRequest->end_date->format('d M Y')}",
-                                    'Duration' =>
-                                        ucfirst(
-                                            $leaveRequest->duration
-                                        ),
-                                    'Leave Type' =>
-                                        $leaveRequest
-                                            ->leaveType
-                                            ->leave_name
-                                        ?? 'None',
-                                    'Remarks' =>
-                                        $leaveRequest->remarks
-                                        ?? '-',
-                                    'Manager Remarks' =>
-                                        $managerRemark ?: '-',
+                                        $leaveRequest->start_date->format('d M Y') .
+                                        ' to ' .
+                                        $leaveRequest->end_date->format('d M Y'),
+                                    'Duration' => ucfirst($leaveRequest->duration),
+                                    'Leave Type' => $leaveRequest->leaveType?->leave_name ?? 'None',
+                                    'Remarks' => $leaveRequest->remarks ?? '-',
+                                    'Manager Remarks' => $managerRemark ?: '-',
                                 ],
                             ]
                         )->render();
 
                         app(MailService::class)->send(
                             $toEmail,
-                            new AttendanceModuleMail(
-                                $leaveRequest,
-                                'leave',
-                                'approved'
-                            ),
+                            new AttendanceModuleMail($leaveRequest, 'leave', 'approved'),
                             'Leave Request Approved',
                             $html,
                             $cc
                         );
 
-                        /*
-                         * Separate unpaid leave email
-                         * to accounts.
-                         */
-                        if (
-                            $isUnpaid &&
-                            $config?->accounts_email
-                        ) {
+                        Log::info('Leave approval email sent', [
+                            'leave_request_id' => $leaveRequest->id,
+                            'to' => $toEmail,
+                            'cc' => $cc,
+                        ]);
+
+                        // Send a separate notification to Accounts for unpaid leave.
+                        if ($isUnpaid && $accountsEmail) {
                             $htmlAccounts = view(
                                 'emails.attendance_module_template',
                                 [
-                                    'model' =>
-                                        $leaveRequest,
-                                    'type' =>
-                                        'leave',
-                                    'status' =>
-                                        'approved_accounts',
+                                    'model' => $leaveRequest,
+                                    'type' => 'leave',
+                                    'status' => 'approved_accounts',
                                     'tableData' => [
-                                        'Employee' =>
-                                            $employee->name ?? '-',
-                                        'Email' =>
-                                            $employee->email ?? '-',
+                                        'Employee' => $employee?->name ?? '-',
+                                        'Email' => $employeeEmail ?? '-',
                                         'Leave Type' =>
-                                            (
-                                                $leaveRequest
-                                                    ->leaveType
-                                                    ->leave_name
-                                                ?? 'None'
-                                            ) .
-                                            ' (Unpaid)',
-                                        'Duration' =>
-                                            ucfirst(
-                                                $leaveRequest->duration
-                                            ),
-                                        'Start Date' =>
-                                            $leaveRequest->start_date
-                                                ? $leaveRequest->start_date
-                                                    ->format('d M Y')
-                                                : '-',
-                                        'End Date' =>
-                                            $leaveRequest->end_date
-                                                ? $leaveRequest->end_date
-                                                    ->format('d M Y')
-                                                : '-',
-                                        'Manager Remarks' =>
-                                            $managerRemark ?: '-',
+                                            ($leaveRequest->leaveType?->leave_name ?? 'None') . ' (Unpaid)',
+                                        'Duration' => ucfirst($leaveRequest->duration),
+                                        'Start Date' => $leaveRequest->start_date
+                                            ? $leaveRequest->start_date->format('d M Y')
+                                            : '-',
+                                        'End Date' => $leaveRequest->end_date
+                                            ? $leaveRequest->end_date->format('d M Y')
+                                            : '-',
+                                        'Manager Remarks' => $managerRemark ?: '-',
                                     ],
                                 ]
                             )->render();
 
                             app(MailService::class)->send(
-                                $config->accounts_email,
+                                $accountsEmail,
                                 new AttendanceModuleMail(
                                     $leaveRequest,
                                     'leave',
                                     'approved_accounts'
                                 ),
-                                'Unpaid Leave Approved - ' .
-                                    (
-                                        $employee->name
-                                        ?? 'Employee'
-                                    ),
+                                'Unpaid Leave Approved - ' . ($employee?->name ?? 'Employee'),
                                 $htmlAccounts,
-                                $cc
+                                []
                             );
                         }
+                    } else {
+                        Log::warning('Leave approval email skipped: no recipient configured', [
+                            'leave_request_id' => $leaveRequest->id,
+                            'employee_email' => $employeeEmail,
+                        ]);
                     }
                 } catch (Throwable $mailEx) {
-                    Log::error(
-                        'Leave approval mail error: ' .
-                        $mailEx->getMessage()
-                    );
+                    Log::error('Leave approval mail error', [
+                        'leave_request_id' => $leaveRequest->id,
+                        'message' => $mailEx->getMessage(),
+                        'file' => $mailEx->getFile(),
+                        'line' => $mailEx->getLine(),
+                    ]);
                 }
 
                 return response()->json([
@@ -1652,103 +1588,92 @@ class LeaveApiController extends Controller
                 }
 
                 /*
-                 * Send rejection email.
+                 * Send Leave Rejected Email using tenant configuration.
                  */
                 try {
-                    $employee =
-                        $leaveRequest->employee;
+                    $leaveRequest->loadMissing([
+                        'leaveType',
+                        'employee.manager',
+                    ]);
 
-                    $employeeEmail =
-                        $employee?->email;
+                    $employee = $leaveRequest->employee;
+                    $employeeEmail = $employee?->email;
 
-                    $config =
-                        ToolsMaster::first();
+                    // Read email settings from tenant configuration.
+                    $tenantConfig = session('tenant_config.system_config')
+                        ?? session('tenant_config')
+                        ?? [];
 
                     $attendanceNotificationEmail =
-                        $config?->attendance_notification_email;
+                        $tenantConfig['attendance_notification_email'] ?? null;
+                    $hrEmail = $tenantConfig['hr_email'] ?? null;
+                    $accountsEmail = $tenantConfig['accounts_email'] ?? null;
 
-                    if (
-                        $employeeEmail ||
-                        $attendanceNotificationEmail
-                    ) {
-                        $toEmail =
-                            $employeeEmail
-                            ?: $attendanceNotificationEmail;
+                    $isUnpaid = $leaveRequest->leaveType
+                        && (int) $leaveRequest->leaveType->paid === 0;
+
+                    if ($employeeEmail || $attendanceNotificationEmail) {
+                        $toEmail = $employeeEmail ?: $attendanceNotificationEmail;
 
                         $cc = array_filter([
-                            $currentUser->email,
-                            $employeeEmail
-                                ? $attendanceNotificationEmail
-                                : null,
+                            $employeeEmail ? $attendanceNotificationEmail : null,
+                            $currentUser?->email,
                         ]);
 
-                        $isUnpaid =
-                            $leaveRequest->leaveType &&
-                            $leaveRequest->leaveType->paid == 0;
-
                         if ($isUnpaid) {
-                            $cc = array_filter(
-                                array_merge(
-                                    $cc,
-                                    [
-                                        $config?->hr_email,
-                                        $config?->accounts_email
-                                    ]
-                                )
-                            );
+                            $cc = array_filter(array_merge($cc, [
+                                $hrEmail,
+                                $accountsEmail,
+                            ]));
                         }
 
                         $html = view(
                             'emails.attendance_module_template',
                             [
-                                'model' =>
-                                    $leaveRequest,
-                                'type' =>
-                                    'leave',
-                                'status' =>
-                                    'rejected',
+                                'model' => $leaveRequest,
+                                'type' => 'leave',
+                                'status' => 'rejected',
                                 'tableData' => [
-                                    'Employee' =>
-                                        $employee->name ?? '-',
-                                    'Status' =>
-                                        'Rejected',
+                                    'Employee' => $employee?->name ?? '-',
+                                    'Status' => 'Rejected',
                                     'Dates' =>
-                                        "{$leaveRequest->start_date->format('d M Y')} to {$leaveRequest->end_date->format('d M Y')}",
-                                    'Duration' =>
-                                        ucfirst(
-                                            $leaveRequest->duration
-                                        ),
-                                    'Leave Type' =>
-                                        $leaveRequest
-                                            ->leaveType
-                                            ->leave_name
-                                        ?? 'None',
-                                    'Remarks' =>
-                                        $leaveRequest->remarks
-                                        ?? '-',
-                                    'Manager Remarks' =>
-                                        $managerRemark,
+                                        $leaveRequest->start_date->format('d M Y') .
+                                        ' to ' .
+                                        $leaveRequest->end_date->format('d M Y'),
+                                    'Duration' => ucfirst($leaveRequest->duration),
+                                    'Leave Type' => $leaveRequest->leaveType?->leave_name ?? 'None',
+                                    'Remarks' => $leaveRequest->remarks ?? '-',
+                                    'Manager Remarks' => $managerRemark ?: '-',
                                 ],
                             ]
                         )->render();
 
                         app(MailService::class)->send(
                             $toEmail,
-                            new AttendanceModuleMail(
-                                $leaveRequest,
-                                'leave',
-                                'rejected'
-                            ),
+                            new AttendanceModuleMail($leaveRequest, 'leave', 'rejected'),
                             'Leave Request Rejected',
                             $html,
                             $cc
                         );
+
+                        Log::info('Leave rejection email sent', [
+                            'leave_request_id' => $leaveRequest->id,
+                            'to' => $toEmail,
+                            'cc' => $cc,
+                        ]);
+                    } else {
+                        Log::warning('Leave rejection email skipped: no recipient configured', [
+                            'leave_request_id' => $leaveRequest->id,
+                            'employee_email' => $employeeEmail,
+                        ]);
                     }
                 } catch (Throwable $mailEx) {
-                    Log::error(
-                        'Leave rejection mail error: ' .
-                        $mailEx->getMessage()
-                    );
+                    Log::error('Leave rejection mail error', [
+                        'leave_request_id' => $leaveRequest->id,
+                        'message' => $mailEx->getMessage(),
+                        'file' => $mailEx->getFile(),
+                        'line' => $mailEx->getLine(),
+                    ]);
                 }
 
                 return response()->json([

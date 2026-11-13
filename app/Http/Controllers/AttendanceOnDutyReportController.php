@@ -22,13 +22,33 @@ class AttendanceOnDutyReportController extends Controller
         $user = auth()->user();
 
         // Employee ko sirf apna naam dikhai dega.
+        // if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
+        //     $employees = User::where('id', $user->id)->get();
+        // } else {
+        //     $employees = User::where('status', 'active')
+        //         ->orderBy('name')
+        //         ->get();
+        // }
+        
+        
         if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
-            $employees = User::where('id', $user->id)->get();
-        } else {
-            $employees = User::where('status', 'active')
-                ->orderBy('name')
-                ->get();
-        }
+
+    // Existing Employee Logic - No Change
+    $employees = User::where('id', $user->id)->get();
+
+} elseif ($user->hasRole('contractor') && !$user->hasRole(['admin', 'manager'])) {
+
+    // Contractor - Only Own Name
+    $employees = User::where('id', $user->id)->get();
+
+} else {
+
+    $employees = User::where('status', 'active')
+        ->orderBy('name')
+        ->get();
+}
+        
+        
 
         if ($request->has('search')) {
             $reports = $this->getOnDutyReport($request);
@@ -93,22 +113,46 @@ class AttendanceOnDutyReportController extends Controller
         // Employee Filter
         $user = auth()->user();
 
+        // if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
+
+        //     // Employee sirf apni On Duty report dekh sakta hai.
+        //     $query->where('user_id', $user->id);
+
+        // } elseif ($request->filled('employee')) {
+
+        //     $employees = is_array($request->employee)
+        //         ? $request->employee
+        //         : [$request->employee];
+
+        //     $query->whereIn(
+        //         'user_id',
+        //         $employees
+        //     );
+        // }
+        
+        
         if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
 
-            // Employee sirf apni On Duty report dekh sakta hai.
-            $query->where('user_id', $user->id);
+    // Existing Employee Logic - No Change
+    $query->where('user_id', $user->id);
 
-        } elseif ($request->filled('employee')) {
+} elseif ($user->hasRole('contractor') && !$user->hasRole(['admin', 'manager'])) {
 
-            $employees = is_array($request->employee)
-                ? $request->employee
-                : [$request->employee];
+    // Contractor - Only Own On Duty Report
+    $query->where('user_id', $user->id);
 
-            $query->whereIn(
-                'user_id',
-                $employees
-            );
-        }
+} elseif ($request->filled('employee')) {
+
+    $employees = is_array($request->employee)
+        ? $request->employee
+        : [$request->employee];
+
+    $query->whereIn(
+        'user_id',
+        $employees
+    );
+}
+        
 
         // Status Filter
         if ($request->filled('status')) {

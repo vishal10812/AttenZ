@@ -63,13 +63,14 @@ class PersonalInfoController extends Controller
             'user_id' => 'required|exists:users,id',
 
             'gender' => 'nullable',
+            'tshirt_size' => 'nullable|string|max:20',
             'blood_group' => 'nullable',
             'qualification' => 'nullable',
             'dob' => 'nullable|date',
             'date_of_join' => 'nullable|date',
             'marriage_anniversary' => 'nullable|date',
             'marital_status' => 'nullable',
-            'personal_email' => ['nullable', 'email', 'max:255'],
+            'Personal_email' => ['nullable', 'email', 'max:255'],
             'aadhar_no' => ['nullable','max:20'],
             'pan_no' => ['nullable','max:20'],
             'uan_no' => 'nullable',
@@ -175,6 +176,7 @@ class PersonalInfoController extends Controller
     {
         $validated = $request->validate([
             'gender' => 'nullable',
+            'tshirt_size' => 'nullable|string|max:20',
             'blood_group' => 'nullable',
             'qualification' => 'nullable',
             'dob' => 'nullable|date',
@@ -182,7 +184,7 @@ class PersonalInfoController extends Controller
             'marriage_anniversary' => 'nullable|date',
             'marital_status' => 'nullable',
             'aadhar_no' => 'nullable',
-            'personal_email' => ['nullable', 'email', 'max:255'],
+            'Personal_email' => ['nullable', 'email', 'max:255'],
             'pan_no' => 'nullable',
             'uan_no' => 'nullable',
             'designation_id' => 'nullable',

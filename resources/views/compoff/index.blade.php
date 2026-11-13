@@ -20,20 +20,24 @@
 
                         <select name="status" onchange="this.form.submit()" class="form-select form-select-sm">
 
-                            <option value="" {{ request('status') == '*' ? 'selected' : '' }}>
+                            <option value="all" {{ strtolower(request('status', 'all')) == 'all' ? 'selected' : '' }}>
                                 All Status
                             </option>
 
-                            <option value="Pending" {{ request('status') == 'Submitted' ? 'selected' : '' }}>
+                            <option value="submitted" {{ in_array(strtolower(request('status', '')), ['submitted', 'pending']) ? 'selected' : '' }}>
                                 Submitted
                             </option>
 
-                            <option value="Approved" {{ request('status') == 'Approved' ? 'selected' : '' }}>
+                            <option value="approved" {{ strtolower(request('status', '')) == 'approved' ? 'selected' : '' }}>
                                 Approved
                             </option>
 
-                            <option value="Rejected" {{ request('status') == 'Rejected' ? 'selected' : '' }}>
+                            <option value="rejected" {{ strtolower(request('status', '')) == 'rejected' ? 'selected' : '' }}>
                                 Rejected
+                            </option>
+
+                            <option value="cancelled" {{ strtolower(request('status', '')) == 'cancelled' ? 'selected' : '' }}>
+                                Cancelled
                             </option>
 
                         </select>
@@ -41,9 +45,7 @@
                     </form>
 
                     <a href="{{ route('compoff.create') }}" class="btn btn-primary btn-sm">
-
                         Create Request
-
                     </a>
 
                 </div>
@@ -57,19 +59,11 @@
                     <thead>
 
                         <tr>
-
                             <th>Worked Date</th>
-
                             <th>Reason</th>
-
                             <th>Status</th>
-
                             <th>Manager Remarks</th>
-
-                            <th class="text-center">
-                                Actions
-                            </th>
-
+                            <th class="text-center">Actions</th>
                         </tr>
 
                     </thead>
@@ -81,33 +75,30 @@
                             <tr>
 
                                 <td>
-
                                     {{ \Carbon\Carbon::parse($request->day_worked)->format('d-M-Y') }}
-
                                 </td>
 
                                 <td>
-
                                     {{ $request->reason }}
-
                                 </td>
 
                                 <td>
 
                                     <span class="badge
-                                                                    @if(strtolower($request->status) == 'approved')
-                                                                        bg-success
-                                                                    @elseif(strtolower($request->status) == 'rejected')
-                                                                        bg-danger
-                                                                    @elseif(strtolower($request->status) == 'submitted')
-                                                                        bg-warning text-dark
-                                                                    @else
-                                                                        bg-secondary
-                                                                    @endif">
+                                        @if(strtolower($request->status) == 'approved')
+                                            bg-success
+                                        @elseif(strtolower($request->status) == 'rejected')
+                                            bg-danger
+                                        @elseif(strtolower($request->status) == 'submitted')
+                                            bg-warning text-dark
+                                        @elseif(strtolower($request->status) == 'cancelled')
+                                            bg-secondary
+                                        @else
+                                            bg-secondary
+                                        @endif">
 
                                         @if(strtolower($request->status) == 'submitted')
                                             Submitted
-
                                         @else
                                             {{ ucfirst($request->status) }}
                                         @endif
@@ -117,17 +108,36 @@
                                 </td>
 
                                 <td>
-
                                     {{ $request->manager_remarks ?? '-' }}
-
                                 </td>
 
                                 <td class="text-center">
 
-                                    @if(strtolower($request->status) == 'rejected')
+                                    @if(strtolower($request->status) == 'submitted')
 
-                                        <a href="{{ route('compoff.edit', $request->id) }}" class="btn btn-outline-warning btn-sm"
-                                            title="Edit Request">
+                                        <form action="{{ route('compoff.cancel', $request->id) }}"
+                                              method="POST"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Are you sure you want to cancel this Comp Off request?');">
+
+                                            @csrf
+
+                                            <button type="submit"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    title="Cancel Request">
+
+                                                <i class="fa-solid fa-xmark"></i>
+                                                Cancel
+
+                                            </button>
+
+                                        </form>
+
+                                    @elseif(strtolower($request->status) == 'rejected')
+
+                                        <a href="{{ route('compoff.edit', $request->id) }}"
+                                           class="btn btn-outline-warning btn-sm"
+                                           title="Edit Request">
 
                                             <i class="fa-solid fa-pen"></i>
 
@@ -135,9 +145,7 @@
 
                                     @else
 
-                                        <span class="text-muted">
-                                            -
-                                        </span>
+                                        <span class="text-muted">-</span>
 
                                     @endif
 
@@ -150,9 +158,7 @@
                             <tr>
 
                                 <td colspan="5" class="text-center text-muted">
-
                                     No Comp Off Requests Found.
-
                                 </td>
 
                             </tr>
@@ -164,9 +170,7 @@
                 </table>
 
                 <div class="mt-3">
-
                     {{ $requests->links() }}
-
                 </div>
 
             </div>

@@ -255,6 +255,124 @@
                         </div>
                     </div>
                 </div>
+                
+                
+                
+                {{-- Asset User Accounts --}}
+<div class="card shadow-sm border-0 mt-4">
+    <div class="card-header bg-white border-bottom py-3">
+        <h6 class="mb-0 fw-bold text-dark">
+            <i class="fa fa-users me-2 text-primary"></i>
+            Asset User Accounts
+        </h6>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-4 py-2">User</th>
+                        <th class="py-2">Password</th>
+                        <th class="py-2">Account Type</th>
+                        <th class="py-2">Remark</th>
+                        <th class="py-2">Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse($asset->userAccounts as $account)
+                        <tr>
+                            <td class="px-4 fw-semibold">
+                                {{ $account->user ?? '-' }}
+                            </td>
+
+                            <td class="text-break">
+                                {{ $account->password ?? '-' }}
+                            </td>
+
+                            <td>
+                                {{ $account->type ?? '-' }}
+                            </td>
+
+                            <td>
+                                {{ $account->remark ?? '-' }}
+                            </td>
+
+                            <td>
+                                @if(strtolower($account->status ?? '') === 'active')
+                                    <span class="badge bg-success-subtle text-success">
+                                        Active
+                                    </span>
+                                @else
+                                    <span class="badge bg-secondary-subtle text-secondary">
+                                        {{ $account->status ?? '-' }}
+                                    </span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                No user accounts available.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+{{-- Asset Remarks --}}
+<div class="card shadow-sm border-0 mt-4">
+    <div class="card-header bg-white border-bottom py-3">
+        <h6 class="mb-0 fw-bold text-dark">
+            <i class="fa fa-comment-alt me-2 text-primary"></i>
+            Asset Remarks
+        </h6>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-4 py-2">Remark Type</th>
+                        <th class="py-2">Remarks</th>
+                        <th class="py-2">Created On</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse($asset->remarks as $remark)
+                        <tr>
+                            <td class="px-4 fw-semibold">
+                                {{ $remark->remark_type ?? '-' }}
+                            </td>
+
+                            <td>
+                                {{ $remark->remarks ?? '-' }}
+                            </td>
+
+                            <td>
+                                {{ $remark->created_at ? $remark->created_at->format('d M Y h:i A') : '-' }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="3" class="text-center py-4 text-muted">
+                                No asset remarks available.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
                 {{-- SIM Recharge History (Only for SIM category) --}}
                 @if (str_contains(strtolower($asset->asset_category), 'sim'))

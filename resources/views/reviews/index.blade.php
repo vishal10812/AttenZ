@@ -532,6 +532,19 @@
                 </div>
 
 
+                {{-- TO NUMBER FILTER (OPTIONAL) --}}
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        To Number
+                    </label>
+
+                    <input type="text" name="to_number" id="toNumberFilter" class="form-control"
+                        value="{{ request('to_number') }}" placeholder="Enter To number">
+
+                </div>
+
+
                 {{-- DATE RANGE --}}
                 <div class="col-md-2">
 
@@ -860,7 +873,15 @@
                     </th>
 
                     <th class="text-center">
+                        From Country Code
+                    </th>
+
+                    <th class="text-center">
                         From
+                    </th>
+
+                    <th class="text-center">
+                        To Country Code
                     </th>
 
                     <th class="text-center">
@@ -895,7 +916,15 @@
                     <th></th>
 
                     <th>
+                        <input type="text" class="form-control form-control-sm" placeholder="From Code">
+                    </th>
+
+                    <th>
                         <input type="text" class="form-control form-control-sm" placeholder="From">
+                    </th>
+
+                    <th>
+                        <input type="text" class="form-control form-control-sm" placeholder="To Code">
                     </th>
 
                     <th>
@@ -1152,13 +1181,13 @@
                     },
 
                     {
-                        targets: 4,
+                        targets: 6,
                         orderable: false,
                         searchable: false
                     },
 
                     {
-                        targets: 6,
+                        targets: 8,
                         orderable: false,
                         searchable: false
                     }
@@ -1264,14 +1293,43 @@
                     );
 
 
+                    // Optional To Number filter (client-side).
+                    // If the field is empty, all server-returned records are shown as before.
+                    let toNumberFilter = '';
+
+                    if (Array.isArray(params)) {
+                        const toParam = params.find(item => item.name === 'to_number');
+                        toNumberFilter = toParam ? String(toParam.value || '').trim().toLowerCase() : '';
+                    } else if (params && params.to_number) {
+                        toNumberFilter = String(params.to_number).trim().toLowerCase();
+                    }
+
+                    let reviewsData = Array.isArray(res.data) ? res.data : [];
+
+                    if (toNumberFilter) {
+                        const normalizeNumber = value => String(value ?? '').toLowerCase().replace(/[\s()-]/g, '');
+                        const searchValue = normalizeNumber(toNumberFilter);
+
+                        reviewsData = reviewsData.filter(review => {
+                            const fullToNumber = normalizeNumber(
+                                `${review.to_country_code ?? ''}${review.to_number ?? ''}`
+                            );
+                            const numberOnly = normalizeNumber(review.to_number);
+                            const countryCode = normalizeNumber(review.to_country_code);
+
+                            return fullToNumber.includes(searchValue) ||
+                                numberOnly.includes(searchValue) ||
+                                countryCode.includes(searchValue);
+                        });
+                    }
+
                     // Clear old rows
                     table.clear();
 
 
                     // No records
                     if (
-                        !res.data ||
-                        res.data.length === 0
+                        reviewsData.length === 0
                     ) {
 
                         table.draw();
@@ -1285,7 +1343,7 @@
                     // ADD RECORDS
                     // ==========================================
 
-                    res.data.forEach(
+                    reviewsData.forEach(
                         function(review, index) {
 
 
@@ -1629,13 +1687,17 @@
 
                                 index + 1,
 
+                                review.from_country_code ?? '-',
+
                                 review.from_name ?
-                                `${review.from_name} (${review.from_number})` :
-                                review.from_number,
+                                `${review.from_name} (${review.from_number ?? ''})` :
+                                (review.from_number ?? '-'),
+
+                                review.to_country_code ?? '-',
 
                                 review.to_name ?
-                                `${review.to_name} (${review.to_number})` :
-                                review.to_number,
+                                `${review.to_name} (${review.to_number ?? ''})` :
+                                (review.to_number ?? '-'),
 
                                 formattedDateTime,
 

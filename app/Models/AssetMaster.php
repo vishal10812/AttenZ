@@ -181,6 +181,18 @@ class AssetMaster extends Model
     {
         return $this->belongsTo(Policy::class, 'policy_id');
     }
+    
+    // Multiple Asset Remarks
+public function remarks()
+{
+    return $this->hasMany(AssetRemark::class, 'asset_id');
+}
+
+// Multiple Asset User Accounts
+public function userAccounts()
+{
+    return $this->hasMany(AssetUserAccount::class, 'asset_id');
+}
 
     public function commands()
     {

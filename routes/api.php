@@ -30,18 +30,57 @@ use App\Http\Controllers\Api\PulseLivestreamApiController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\LiveLocationSettingApiController;
 use App\Http\Controllers\Api\UserDashboardApiController;
+use App\Http\Controllers\Api\TimesheetApiController;
+use App\Http\Controllers\Api\GetAssetAllocationApiController;
 
 // PROTECTED ROUTES
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthApiController::class, 'logout']);
     Route::get('/me', [AuthApiController::class, 'me']);
+     Route::put('/v1/user/edit', [UsersApiController::class, 'editUser']);
+     // Create User API
+    Route::post('/v1/users/create', [UsersApiController::class, 'createUser']);
 });
 
 Route::prefix('v1')->group(function () {
+    
+    // Route::post('/forgot-password', [UsersApiController::class, 'sendOtp']);
+    
+    Route::post('/forgot-password-send-otp', [UsersApiController::class, 'sendOtp']);
+    
+    Route::post('/verify-otp', [UsersApiController::class, 'verifyOtp']);
+    
+    Route::post('/updated-password', [UsersApiController::class, 'updatedPassword']);
 
     Route::post('/login', [AuthApiController::class, 'login']);
 
     Route::middleware(['tenant', 'auth:sanctum'])->group(function () {
+        
+        
+       Route::post('/user/edit', [UsersApiController::class, 'editUser']);
+        
+        
+                // Timesheet APIs
+        Route::post('/timesheets', [TimesheetApiController::class, 'create']);
+        Route::post('/timesheets/{id}/edit', [TimesheetApiController::class, 'edit']);
+        
+        
+        Route::get('/get-timesheet', [TimesheetApiController::class, 'getTimesheets']);
+        
+        
+        // Timesheet Master APIs
+
+// Get Projects with Activities and SubActivities
+Route::get('/projects', [TimesheetApiController::class, 'getProjects']);
+
+// Get Customers
+Route::get('/customers', [TimesheetApiController::class, 'getCustomers']);
+        
+        // Asset Allocation API
+Route::get('/getAssetAllocation', [
+    GetAssetAllocationApiController::class,
+    'getAssetAllocation'
+]);
         
         
                     //Hierarchy Chart API (returns complete chart data)

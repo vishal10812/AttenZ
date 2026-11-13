@@ -42,9 +42,23 @@ class MonthlyAttendanceReportController extends Controller
         $employeesQuery = User::where('status', 'active')
             ->orderBy('name');
 
-        if (!Auth::user()->hasAnyRole(['admin', 'manager'])) {
-            $employeesQuery->where('id', Auth::id());
-        }
+        // if (!Auth::user()->hasAnyRole(['admin', 'manager'])) {
+        //     $employeesQuery->where('id', Auth::id());
+        // }
+        
+        
+        $user = Auth::user();
+
+if ($user->hasRole('contractor')) {
+
+    // Contractor - Only Own Name
+    $employeesQuery->where('id', $user->id);
+
+} elseif (!$user->hasAnyRole(['admin', 'manager'])) {
+
+    // Existing Employee Logic - No Change
+    $employeesQuery->where('id', $user->id);
+}
 
         $employees = $employeesQuery->get();
 
@@ -59,9 +73,23 @@ class MonthlyAttendanceReportController extends Controller
         if ($request->has('search')) {
             $employeeIds = $request->input('employee_id', []);
 
-            if (!Auth::user()->hasAnyRole(['admin', 'manager'])) {
-                $employeeIds = [Auth::id()];
-            }
+            // if (!Auth::user()->hasAnyRole(['admin', 'manager'])) {
+            //     $employeeIds = [Auth::id()];
+            // }
+            
+            
+            $user = Auth::user();
+
+if ($user->hasRole('contractor')) {
+
+    // Contractor - Only Own Report
+    $employeeIds = [$user->id];
+
+} elseif (!$user->hasAnyRole(['admin', 'manager'])) {
+
+    // Existing Employee Logic - No Change
+    $employeeIds = [$user->id];
+}
 
             $report = $this->getMonthlyReport(
                 $month,
@@ -89,9 +117,23 @@ class MonthlyAttendanceReportController extends Controller
 
         $employeeIds = $request->input('employee_id', []);
 
-        if (!Auth::user()->hasAnyRole(['admin', 'manager'])) {
-            $employeeIds = [Auth::id()];
-        }
+        // if (!Auth::user()->hasAnyRole(['admin', 'manager'])) {
+        //     $employeeIds = [Auth::id()];
+        // }
+        
+        
+        $user = Auth::user();
+
+if ($user->hasRole('contractor')) {
+
+    // Contractor - Only Own Export
+    $employeeIds = [$user->id];
+
+} elseif (!$user->hasAnyRole(['admin', 'manager'])) {
+
+    // Existing Employee Logic - No Change
+    $employeeIds = [$user->id];
+}
 
         $reports = $this->getMonthlyReport(
             $request->input(

@@ -535,6 +535,121 @@ try {
 
 //pending request 
 
+// public function getPunchRequests(Request $request)
+// {
+//     $user = auth()->user();
+
+//     if (!$user || !$user->hasRole(['manager', 'admin'])) {
+//         return response()->json([
+//             'success' => false,
+//             'message' => 'Unauthorized action.'
+//         ], 403);
+//     }
+
+//     $query = Attendance::with([
+//         'user',
+//         'attendanceLocation'
+//     ]);
+
+//     // Admin → all requests
+//     // Manager → only their employees
+//     if (!$user->hasRole('admin')) {
+//         $query->whereHas('user', function ($q) use ($user) {
+//             $q->where('manager_id', $user->id);
+//         });
+//     }
+
+//     $query->where('status', 'pending');
+
+//     $requests = $query
+//         ->latest('id')
+//         ->get()
+//         ->map(function ($attendance) {
+//             return [
+//                 'id' => $attendance->id,
+//                 'user_id' => $attendance->user_id,
+//                 'employee_name' => $attendance->user?->name,
+//                 'employee_email' => $attendance->user?->email,
+//                 'attendance_date' => optional($attendance->attendance_date)->format('Y-m-d'),
+//                 'punch_time' => optional($attendance->punch_at)->format('H:i:s'),
+//                 'punch_type' => $attendance->punch_type,
+//                 'punch_source' => $attendance->punch_source,
+//                 'status' => $attendance->status,
+//                 'remarks' => $attendance->remarks,
+//                 'location' => [
+//                     'id' => $attendance->attendanceLocation?->id,
+//                     'name' => $attendance->attendanceLocation?->location_name,
+//                     'type' => $attendance->attendanceLocation?->type,
+//                 ],
+//             ];
+//         });
+
+//     return response()->json([
+//         'success' => true,
+//         'message' => 'Punch requests fetched successfully.',
+//         'count' => $requests->count(),
+//         'data' => $requests,
+//     ]);
+// }
+
+
+// public function getPunchRequests(Request $request)
+// {
+//     $user = auth()->user();
+
+//     if (!$user || !$user->hasRole(['manager', 'admin'])) {
+//         return response()->json([
+//             'success' => false,
+//             'message' => 'Unauthorized action.'
+//         ], 403);
+//     }
+
+//     $query = Attendance::with([
+//         'user',
+//         'attendanceLocation'
+//     ]);
+
+//     // Admin → All employees' requests
+//     // Manager → Only their employees' requests
+//     if (!$user->hasRole('admin')) {
+//         $query->whereHas('user', function ($q) use ($user) {
+//             $q->where('manager_id', $user->id);
+//         });
+//     }
+
+//     // Fetch Pending, Approved, Rejected and all other statuses
+//     $requests = $query
+//         ->latest('id')
+//         ->get()
+//         ->map(function ($attendance) {
+//             return [
+//                 'id' => $attendance->id,
+//                 'user_id' => $attendance->user_id,
+//                 'employee_name' => $attendance->user?->name,
+//                 'employee_email' => $attendance->user?->email,
+//                 'attendance_date' => optional($attendance->attendance_date)->format('Y-m-d'),
+//                 'punch_time' => optional($attendance->punch_at)->format('H:i:s'),
+//                 'punch_type' => $attendance->punch_type,
+//                 'punch_source' => $attendance->punch_source,
+//                 'status' => $attendance->status,
+//                 'remarks' => $attendance->remarks,
+//                 'location' => [
+//                     'id' => $attendance->attendanceLocation?->id,
+//                     'name' => $attendance->attendanceLocation?->location_name,
+//                     'type' => $attendance->attendanceLocation?->type,
+//                 ],
+//             ];
+//         });
+
+//     return response()->json([
+//         'success' => true,
+//         'message' => 'Punch requests fetched successfully.',
+//         'count' => $requests->count(),
+//         'data' => $requests,
+//     ]);
+// }
+
+
 public function getPunchRequests(Request $request)
 {
     $user = auth()->user();
@@ -551,18 +666,34 @@ public function getPunchRequests(Request $request)
         'attendanceLocation'
     ]);
 
-    // Admin → all requests
-    // Manager → only their employees
+    // Admin → All employees' requests
+    // Manager → Only their employees' requests
     if (!$user->hasRole('admin')) {
         $query->whereHas('user', function ($q) use ($user) {
             $q->where('manager_id', $user->id);
         });
     }
 
-    $query->where('status', 'pending');
+    // Only Pending, Approved and Rejected requests
+    $query->whereIn('status', [
+        'pending',
+        'approved',
+        'rejected'
+    ]);
+
+    // Latest requests first
+    $query->latest('id');
+
+    // Optional limit: fetch the number of records passed in the URL
+    if ($request->filled('limit')) {
+        $limit = (int) $request->input('limit');
+
+        if ($limit > 0) {
+            $query->limit($limit);
+        }
+    }
 
     $requests = $query
-        ->latest('id')
         ->get()
         ->map(function ($attendance) {
             return [
@@ -591,6 +722,10 @@ public function getPunchRequests(Request $request)
         'data' => $requests,
     ]);
 }
+
+
+
+
 
 
 // accept or reject 

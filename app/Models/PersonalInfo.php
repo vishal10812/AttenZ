@@ -12,6 +12,7 @@ class PersonalInfo extends Model
         'emp_id',
         'dob',
         'gender',
+        'tshirt_size',
         'date_of_join',
         'marriage_anniversary',
         'marital_status',

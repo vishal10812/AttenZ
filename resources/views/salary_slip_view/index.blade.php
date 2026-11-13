@@ -44,7 +44,7 @@
                                 Employee
                             </label>
 
-                            <select name="employee_id" class="form-select">
+                            <select name="employee_id" id="employee_id" class="form-select">
 
                                 @if (auth()->user()->hasAnyRole(['admin', 'accounts']))
 
@@ -464,6 +464,10 @@
     {{-- =============================================================
         Salary Template CSS
     ============================================================== --}}
+    {{-- Select2 CSS for searchable employee dropdown --}}
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css"
+          rel="stylesheet">
+
     <style>
         .salary-template-wrapper {
             width: 100%;
@@ -480,7 +484,86 @@
             max-width: 100%;
             height: auto;
         }
+
+        /* Match Select2 dropdown with Bootstrap form-select */
+        .select2-container {
+            width: 100% !important;
+        }
+
+        .select2-container--default .select2-selection--single {
+            height: 38px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 36px;
+            padding-left: 12px;
+            padding-right: 28px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+            right: 5px;
+        }
+
+        .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+        }
     </style>
 
-@endsection
+    {{-- Load jQuery only if the main layout has not already loaded it, then load Select2. --}}
+    <script>
+        (function () {
+            function loadScript(src, callback) {
+                var script = document.createElement('script');
+                script.src = src;
+                script.onload = callback;
+                script.onerror = function () {
+                    console.error('Could not load script:', src);
+                };
+                document.head.appendChild(script);
+            }
 
+            function initialiseEmployeeSearch() {
+                if (!window.jQuery) {
+                    console.error('jQuery is required for the searchable employee dropdown.');
+                    return;
+                }
+
+                var $ = window.jQuery;
+
+                function initialiseSelect2() {
+                    if (!$.fn.select2) {
+                        console.error('Select2 could not be loaded.');
+                        return;
+                    }
+
+                    $('#employee_id').select2({
+                        placeholder: 'Search employee name...',
+                        allowClear: true,
+                        width: '100%',
+                        minimumResultsForSearch: 0
+                    });
+                }
+
+                if ($.fn.select2) {
+                    initialiseSelect2();
+                } else {
+                    loadScript('https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js', initialiseSelect2);
+                }
+            }
+
+            if (window.jQuery) {
+                initialiseEmployeeSearch();
+            } else {
+                loadScript('https://code.jquery.com/jquery-3.7.1.min.js', initialiseEmployeeSearch);
+            }
+        })();
+    </script>
+
+@endsection

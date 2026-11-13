@@ -17,19 +17,29 @@
 
         </div>
 
-        <div class="d-flex align-items-center gap-1">
+        <div class="d-flex align-items-center gap-2">
 
-            <a href="{{ route('customers.create') }}" class="btn btn-primary top-btn">
+            {{-- SYNC WITH CUSTOMER --}}
+            <form action="{{ route('customers.sync') }}" method="POST"
+                onsubmit="return confirm('Are you sure you want to sync all customers?');">
+                @csrf
+                <button type="submit" class="btn sync-customer-btn">
+                    <i class="fa fa-cloud-arrow-down me-2"></i>
+                    Sync with Customer
+                </button>
+            </form>
+
+            <a href="{{ route('customers.create') }}" class="btn btn-primary top-btn" title="Add Customer">
                 <i class="fa fa-plus"></i>
             </a>
 
             @if (auth()->user()->hasRole('admin'))
-                <a href="{{ route('customers.export', request()->query()) }}" class="btn btn-success top-btn">
+                <a href="{{ route('customers.export', request()->query()) }}" class="btn btn-success top-btn" title="Export Customers">
                     <i class="fa fa-file-excel "></i>
                 </a>
             @endif
 
-            <a href="{{ route('customers.index') }}" class="btn btn-secondary top-btn">
+            <a href="{{ route('customers.index') }}" class="btn btn-secondary top-btn" title="Back">
                 <i class="fa fa-arrow-left"></i>
             </a>
 
@@ -475,6 +485,47 @@
             align-items: center;
             justify-content: center;
             padding: 0;
+        }
+
+        /* Professional Sync Customer Button */
+        .sync-customer-btn {
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.20);
+            transition: all 0.25s ease;
+        }
+
+        .sync-customer-btn:hover {
+            background: linear-gradient(135deg, #1d4ed8, #4338ca);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 14px rgba(37, 99, 235, 0.30);
+        }
+
+        .sync-customer-btn:focus {
+            color: #fff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+        }
+
+        @media(max-width:576px) {
+            .sales-header {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .sync-customer-btn {
+                padding: 8px 11px;
+                font-size: 11px;
+            }
         }
 
         .filter-card {

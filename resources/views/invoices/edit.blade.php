@@ -383,7 +383,7 @@
                                     @endphp
 
                                     <option value="No" {{ $tdsStatus == 'No' ? 'selected' : '' }}>
-                                        No
+                                        Pending
                                     </option>
 
                                     <option value="Partial" {{ $tdsStatus == 'Partial' ? 'selected' : '' }}>
@@ -391,7 +391,7 @@
                                     </option>
 
                                     <option value="Yes" {{ $tdsStatus == 'Yes' ? 'selected' : '' }}>
-                                        Yes
+                                        Paid
                                     </option>
 
                                 </select>
@@ -490,6 +490,11 @@
                                     <option value="Payment Submitted"
                                         {{ old('payment_status', $invoice->payment_status) == 'Payment Submitted' ? 'selected' : '' }}>
                                         Payment Submitted
+                                    </option>
+
+                                    <option value="Payment pending"
+                                        {{ old('payment_status', $invoice->payment_status) == 'Payment pending' ? 'selected' : '' }}>
+                                        Payment Pending
                                     </option>
 
                                     <option value="Partial Paid"

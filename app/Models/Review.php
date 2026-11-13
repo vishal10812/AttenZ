@@ -11,7 +11,9 @@ class Review extends Model
 
     protected $fillable = [
         'email',
+         'from_country_code',
         'from_number',
+        'to_country_code',
         'to_number',
         'to_name',
         'call_date',

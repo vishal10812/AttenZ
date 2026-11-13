@@ -172,6 +172,43 @@
         }
     </style>
 
+    {{-- Select2 CSS for searchable User dropdown --}}
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+
+    <style>
+        .user-select2 + .select2-container {
+            width: 100% !important;
+        }
+
+        .user-select2 + .select2-container .select2-selection--single {
+            height: 38px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+        }
+
+        .user-select2 + .select2-container .select2-selection--single .select2-selection__rendered {
+            line-height: normal;
+            padding-left: 12px;
+            padding-right: 30px;
+            color: #212529;
+        }
+
+        .user-select2 + .select2-container .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+            right: 6px;
+        }
+
+        .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+            background-color: #2563eb;
+        }
+
+        .select2-dropdown {
+            border-color: #dee2e6;
+        }
+    </style>
+
     <div class="container-fluid px-2 px-md-3 py-3 um-wrap">
 
         {{-- Success Message --}}
@@ -219,7 +256,7 @@
                                 User
                             </label>
 
-                            <select name="user_id" class="form-select">
+                            <select name="user_id" class="form-select user-select2" data-placeholder="Search user..." style="width: 100%;">
 
                                 <option value="">All Users</option>
 
@@ -414,7 +451,20 @@
 @endsection
 
 @push('scripts')
+    {{-- jQuery is required by Select2. If the layout already loads jQuery, this CDN include can be removed. --}}
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
     <script>
+        $(document).ready(function () {
+            $('.user-select2').select2({
+                placeholder: 'Search user...',
+                allowClear: true,
+                width: '100%',
+                minimumResultsForSearch: 0
+            });
+        });
+
         document.querySelectorAll('.delete-device-form').forEach(function (form) {
 
             form.addEventListener('submit', function (e) {

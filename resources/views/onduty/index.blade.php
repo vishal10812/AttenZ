@@ -62,39 +62,78 @@
                                 <td>
                                     {{ \Carbon\Carbon::parse($request->date)->format('d-M-Y') }}
                                 </td>
+
                                 <td>
-                                    {{ $request->start_time ? $request->start_time->format('H:i') : '-' }} - 
+                                    {{ $request->start_time ? $request->start_time->format('H:i') : '-' }} -
                                     {{ $request->end_time ? $request->end_time->format('H:i') : '-' }}
                                 </td>
+
                                 <td>
                                     {{ $request->reason }}
                                 </td>
+
                                 <td>
                                     <span class="badge
                                         @if(strtolower($request->status) == 'approved') bg-success
                                         @elseif(strtolower($request->status) == 'rejected') bg-danger
                                         @elseif(strtolower($request->status) == 'submitted') bg-warning text-dark
                                         @else bg-secondary @endif">
+
                                         @if(strtolower($request->status) == 'submitted')
                                             Submitted
                                         @else
                                             {{ ucfirst($request->status) }}
                                         @endif
+
                                     </span>
                                 </td>
+
                                 <td>
                                     {{ $request->manager_remarks ?? '-' }}
                                 </td>
+
                                 <td class="text-center">
+
                                     @if(strtolower($request->status) == 'rejected')
-                                        <a href="{{ route('onduty.edit', $request->id) }}" class="btn btn-outline-warning btn-sm" title="Edit Request">
+
+                                        {{-- Edit button for rejected request --}}
+                                        <a href="{{ route('onduty.edit', $request->id) }}"
+                                           class="btn btn-outline-warning btn-sm"
+                                           title="Edit Request">
+
                                             <i class="fa-solid fa-pen"></i>
+
                                         </a>
+
+                                    @elseif(strtolower($request->status) == 'submitted')
+
+                                        {{-- Cancel button for submitted request --}}
+                                        <form action="{{ route('onduty.cancel', $request->id) }}"
+                                              method="POST"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Are you sure you want to cancel this On Duty request?');">
+
+                                            @csrf
+
+                                            <button type="submit"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    title="Cancel Request">
+
+                                                <i class="fa-solid fa-xmark"></i>
+
+                                            </button>
+
+                                        </form>
+
                                     @else
+
                                         <span class="text-muted">-</span>
+
                                     @endif
+
                                 </td>
                             </tr>
+
                         @empty
                             <tr>
                                 <td colspan="6" class="text-center text-muted">

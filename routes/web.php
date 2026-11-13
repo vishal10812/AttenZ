@@ -128,7 +128,10 @@ use App\Http\Controllers\UserOffboardingTaskController;
 use App\Http\Controllers\ResignationReasonController;
 use App\Http\Controllers\UserResignationController;
 use App\Http\Controllers\FaceRequestController;
-
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\CustomerSettingController;
+use App\Http\Controllers\ChangePasswordController;
+use App\Http\Controllers\BiometricController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -139,6 +142,48 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware(['tenant', 'auth', 'session.timeout'])->group(function () {
+    
+    Route::get('/biometric', [BiometricController::class, 'index'])->name('biometric.index');
+    Route::get('/biometric/users/search', [BiometricController::class, 'searchAppUsers'])->name('biometric.users.search');
+    Route::post('/biometric/providers', [BiometricController::class, 'storeProvider'])->name('biometric.providers.store');
+    Route::put('/biometric/providers/{providerId}', [BiometricController::class, 'updateProvider'])->name('biometric.providers.update');
+    Route::delete('/biometric/providers/{providerId}', [BiometricController::class, 'destroyProvider'])->name('biometric.providers.destroy');
+    Route::post('/biometric/locations', [BiometricController::class, 'storeLocation'])->name('biometric.locations.store');
+    Route::put('/biometric/locations/{locationId}', [BiometricController::class, 'updateLocation'])->name('biometric.locations.update');
+    Route::post('/biometric/devices', [BiometricController::class, 'storeDevice'])->name('biometric.devices.store');
+    Route::put('/biometric/devices/{deviceId}', [BiometricController::class, 'updateDevice'])->name('biometric.devices.update');
+    Route::post('/biometric/mappings', [BiometricController::class, 'storeMapping'])->name('biometric.mappings.store');
+    Route::put('/biometric/users/{biometricUserId}', [BiometricController::class, 'updateBiometricUser'])->name('biometric.users.update');
+    Route::post('/biometric/import', [BiometricController::class, 'import'])->name('biometric.import');
+    Route::get('/biometric/export', [BiometricController::class, 'export'])->name('biometric.export');
+    
+    
+     Route::middleware('role:admin,it admin')->group(function () {
+
+        // Start User Management
+        Route::resource('users', UserController::class);
+        Route::resource('mobile-app-user-devices',MobileAppUserDeviceIdController::class)->except(['show']);
+
+        Route::resource('personal-info', PersonalInfoController::class);
+
+        Route::get('/users/{user}/address', [UserController::class, 'address'])
+            ->name('users.contact-info');
+
+        Route::get('/users/{user}/personal-info', [UserController::class, 'personalInfo'])
+            ->name('users.personal-info');
+
+        Route::resource('personal-info', PersonalInfoController::class)->except(['create', 'index', 'show', 'destroy']);
+
+        Route::put('/contact-info/{contactInfo}', [ContactInfoController::class, 'update'])
+            ->name('contact-info.update');
+
+        // Store Contact Information
+        Route::post('/contact-info', [ContactInfoController::class, 'store'])
+            ->name('contact-info.store');
+
+        // Update Contact Information
+        Route::resource('employee-family', EmployeeFamilyController::class);
+    });
     
     
     // List all offboarding tasks
@@ -169,8 +214,19 @@ Route::middleware(['tenant', 'auth', 'session.timeout'])->group(function () {
     */
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('/dashboard/data', [DashboardController::class, 'getDashboardData'])->name('dashboard.data');
-    Route::get('/profile', [DashboardController::class, 'index'])->name('profile');
+    // Route::get('/profile', [DashboardController::class, 'index'])->name('profile');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    
+    // My Profile
+Route::get('/profile', [ProfileController::class, 'index'])
+    ->name('profile');
+    
+    // Change Password Routes
+Route::get('/change-password', [ChangePasswordController::class, 'index'])
+    ->name('password.change');
+
+Route::post('/change-password', [ChangePasswordController::class, 'update'])
+    ->name('password.update');
     
     
     /*
@@ -205,38 +261,9 @@ Route::get('/notifications/{id}/redirect', [NotificationController::class, 'redi
     |--------------------------------------------------------------------------
     */
     
-     Route::prefix('mdm')->name('mdm.')->group(function () {
-        Route::get('/enrollment', [MdmEnrollmentController::class, 'index'])->name('enrollment.index');
-        Route::post('/enrollment/generate', [MdmEnrollmentController::class, 'generate'])->name('enrollment.generate');
-        Route::delete('/enrollment/{enrollmentToken}', [MdmEnrollmentController::class, 'destroy'])->name('enrollment.destroy');
-    });
+ 
     
-    Route::middleware('role:admin,employee')->group(function () {
-
-        // Start User Management
-        Route::resource('users', UserController::class);
-        Route::resource('mobile-app-user-devices',MobileAppUserDeviceIdController::class)->except(['show']);
-
-        Route::resource('personal-info', PersonalInfoController::class);
-
-        Route::get('/users/{user}/address', [UserController::class, 'address'])
-            ->name('users.contact-info');
-
-        Route::get('/users/{user}/personal-info', [UserController::class, 'personalInfo'])
-            ->name('users.personal-info');
-
-        Route::resource('personal-info', PersonalInfoController::class)->except(['create', 'index', 'show', 'destroy']);
-
-        Route::put('/contact-info/{contactInfo}', [ContactInfoController::class, 'update'])
-            ->name('contact-info.update');
-
-        // Store Contact Information
-        Route::post('/contact-info', [ContactInfoController::class, 'store'])
-            ->name('contact-info.store');
-
-        // Update Contact Information
-        Route::resource('employee-family', EmployeeFamilyController::class);
-    });
+   
     
     //chatboard
     
@@ -265,7 +292,7 @@ Route::middleware(['auth'])->group(function () {
     | Attendance Routes
     |--------------------------------------------------------------------------
     */
-    Route::middleware('role:admin,manager,employee')->group(function () {
+    Route::middleware('role:admin,manager,employee,contractor')->group(function () {
         
         Route::post('/leave-requests/{id}/cancel', [LeaveRequestController::class, 'cancel'])
             ->name('leave-requests.cancel');
@@ -347,6 +374,11 @@ Route::put('/working-day-hours/{id}', [
             '/on-duty/{id}',
             [OnDutyController::class, 'update']
         )->name('onduty.update');
+        
+        Route::post(
+    '/on-duty/{id}/cancel',
+    [OnDutyController::class, 'cancel']
+)->name('onduty.cancel');
 
 
 
@@ -389,6 +421,12 @@ Route::put('/working-day-hours/{id}', [
             '/comp-off/{id}',
             [CompOffController::class, 'update']
         )->name('compoff.update');
+        
+        // Employee Comp Off Cancellation
+Route::post(
+    '/comp-off/{id}/cancel',
+    [CompOffController::class, 'cancel']
+)->name('compoff.cancel');
 
 
         // comp off report
@@ -432,6 +470,11 @@ Route::put('/working-day-hours/{id}', [
             [WorkFromHomeController::class, 'update']
         )->name('wfh.update');
     });
+    
+   Route::post(
+    '/wfh/{id}/cancel',
+    [WorkFromHomeController::class, 'cancel']
+)->name('wfh.cancel');
     
     /*
 |--------------------------------------------------------------------------
@@ -640,8 +683,12 @@ Route::post(
 
               // policy master
 
+        // Route::resource('hr-corner/policies', PolicyMasterController::class)
+        //     ->parameters(['policies' => 'policy' ])->names('policy');
+        
         Route::resource('hr-corner/policies', PolicyMasterController::class)
-            ->parameters(['policies' => 'policy' ])->names('policy');
+    ->parameters(['policies' => 'policy'])
+    ->names('hr-corner.policies');
         
          // HR Corner - Policies
                 // Route::resource('hr-corner/policies', PolicyMasterController::class)
@@ -855,6 +902,9 @@ Route::post(
             ->name('customers.export');
 
         Route::resource('customers', CustomerController::class);
+        
+        Route::post('/customers/sync', [CustomerController::class, 'syncCustomers'])
+    ->name('customers.sync');
 
 
         // Customer Job Route
@@ -1483,7 +1533,7 @@ Route::middleware(['auth'])->group(function () {
 */
 
 // Admin + Employee → ONLY Call Log
-Route::middleware('role:admin,employee')->group(function () {
+Route::middleware('role:admin,employee,contractor')->group(function () {
     Route::resource('leave-requests', LeaveRequestController::class);
 
     // Call Log
@@ -1544,6 +1594,13 @@ Route::get('/reviews/call_activity_report',
 
         Route::put('/tools-master', [ToolsMasterController::class, 'update'])
             ->name('tools-master.update');
+            
+            // Customer Setting Routes
+Route::get('/customer-setting', [CustomerSettingController::class, 'edit'])
+    ->name('customer-setting.edit');
+
+Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
+    ->name('customer-setting.update');
     });
 
 
@@ -1875,7 +1932,7 @@ Route::get('/reviews/call_activity_report',
         Route::resource('group-types', GroupTypeController::class);
     });
     
-    Route::middleware('role:admin,employee,customer')->group(function () {
+    Route::middleware('role:admin,employee,customer,contractor')->group(function () {
         Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
         Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
         Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
@@ -1907,6 +1964,35 @@ Route::get('/reviews/call_activity_report',
     });
  
 });
+
+
+
+//  Route::middleware('role:admin,employee,contractor')->group(function () {
+
+//         // Start User Management
+//         Route::resource('users', UserController::class);
+//         Route::resource('mobile-app-user-devices',MobileAppUserDeviceIdController::class)->except(['show']);
+
+//         Route::resource('personal-info', PersonalInfoController::class);
+
+//         Route::get('/users/{user}/address', [UserController::class, 'address'])
+//             ->name('users.contact-info');
+
+//         Route::get('/users/{user}/personal-info', [UserController::class, 'personalInfo'])
+//             ->name('users.personal-info');
+
+//         Route::resource('personal-info', PersonalInfoController::class)->except(['create', 'index', 'show', 'destroy']);
+
+//         Route::put('/contact-info/{contactInfo}', [ContactInfoController::class, 'update'])
+//             ->name('contact-info.update');
+
+//         // Store Contact Information
+//         Route::post('/contact-info', [ContactInfoController::class, 'store'])
+//             ->name('contact-info.store');
+
+//         // Update Contact Information
+//         Route::resource('employee-family', EmployeeFamilyController::class);
+//     });
 
 
 
@@ -1958,6 +2044,13 @@ Route::post('/request-demo', [FrontendController::class, 'submitRequestDemo'])->
 | Guest Only Routes (login)
 |--------------------------------------------------------------------------
 */
+
+
+    Route::prefix('mdm')->name('mdm.')->group(function () {
+        Route::get('/enrollment', [MdmEnrollmentController::class, 'index'])->name('enrollment.index');
+        Route::post('/enrollment/generate', [MdmEnrollmentController::class, 'generate'])->name('enrollment.generate');
+        Route::delete('/enrollment/{enrollmentToken}', [MdmEnrollmentController::class, 'destroy'])->name('enrollment.destroy');
+    });
 
 Route::middleware('guest')->group(function () {
 

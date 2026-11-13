@@ -458,7 +458,9 @@ class CallReviewApiController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'email'       => 'nullable|email',
+            'from_country_code' => 'nullable|string|max:20',
             'from_number' => 'nullable|string',
+            'to_country_code'   => 'nullable|string|max:20',
             'to_number'   => 'nullable|string',
             'to_name'   => 'nullable|string',
             'call_date'   => 'nullable|date',
@@ -522,7 +524,9 @@ class CallReviewApiController extends Controller
         // 🔹 Store Data
         $review = Review::create([
             'email'             => $request->email,
+            'from_country_code' => $request->from_country_code,
             'from_number'       => $request->from_number,
+            'to_country_code'   => $request->to_country_code,
             'to_number'         => $request->to_number,
             'to_name'           => $request->to_name,
             'call_date'         => $request->call_date,
@@ -570,7 +574,9 @@ class CallReviewApiController extends Controller
             'records' => 'required|array|min:1|max:500',
 
             'records.*.email'       => 'nullable|email',
+            'records.*.from_country_code' => 'nullable|string|max:20',
             'records.*.from_number' => 'nullable|string',
+            'records.*.to_country_code'   => 'nullable|string|max:20',
             'records.*.to_number'   => 'nullable|string',
             'records.*.to_name'     => 'nullable|string',
             'records.*.call_date'   => 'nullable|date',
@@ -651,7 +657,9 @@ class CallReviewApiController extends Controller
                 // Create Review
                 $review = Review::create([
                     'email'            => $record['email'] ?? null,
+                    'from_country_code' => $record['from_country_code'] ?? null,
                     'from_number'      => $record['from_number'] ?? null,
+                    'to_country_code'   => $record['to_country_code'] ?? null,
                     'to_number'        => $record['to_number'] ?? null,
                     'to_name'          => $record['to_name'] ?? null,
                     'call_date'        => $record['call_date'] ?? null,

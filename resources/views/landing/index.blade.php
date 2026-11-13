@@ -61,7 +61,7 @@
                             <div class="dashboard-body">
 
                                 <div class="welcome-box">
-                                    <h4>Good Morning, Admin 👋</h4>
+                                    <h4 style="color:black">Good Morning, Admin 👋</h4>
                                     <p>Here's what's happening with your workforce today.</p>
                                 </div>
 
@@ -514,7 +514,7 @@
 
     <style>
         .attenz-faq-section {
-            padding: 90px 20px;
+            padding: 40px 20px;
             background: #f7f9fc;
             font-family: inherit;
         }

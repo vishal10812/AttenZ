@@ -26,7 +26,9 @@ class ReviewController extends Controller
 
         $query = Review::select([
             'id',
+            'from_country_code',
             'from_number',
+            'to_country_code',
             'to_number',
             'to_name',   // add this
             'call_date',
@@ -137,6 +139,11 @@ class ReviewController extends Controller
 
                 return [
                     'id' => $review->id,
+                    
+                    
+    // Country Codes
+    'from_country_code' => $review->from_country_code,
+    'to_country_code' => $review->to_country_code,
 
                     'from_number' => $review->from_number,
                     'normalized_from' => $fromNumber,

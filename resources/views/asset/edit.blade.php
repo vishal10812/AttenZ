@@ -12,11 +12,15 @@
                 <div class="card shadow-sm border-0">
 
                     {{-- Header --}}
-                    <div class="card-header bg-white border-bottom py-3">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
                         <h5 class="mb-0 fw-semibold text-dark">
                             <i class="fa fa-edit me-2 text-warning"></i>
                             Edit Asset Details
                         </h5>
+
+                        <a href="{{ route('asset.index') }}" class="btn btn-outline-secondary btn-sm px-3">
+                            <i class="fa fa-arrow-left me-1"></i> Back
+                        </a>
                     </div>
 
                     <div class="card-body p-4">
@@ -382,6 +386,262 @@
                             </div>
 
 
+                        {{-- SECTION 4: ASSET REMARKS --}}
+                        <div class="mb-4 mt-4">
+
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+
+                                <h6 class="text-primary fw-bold mb-0">
+                                    <i class="fa fa-comment-alt me-1"></i>
+                                    Asset Remarks
+                                </h6>
+
+                                <button type="button" id="addRemarkBtn"
+                                    class="btn btn-sm btn-outline-primary">
+                                    <i class="fa fa-plus me-1"></i>
+                                    Add Remark
+                                </button>
+
+                            </div>
+
+                            <div class="alert alert-info py-2 small">
+                                <i class="fa fa-info-circle me-1"></i>
+                                Add remarks and their types below.
+                            </div>
+
+                            @php
+                                $oldRemarks = old('asset_remarks', [
+                                    ['remark_type' => '', 'remarks' => '']
+                                ]);
+                            @endphp
+
+                            <div id="remarkContainer">
+
+                                @foreach ($oldRemarks as $index => $remark)
+
+                                    <div class="remark-item border rounded-3 p-3 mb-3">
+
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+
+                                            <strong class="remark-title text-dark">
+                                                Remark {{ $index + 1 }}
+                                            </strong>
+
+                                            @if ($index > 0)
+                                                <button type="button"
+                                                    class="btn btn-sm btn-outline-danger remove-remark">
+                                                    <i class="fa fa-trash"></i>
+                                                    Remove
+                                                </button>
+                                            @endif
+
+                                        </div>
+
+                                        <div class="row g-3">
+
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">
+                                                    Remark Type
+                                                </label>
+
+                                                <select name="asset_remarks[{{ $index }}][remark_type]"
+                                                    class="form-select">
+                                                    <option value="">-- Select Remark Type --</option>
+                                                    @foreach ($remarkTypes as $type)
+                                                        <option value="{{ $type }}"
+                                                            {{ ($remark['remark_type'] ?? '') == $type ? 'selected' : '' }}>
+                                                            {{ $type }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+
+                                            <div class="col-md-8">
+                                                <label class="form-label fw-semibold">
+                                                    Remarks
+                                                </label>
+
+                                                <textarea
+                                                    name="asset_remarks[{{ $index }}][remarks]"
+                                                    class="form-control"
+                                                    rows="2"
+                                                    placeholder="Enter Remark">{{ $remark['remarks'] ?? '' }}</textarea>
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                @endforeach
+
+                            </div>
+                        </div>
+
+                        {{-- SECTION 5: ASSET USER ACCOUNTS --}}
+                        <div class="mb-4 mt-4">
+
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+
+                                <h6 class="text-primary fw-bold mb-0">
+                                    <i class="fa fa-users me-1"></i>
+                                    Asset User Accounts
+                                </h6>
+
+                                <button type="button" id="addAccountBtn"
+                                    class="btn btn-sm btn-outline-primary">
+                                    <i class="fa fa-plus me-1"></i>
+                                    Add More
+                                </button>
+
+                            </div>
+
+                            <div class="alert alert-info py-2 small">
+                                <i class="fa fa-info-circle me-1"></i>
+                                You can add multiple accounts for this asset.
+                                Asset ID will be automatically linked after saving.
+                            </div>
+
+                            @php
+                                $existingAccounts = $asset->userAccounts ?? collect();
+                                $defaultAccounts = $existingAccounts->map(function ($account) {
+                                    return [
+                                        'user' => $account->user,
+                                        'password' => $account->password ?? '',
+                                        'type' => $account->type ?? 'User',
+                                        'remark' => $account->remark ?? '',
+                                        'status' => $account->status ?? 'Active',
+                                    ];
+                                })->toArray();
+
+                                if (empty($defaultAccounts)) {
+                                    $defaultAccounts = [[
+                                        'user' => '',
+                                        'password' => '',
+                                        'type' => 'User',
+                                        'remark' => '',
+                                        'status' => 'Active'
+                                    ]];
+                                }
+
+                                $oldAccounts = old('user_accounts', $defaultAccounts);
+                            @endphp
+
+                            <div id="accountContainer">
+
+                                @foreach ($oldAccounts as $index => $account)
+
+                                    <div class="account-item border rounded-3 p-3 mb-3">
+
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+
+                                            <strong class="account-title text-dark">
+                                                Account {{ $index + 1 }}
+                                            </strong>
+
+                                            @if ($index > 0)
+                                                <button type="button"
+                                                    class="btn btn-sm btn-outline-danger remove-account">
+                                                    <i class="fa fa-trash"></i>
+                                                    Remove
+                                                </button>
+                                            @endif
+
+                                        </div>
+
+                                        <div class="row g-3">
+
+                                            {{-- User --}}
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">
+                                                    User
+                                                </label>
+
+                                                <input type="text"
+                                                    name="user_accounts[{{ $index }}][user]"
+                                                    class="form-control"
+                                                    value="{{ $account['user'] ?? '' }}"
+                                                    placeholder="Enter User Name">
+                                            </div>
+
+                                            {{-- Password --}}
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">
+                                                    Password
+                                                </label>
+
+                                                <input type="text"
+                                                    name="user_accounts[{{ $index }}][password]"
+                                                    class="form-control"
+                                                    value="{{ $account['password'] ?? '' }}"
+                                                    placeholder="Enter Password"
+                                                    autocomplete="off">
+                                            </div>
+
+                                            {{-- Account Type --}}
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">
+                                                    Account Type
+                                                </label>
+
+                                                <select name="user_accounts[{{ $index }}][type]"
+                                                    class="form-select">
+
+                                                    <option value="User"
+                                                        {{ ($account['type'] ?? 'User') == 'User' ? 'selected' : '' }}>
+                                                        User
+                                                    </option>
+
+                                                    <option value="Admin"
+                                                        {{ ($account['type'] ?? '') == 'Admin' ? 'selected' : '' }}>
+                                                        Admin
+                                                    </option>
+
+                                                </select>
+                                            </div>
+
+                                            {{-- Remark --}}
+                                            <div class="col-md-8">
+                                                <label class="form-label fw-semibold">
+                                                    Remark
+                                                </label>
+
+                                                <input type="text"
+                                                    name="user_accounts[{{ $index }}][remark]"
+                                                    class="form-control"
+                                                    value="{{ $account['remark'] ?? '' }}"
+                                                    placeholder="Enter Account Remark">
+                                            </div>
+
+                                            {{-- Status --}}
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">
+                                                    Account Status
+                                                </label>
+
+                                                <select name="user_accounts[{{ $index }}][status]"
+                                                    class="form-select">
+
+                                                    <option value="Active"
+                                                        {{ ($account['status'] ?? 'Active') == 'Active' ? 'selected' : '' }}>
+                                                        Active
+                                                    </option>
+
+                                                    <option value="Inactive"
+                                                        {{ ($account['status'] ?? '') == 'Inactive' ? 'selected' : '' }}>
+                                                        Inactive
+                                                    </option>
+
+                                                </select>
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                @endforeach
+
+                            </div>
+                        </div>
+
+
                             {{-- Actions --}}
                             <div class="d-flex justify-content-end mt-5 gap-2">
 
@@ -407,5 +667,188 @@
         </div>
 
     </div>
-@endsection
+<script>
+document.addEventListener('DOMContentLoaded', function () {
 
+    // ==========================================
+    // ASSET REMARKS: ADD / REMOVE
+    // ==========================================
+
+    const remarkContainer = document.getElementById('remarkContainer');
+    const addRemarkBtn = document.getElementById('addRemarkBtn');
+
+    let remarkIndex = {{ count($oldRemarks) }};
+
+    function updateRemarkTitles() {
+        remarkContainer.querySelectorAll('.remark-item').forEach((item, index) => {
+            item.querySelector('.remark-title').textContent =
+                'Remark ' + (index + 1);
+        });
+    }
+
+    addRemarkBtn.addEventListener('click', function () {
+
+        const html = `
+            <div class="remark-item border rounded-3 p-3 mb-3">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+
+                    <strong class="remark-title text-dark">Remark</strong>
+
+                    <button type="button"
+                        class="btn btn-sm btn-outline-danger remove-remark">
+                        <i class="fa fa-trash"></i> Remove
+                    </button>
+
+                </div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Remark Type</label>
+
+                        <select name="asset_remarks[${remarkIndex}][remark_type]"
+                            class="form-select">
+                            <option value="">-- Select Remark Type --</option>
+                            @foreach ($remarkTypes as $type)
+                                <option value="{{ $type }}">{{ $type }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Remarks</label>
+
+                        <textarea
+                            name="asset_remarks[${remarkIndex}][remarks]"
+                            class="form-control"
+                            rows="2"
+                            placeholder="Enter Remark"></textarea>
+                    </div>
+
+                </div>
+            </div>
+        `;
+
+        remarkContainer.insertAdjacentHTML('beforeend', html);
+
+        remarkIndex++;
+        updateRemarkTitles();
+    });
+
+    remarkContainer.addEventListener('click', function (event) {
+
+        const removeButton = event.target.closest('.remove-remark');
+
+        if (removeButton) {
+            removeButton.closest('.remark-item').remove();
+            updateRemarkTitles();
+        }
+
+    });
+
+
+    // ==========================================
+    // USER ACCOUNTS: ADD / REMOVE
+    // ==========================================
+
+    const accountContainer = document.getElementById('accountContainer');
+    const addAccountBtn = document.getElementById('addAccountBtn');
+
+    let accountIndex = {{ count($oldAccounts) }};
+
+    function updateAccountTitles() {
+        accountContainer.querySelectorAll('.account-item').forEach((item, index) => {
+            item.querySelector('.account-title').textContent =
+                'Account ' + (index + 1);
+        });
+    }
+
+    addAccountBtn.addEventListener('click', function () {
+
+        const html = `
+            <div class="account-item border rounded-3 p-3 mb-3">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+
+                    <strong class="account-title text-dark">Account</strong>
+
+                    <button type="button"
+                        class="btn btn-sm btn-outline-danger remove-account">
+                        <i class="fa fa-trash"></i> Remove
+                    </button>
+
+                </div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">User</label>
+
+                        <input type="text"
+                            name="user_accounts[${accountIndex}][user]"
+                            class="form-control"
+                            placeholder="Enter User Name">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Password</label>
+
+                        <input type="text"
+                            name="user_accounts[${accountIndex}][password]"
+                            class="form-control"
+                            placeholder="Enter Password"
+                            autocomplete="off">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Account Type</label>
+
+                        <select name="user_accounts[${accountIndex}][type]"
+                            class="form-select">
+                            <option value="User">User</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Remark</label>
+
+                        <input type="text"
+                            name="user_accounts[${accountIndex}][remark]"
+                            class="form-control"
+                            placeholder="Enter Account Remark">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Account Status</label>
+
+                        <select name="user_accounts[${accountIndex}][status]"
+                            class="form-select">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                </div>
+            </div>
+        `;
+
+        accountContainer.insertAdjacentHTML('beforeend', html);
+
+        accountIndex++;
+        updateAccountTitles();
+    });
+
+    accountContainer.addEventListener('click', function (event) {
+
+        const removeButton = event.target.closest('.remove-account');
+        if (removeButton) {
+            removeButton.closest('.account-item').remove();
+            updateAccountTitles();
+        }
+    });
+
+});
+</script>
+@endsection

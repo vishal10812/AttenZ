@@ -132,7 +132,7 @@
 
                                     </div>
 
-                                    @foreach (['Pending', 'Payment Submitted', 'Partial Paid', 'Paid', 'Overdue'] as $status)
+                                    @foreach (['Payment pending', 'Payment Submitted', 'Partial Paid', 'Paid', 'Overdue'] as $status)
                                         <div class="form-check mb-2">
 
                                             <input class="form-check-input status-checkbox" type="checkbox"
@@ -140,7 +140,7 @@
                                                 id="status{{ $loop->index }}"
                                                 {{ in_array(
                                                     $status,
-                                                    request('payment_status', ['Pending', 'Payment Submitted', 'Partial Paid', 'Paid', 'Overdue']),
+                                                    request('payment_status', ['Payment pending', 'Payment Submitted', 'Partial Paid', 'Paid', 'Overdue']),
                                                 )
                                                     ? 'checked'
                                                     : '' }}
@@ -193,6 +193,7 @@
                             <tr>
 
                                 <th>Invoice No</th>
+                                <th>GST No</th>
 
                                 <th>Invoice Date</th>
 
@@ -202,12 +203,13 @@
 
                                 <th>Candidate</th>
                                 <th>Base Amount</th>
-
+                                <th>Gst Amount</th>
                                 <th>Invoice Amount</th>
 
-                                <th>Gst Amount</th>
+
                                 <th>TDS Amount</th>
                                 <th>Payment After TDS</th>
+                                <th>TDS Status</th>
 
                                 <th>Received</th>
 
@@ -225,6 +227,7 @@
                                 <tr>
 
                                     <td>{{ $invoice->invoice_no }}</td>
+                                    <td>{{ $invoice->gst_no }}</td>
 
                                     <td>{{ \Carbon\Carbon::parse($invoice->invoice_date)->format('d-m-Y') }}</td>
 
@@ -239,191 +242,212 @@
                                     <td>{{ number_format($invoice->gst_amount, 2) }}</td>
                                     <td>{{ number_format($invoice->tds_amount, 2) }}</td>
                                     <td>{{ number_format($invoice->payment_after_tds, 2) }}</td>
-
-
-                                    <td>{{ number_format($invoice->payment_received, 2) }}</td>
-
                                     <td>
-
-                                        @switch($invoice->payment_status)
-                                            @case('Paid')
-                                                <span class="badge bg-success px-3 py-2">
-                                                    <i class="fa fa-circle-check me-1"></i> Paid
-                                                </span>
+                                        @switch($invoice->tds_paid_by_customer)
+                                            @case('Yes')
+                                                <span class="badge bg-success">Paid</span>
                                             @break
 
-                                            @case('Partial Paid')
-                                                <span class="badge bg-warning text-dark px-3 py-2">
-                                                    <i class="fa fa-hourglass-half me-1"></i> Partial Paid
-                                                </span>
+                                            @case('Partial')
+                                                <span class="badge bg-warning text-dark">Partial</span>
                                             @break
 
-                                            @case('Payment Submitted')
-                                                <span class="badge bg-info text-dark px-3 py-2">
-                                                    <i class="fa fa-paper-plane me-1"></i> Payment Submitted
-                                                </span>
-                                            @break
+                                            @case('No')
 
-                                            @case('Pending')
-                                                <span class="badge bg-danger px-3 py-2">
-                                                    <i class="fa fa-clock me-1"></i> Pending
-                                                </span>
-                                            @break
-
-                                            @case('Overdue')
-                                                <span class="badge bg-dark px-3 py-2">
-                                                    <i class="fa fa-triangle-exclamation me-1"></i> Overdue
-                                                </span>
-                                            @break
-
-                                            @default
-                                                <span class="badge bg-secondary px-3 py-2">
-                                                    {{ $invoice->payment_status }}
-                                                </span>
-                                        @endswitch
-
-                                    </td>
-
-                                    <td class="text-center">
-
-                                        <div class="d-flex justify-content-center gap-1">
-
-                                            <a href="{{ route('invoices.edit', $invoice->id) }}"
-                                                class="btn btn-sm btn-primary" title="Edit">
-                                                <i class="fa fa-edit"></i>
-                                            </a>
+                                                @default
+                                                    <span class="badge bg-danger">Pending</span>
+                                            @endswitch
+                                        </td>
 
 
-                                            <form action="{{ route('invoices.destroy', $invoice->id) }}" method="POST"
-                                                class="m-0">
+                                        <td>{{ number_format($invoice->payment_received, 2) }}</td>
 
-                                                @csrf
-                                                @method('DELETE')
+                                        <td>
 
-                                                <button type="submit" class="btn btn-sm btn-danger" title="Delete"
-                                                    onclick="return confirm('Delete this invoice?')">
+                                            @switch($invoice->payment_status)
+                                                @case('Paid')
+                                                    <span class="badge bg-success px-3 py-2">
+                                                        <i class="fa fa-circle-check me-1"></i> Paid
+                                                    </span>
+                                                @break
 
-                                                    <i class="fa fa-trash"></i>
+                                                @case('Partial Paid')
+                                                    <span class="badge bg-warning text-dark px-3 py-2">
+                                                        <i class="fa fa-hourglass-half me-1"></i> Partial Paid
+                                                    </span>
+                                                @break
 
-                                                </button>
+                                                @case('Payment Submitted')
+                                                    <span class="badge bg-info text-dark px-3 py-2">
+                                                        <i class="fa fa-paper-plane me-1"></i> Payment Submitted
+                                                    </span>
+                                                @break
 
-                                            </form>
+                                                @case('Payment pending')
+                                                    <span class="badge bg-danger px-3 py-2">
+                                                        <i class="fa fa-clock me-1"></i>Payment pending
+                                                    </span>
+                                                @break
 
-                                        </div>
+                                                @case('Overdue')
+                                                    <span class="badge bg-dark px-3 py-2">
+                                                        <i class="fa fa-triangle-exclamation me-1"></i> Overdue
+                                                    </span>
+                                                @break
 
-                                    </td>
-                                </tr>
+                                                @default
+                                                    <span class="badge bg-secondary px-3 py-2">
+                                                        {{ $invoice->payment_status }}
+                                                    </span>
+                                            @endswitch
 
-                                @empty
+                                        </td>
 
-                                    <tr>
-                                        <td colspan="9" class="text-center">
-                                            No Records Found
+                                        <td class="text-center">
+
+                                            <div class="d-flex justify-content-center gap-1">
+
+                                                <a href="{{ route('invoices.show', $invoice->id) }}"
+                                                    class="btn btn-sm btn-info text-white" title="View">
+                                                    <i class="fa fa-eye"></i>
+                                                </a>
+
+                                                <a href="{{ route('invoices.edit', $invoice->id) }}"
+                                                    class="btn btn-sm btn-primary" title="Edit">
+                                                    <i class="fa fa-edit"></i>
+                                                </a>
+
+
+                                                <form action="{{ route('invoices.destroy', $invoice->id) }}" method="POST"
+                                                    class="m-0">
+
+                                                    @csrf
+                                                    @method('DELETE')
+
+                                                    <button type="submit" class="btn btn-sm btn-danger" title="Delete"
+                                                        onclick="return confirm('Delete this invoice?')">
+
+                                                        <i class="fa fa-trash"></i>
+
+                                                    </button>
+
+                                                </form>
+
+                                            </div>
+
                                         </td>
                                     </tr>
-                                @endforelse
 
-                            </tbody>
+                                    @empty
 
-                        </table>
+                                        <tr>
+                                            <td colspan="9" class="text-center">
+                                                No Records Found
+                                            </td>
+                                        </tr>
+                                    @endforelse
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                        {{ $invoices->appends(request()->query())->links() }}
 
                     </div>
-
-                    {{ $invoices->appends(request()->query())->links() }}
 
                 </div>
 
             </div>
 
-        </div>
+        @endsection
 
-    @endsection
-
-    @push('scripts')
-        <script>
-            $(function() {
+        @push('scripts')
+            <script>
+                $(function() {
 
 
-                // =====================================
-                // Customer Select All / Deselect All
-                // =====================================
+                    // =====================================
+                    // Customer Select All / Deselect All
+                    // =====================================
 
-                function updateCustomerSelectAll() {
+                    function updateCustomerSelectAll() {
 
-                    let total = $('.customer-checkbox').length;
-                    let checked = $('.customer-checkbox:checked').length;
+                        let total = $('.customer-checkbox').length;
+                        let checked = $('.customer-checkbox:checked').length;
 
-                    $('#select_all_customer').prop(
-                        'checked',
-                        total > 0 && total === checked
-                    );
-                }
-
-
-                // On page load
-                updateCustomerSelectAll();
+                        $('#select_all_customer').prop(
+                            'checked',
+                            total > 0 && total === checked
+                        );
+                    }
 
 
-                // Select / Deselect All Customer
-                $('#select_all_customer').on('change', function() {
-
-                    $('.customer-checkbox').prop(
-                        'checked',
-                        $(this).is(':checked')
-                    );
-
-                });
-
-
-                // Individual Customer checkbox
-                $('.customer-checkbox').on('change', function() {
-
+                    // On page load
                     updateCustomerSelectAll();
 
-                });
+
+                    // Select / Deselect All Customer
+                    $('#select_all_customer').on('change', function() {
+
+                        $('.customer-checkbox').prop(
+                            'checked',
+                            $(this).is(':checked')
+                        );
+
+                    });
+
+
+                    // Individual Customer checkbox
+                    $('.customer-checkbox').on('change', function() {
+
+                        updateCustomerSelectAll();
+
+                    });
 
 
 
-                // =====================================
-                // Payment Status Select All / Deselect All
-                // =====================================
+                    // =====================================
+                    // Payment Status Select All / Deselect All
+                    // =====================================
 
-                function updateStatusSelectAll() {
+                    function updateStatusSelectAll() {
 
-                    let total = $('.status-checkbox').length;
-                    let checked = $('.status-checkbox:checked').length;
+                        let total = $('.status-checkbox').length;
+                        let checked = $('.status-checkbox:checked').length;
 
-                    $('#select_all_status').prop(
-                        'checked',
-                        total > 0 && total === checked
-                    );
+                        $('#select_all_status').prop(
+                            'checked',
+                            total > 0 && total === checked
+                        );
 
-                }
-
-
-                // On page load
-                updateStatusSelectAll();
+                    }
 
 
-                // Select / Deselect All Status
-                $('#select_all_status').on('change', function() {
-
-                    $('.status-checkbox').prop(
-                        'checked',
-                        $(this).is(':checked')
-                    );
-
-                });
-
-
-                // Individual Status checkbox
-                $('.status-checkbox').on('change', function() {
-
+                    // On page load
                     updateStatusSelectAll();
 
+
+                    // Select / Deselect All Status
+                    $('#select_all_status').on('change', function() {
+
+                        $('.status-checkbox').prop(
+                            'checked',
+                            $(this).is(':checked')
+                        );
+
+                    });
+
+
+                    // Individual Status checkbox
+                    $('.status-checkbox').on('change', function() {
+
+                        updateStatusSelectAll();
+
+                    });
+
+
                 });
-
-
-            });
-        </script>
-    @endpush
+            </script>
+        @endpush

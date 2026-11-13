@@ -1267,30 +1267,58 @@ if ($manager) {
     /**
      * Cancel leave request.
      */
-    public function cancel(string $id)
-    {
-        $leaveRequest =
-            LeaveRequest::findOrFail($id);
+//     public function cancel(string $id)
+//     {
+//         $leaveRequest =
+//             LeaveRequest::findOrFail($id);
 
-        if (
-            $leaveRequest->created_by != Auth::id()
-            ||
-            !in_array(
-                strtolower(
-                    $leaveRequest->status
-                ),
-                [
-                    'submitted',
-                    'rejected',
-                ]
-            )
-        ) {
+//         // if (
+//         //     $leaveRequest->created_by != Auth::id()
+//         //     ||
+//         //     !in_array(
+//         //         strtolower(
+//         //             $leaveRequest->status
+//         //         ),
+//         //         [
+//         //             'submitted',
+//         //             'rejected',
+//         //         ]
+//         //     )
+//         // ) {
+        
+//         if (
+//     $leaveRequest->created_by != Auth::id()
+//     ||
+//     strtolower($leaveRequest->status) !== 'submitted'
+// ) {
+//     return back()->with(
+//         'error',
+//         'Only submitted leave requests can be cancelled.'
+//     );
+// }
 
-            return back()->with(
-                'error',
-                'This leave request cannot be cancelled.'
-            );
-        }
+//             return back()->with(
+//                 'error',
+//                 'This leave request cannot be cancelled.'
+//             );
+//         }
+
+
+     public function cancel(string $id)
+{
+    $leaveRequest = LeaveRequest::findOrFail($id);
+
+    if (
+        $leaveRequest->created_by != Auth::id()
+        ||
+        strtolower($leaveRequest->status) !== 'submitted'
+    ) {
+        return back()->with(
+            'error',
+            'Only submitted leave requests can be cancelled.'
+        );
+    }
+
 
         $daysToRestore =
             (float) (

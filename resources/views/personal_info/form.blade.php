@@ -117,6 +117,22 @@
                         Other</option>
                 </select>
             </div>
+            
+            
+            <div class="col-md-4 mb-3">
+    <label for="tshirt_size" class="form-label">T-Shirt Size</label>
+
+    <input type="text"
+        name="tshirt_size"
+        id="tshirt_size"
+        class="form-control @error('tshirt_size') is-invalid @enderror"
+        value="{{ old('tshirt_size', $personalInfo->tshirt_size ?? '') }}"
+        placeholder="Enter T-Shirt Size">
+
+    @error('tshirt_size')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+</div>
 
             <div class="col-md-4 mb-3">
                 <label>Blood Group</label>
@@ -194,12 +210,23 @@
             </div>
 
 
+            <!--<div class="col-md-4 mb-3">-->
+            <!--    <label for="Personal_email">Personal Email ID</label>-->
+            <!--    <input type="email" name="personal_email" id="personal_email" class="form-control"-->
+            <!--        value="{{ old('Personal_email', $personalInfo->Personal_email ?? '') }}"-->
+            <!--        placeholder="Enter personal email">-->
+            <!--</div>-->
+            
             <div class="col-md-4 mb-3">
-                <label for="Personal_email">Personal Email ID</label>
-                <input type="email" name="personal_email" id="personal_email" class="form-control"
-                    value="{{ old('Personal_email', $personalInfo->Personal_email ?? '') }}"
-                    placeholder="Enter personal email">
-            </div>
+    <label for="Personal_email">Personal Email ID</label>
+
+    <input type="email"
+        name="Personal_email"
+        id="Personal_email"
+        class="form-control"
+        value="{{ old('Personal_email', $personalInfo->Personal_email ?? '') }}"
+        placeholder="Enter personal email">
+</div>
 
             <div class="col-md-4 mb-3">
                 <label>Qualification</label>

@@ -420,6 +420,48 @@ if ($manager) {
                 );
         }
     }
+    
+    public function cancel($id)
+{
+    try {
+        $wfh = WorkFromHome::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
+        // Only submitted WFH requests can be cancelled
+        if (strtolower(trim($wfh->status)) !== 'submitted') {
+            return redirect()->route('wfh.index')
+                ->with('error', 'Only submitted WFH requests can be cancelled.');
+        }
+
+        $updated = WorkFromHome::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->where('status', 'submitted')
+            ->update([
+                'status' => 'cancelled',
+                'updated_by' => Auth::id(),
+            ]);
+
+        if ($updated === 0) {
+            return redirect()->route('wfh.index')
+                ->with('error', 'WFH request could not be cancelled.');
+        }
+
+        return redirect()->route('wfh.index')
+            ->with('success', 'WFH request cancelled successfully.');
+
+    } catch (\Exception $e) {
+
+        Log::error('WFH cancellation failed', [
+            'request_id' => $id,
+            'user_id' => Auth::id(),
+            'error' => $e->getMessage(),
+        ]);
+
+        return redirect()->route('wfh.index')
+            ->with('error', 'Cancellation failed: ' . $e->getMessage());
+    }
+}
 
     public function managerRequests(Request $request)
     {

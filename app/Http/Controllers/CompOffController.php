@@ -406,6 +406,54 @@ if ($manager && !empty($manager->fcm_token)) {
                 );
         }
     }
+    
+    
+    public function cancel($id)
+{
+    try {
+
+        $compOff = CompOff::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
+        // Only submitted requests can be cancelled
+        if (strtolower(trim($compOff->status)) !== 'submitted') {
+            return redirect()
+                ->route('compoff.index')
+                ->with('error', 'Only submitted Comp Off requests can be cancelled.');
+        }
+
+        $updated = CompOff::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->where('status', 'submitted')
+            ->update([
+                'status' => 'cancelled',
+                'updated_by' => Auth::id(),
+            ]);
+
+        if ($updated === 0) {
+            return redirect()
+                ->route('compoff.index')
+                ->with('error', 'Comp Off request could not be cancelled.');
+        }
+
+        return redirect()
+            ->route('compoff.index')
+            ->with('success', 'Comp Off request cancelled successfully.');
+
+    } catch (\Exception $e) {
+
+        Log::error('Comp Off cancellation failed', [
+            'request_id' => $id,
+            'user_id' => Auth::id(),
+            'error' => $e->getMessage(),
+        ]);
+
+        return redirect()
+            ->route('compoff.index')
+            ->with('error', 'Cancellation failed: ' . $e->getMessage());
+    }
+}
 
 
     public function managerRequests(Request $request)

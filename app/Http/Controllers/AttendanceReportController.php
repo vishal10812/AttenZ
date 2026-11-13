@@ -42,14 +42,33 @@ class AttendanceReportController extends Controller
         |--------------------------------------------------------------------------
         */
 
+        // $employeesQuery = User::where('status', 'active')
+        //     ->orderBy('name');
+
+        // if (!Auth::user()->hasAnyRole(['admin', 'manager'])) {
+        //     $employeesQuery->where('id', Auth::id());
+        // }
+
+        // $employees = $employeesQuery->get();
+        
+        
         $employeesQuery = User::where('status', 'active')
-            ->orderBy('name');
+    ->orderBy('name');
 
-        if (!Auth::user()->hasAnyRole(['admin', 'manager'])) {
-            $employeesQuery->where('id', Auth::id());
-        }
+$user = Auth::user();
 
-        $employees = $employeesQuery->get();
+// Contractor ko sirf apna naam dikhega
+if ($user->hasRole('contractor')) {
+
+    $employeesQuery->where('id', $user->id);
+
+// Existing Employee logic
+} elseif (!$user->hasAnyRole(['admin', 'manager'])) {
+
+    $employeesQuery->where('id', $user->id);
+}
+
+$employees = $employeesQuery->get();
 
         /*
         |--------------------------------------------------------------------------
@@ -511,17 +530,37 @@ class AttendanceReportController extends Controller
         |--------------------------------------------------------------------------
         */
 
-                $employeeIds = null;
+        //         $employeeIds = null;
 
-        $user = Auth::user();
+        // $user = Auth::user();
 
-        if (!$user->hasAnyRole(['admin', 'manager'])) {
-            // Employee-only users can see only their own attendance report
-            $employeeIds = [$user->id];
-        } elseif ($request->filled('employee')) {
-            // Admin/manager users can filter by employee
-            $employeeIds = (array) $request->employee;
-        }
+        // if (!$user->hasAnyRole(['admin', 'manager'])) {
+        //     // Employee-only users can see only their own attendance report
+        //     $employeeIds = [$user->id];
+        // } elseif ($request->filled('employee')) {
+        //     // Admin/manager users can filter by employee
+        //     $employeeIds = (array) $request->employee;
+        // }
+        
+        
+        $employeeIds = null;
+
+$user = Auth::user();
+
+// Contractor ko sirf apni report milegi
+if ($user->hasRole('contractor')) {
+
+    $employeeIds = [$user->id];
+
+// Existing Employee logic
+} elseif (!$user->hasAnyRole(['admin', 'manager'])) {
+
+    $employeeIds = [$user->id];
+
+} elseif ($request->filled('employee')) {
+
+    $employeeIds = (array) $request->employee;
+}
 
         /*
         |--------------------------------------------------------------------------

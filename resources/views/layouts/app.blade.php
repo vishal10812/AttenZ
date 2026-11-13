@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Attenz')</title>
+    
+  <link rel="icon" type="image/png" href="{{ asset('storage/logo/attenz-logoo.png') }}">
 
     <!-- Google Fonts: Inter & Plus Jakarta Sans (Enterprise Standard) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -347,7 +347,8 @@ class OnDutyController extends Controller
             compact('onduty')
         );
     }
-
+    
+  
     public function update(Request $request, $id)
     {
         $onduty = OnDuty::findOrFail($id);
@@ -438,6 +439,40 @@ class OnDutyController extends Controller
                 );
         }
     }
+    
+ public function cancel($id)
+{
+    try {
+        $onduty = OnDuty::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
+        // Only submitted requests can be cancelled
+        if (strtolower(trim($onduty->status)) !== 'submitted') {
+            return redirect()->route('onduty.index')
+                ->with('error', 'Only submitted On Duty requests can be cancelled.');
+        }
+
+        $onduty->update([
+            'status' => 'cancelled',
+            'updated_by' => Auth::id(),
+        ]);
+
+        return redirect()->route('onduty.index')
+            ->with('success', 'On Duty request cancelled successfully.');
+
+    } catch (\Exception $e) {
+
+        Log::error('On Duty cancellation failed', [
+            'id' => $id,
+            'error' => $e->getMessage(),
+        ]);
+
+        return redirect()->route('onduty.index')
+            ->with('error', 'Cancellation failed: ' . $e->getMessage());
+    }
+}
+
 
     public function managerRequests(Request $request)
     {

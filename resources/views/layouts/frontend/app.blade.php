@@ -38,8 +38,8 @@
         content="Geo-fencing, automated punch in/out and payroll-ready attendance reports. Book a free demo.">
     <meta name="twitter:image" content="https://attenz.in/assets/images/attenz_transparent.png">
 
-    <link rel="icon" href="/favicon.ico">
-
+    <!--<link rel="icon" href="/favicon.ico">-->
+    <link rel="icon" type="image/png" href="{{ asset('assets/images/attenz-logo.png') }}">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
@@ -424,6 +424,7 @@ src="https://www.facebook.com/tr?id=1757217488824580&ev=PageView&noscript=1"/>
             .dash-brand {
                 font-size: 14px;
                 font-weight: 800;
+                color:black;
             }
 
             .dash-user {
@@ -602,7 +603,7 @@ src="https://www.facebook.com/tr?id=1757217488824580&ev=PageView&noscript=1"/>
             /* MODULES */
 
             .modules {
-                padding: 100px 6%;
+                padding: 40px 6%;
                 background: #f8fafc;
             }
 
@@ -733,7 +734,7 @@ src="https://www.facebook.com/tr?id=1757217488824580&ev=PageView&noscript=1"/>
             /* CTA */
 
             .cta {
-                padding: 100px 6%;
+                padding: 40px 6%;
                 background: white;
             }
 

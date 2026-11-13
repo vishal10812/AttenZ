@@ -22,13 +22,31 @@ class AttendanceLeaveReportController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
-            $employees = User::where('id', $user->id)->get();
-        } else {
-            $employees = User::where('status', 'active')
-                ->orderBy('name')
-                ->get();
-        }
+        // if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
+        //     $employees = User::where('id', $user->id)->get();
+        // } else {
+        //     $employees = User::where('status', 'active')
+        //         ->orderBy('name')
+        //         ->get();
+        // }
+        
+       if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
+
+    // Existing Employee Logic - No Change
+    $employees = User::where('id', $user->id)->get();
+
+} elseif ($user->hasRole('contractor') && !$user->hasRole(['admin', 'manager'])) {
+
+    // Contractor - Only Own Name
+    $employees = User::where('id', $user->id)->get();
+
+} else {
+
+    $employees = User::where('status', 'active')
+        ->orderBy('name')
+        ->get();
+}
+        
 
         // Leave Types
         $leaveTypes = LeaveType::orderBy('leave_name')
@@ -102,18 +120,43 @@ class AttendanceLeaveReportController extends Controller
         // Employee Filter
         $user = Auth::user();
 
-        if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
-            $query->where('created_by', $user->id);
-        } elseif ($request->filled('employee')) {
-            $employees = is_array($request->employee)
-                ? $request->employee
-                : [$request->employee];
+        // if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
+        //     $query->where('created_by', $user->id);
+        // } elseif ($request->filled('employee')) {
+        //     $employees = is_array($request->employee)
+        //         ? $request->employee
+        //         : [$request->employee];
 
-            $query->whereIn(
-                'created_by',
-                $employees
-            );
-        }
+        //     $query->whereIn(
+        //         'created_by',
+        //         $employees
+        //     );
+        // }
+        
+        
+        if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager'])) {
+
+    // Existing Employee Logic - No Change
+    $query->where('created_by', $user->id);
+
+} elseif ($user->hasRole('contractor') && !$user->hasRole(['admin', 'manager'])) {
+
+    // Contractor - Only Own Leave Reports
+    $query->where('created_by', $user->id);
+
+} elseif ($request->filled('employee')) {
+
+    $employees = is_array($request->employee)
+        ? $request->employee
+        : [$request->employee];
+
+    $query->whereIn(
+        'created_by',
+        $employees
+    );
+}
+
+
 
         // Leave Type Filter
         if ($request->filled('leave_type')) {

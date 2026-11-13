@@ -601,7 +601,7 @@
 
                                 <option value="No" {{ old('tds_paid_by_customer', 'No') == 'No' ? 'selected' : '' }}>
 
-                                    No
+                                    Pending
 
                                 </option>
 
@@ -613,7 +613,7 @@
 
                                 <option value="Yes" {{ old('tds_paid_by_customer') == 'Yes' ? 'selected' : '' }}>
 
-                                    Yes
+                                    Paid
 
                                 </option>
 
@@ -763,10 +763,10 @@
 
                             <select name="payment_status" class="form-select" required>
 
-                                <option value="Payment Submitted"
-                                    {{ old('payment_status', 'Payment Submitted') == 'Payment Submitted' ? 'selected' : '' }}>
+                                <option value="Payment pending"
+                                    {{ old('payment_status', 'Payment pending') == 'Payment pending' ? 'selected' : '' }}>
 
-                                    Payment Submitted
+                                    Payment Pending
 
                                 </option>
 
@@ -776,6 +776,14 @@
                                     Partial Paid
 
                                 </option>
+
+                                <option value="Payment Submitted"
+                                    {{ old('payment_status') == 'Payment Submitted' ? 'selected' : '' }}>
+
+                                    Payment Submitted
+
+                                </option>
+
 
                                 <option value="Paid" {{ old('payment_status') == 'Paid' ? 'selected' : '' }}>
 

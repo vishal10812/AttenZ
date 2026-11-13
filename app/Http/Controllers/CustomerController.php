@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 use App\Exports\CustomersExport;
 use App\Mail\CustomerExportMail;
 use App\Models\Customer;
@@ -358,6 +360,148 @@ class CustomerController extends Controller
 
         return response()->download($filePath)->deleteFileAfterSend(true);
     }
+    
+    
+    
+public function syncCustomers()
+{
+    try {
+        // Naukrimitr API call
+        $response = Http::timeout(60)
+            ->acceptJson()
+            ->get('https://naukrimitr.com/api/v1/customers');
+
+        if (!$response->successful()) {
+            return redirect()->route('customers.index')
+                ->with('error', 'Customer API failed. HTTP Status: ' . $response->status());
+        }
+
+        $apiResponse = $response->json();
+
+        if (
+            !isset($apiResponse['success']) ||
+            $apiResponse['success'] !== true ||
+            !isset($apiResponse['data']) ||
+            !is_array($apiResponse['data'])
+        ) {
+            return redirect()->route('customers.index')
+                ->with('error', 'Invalid customer API response.');
+        }
+
+        $inserted = 0;
+        $updated = 0;
+        $userId = Auth::id();
+
+        DB::transaction(function () use (
+            $apiResponse,
+            $userId,
+            &$inserted,
+            &$updated
+        ) {
+            foreach ($apiResponse['data'] as $item) {
+
+                if (empty($item['id']) || empty($item['name'])) {
+                    continue;
+                }
+
+                // Find customer using API customer ID
+                $customer = Customer::where(
+                    'ats_customer_id',
+                    $item['id']
+                )->first();
+
+                $isNew = !$customer;
+
+                if (!$customer) {
+                    $customer = new Customer();
+                    $customer->ats_customer_id = $item['id'];
+                    $customer->created_by = $userId;
+                }
+
+                // Customer details
+                $customer->customer = $item['name'];
+
+                $customer->contact = $item['contact_name'] ?? null;
+
+                $customer->email = $item['contact_email']
+                    ?? $item['email']
+                    ?? null;
+
+                $customer->mobile = $item['contact_phone']
+                    ?? $item['phone']
+                    ?? null;
+
+                // Status mapping
+                $apiStatus = strtolower(
+                    trim($item['status'] ?? 'active')
+                );
+
+                $statusMap = [
+                    'active' => 'Active',
+                    'inactive' => 'Inactive',
+                    'onhold' => 'On-Hold',
+                    'on-hold' => 'On-Hold',
+                    'blacklisted' => 'Blacklisted',
+                ];
+
+                $customer->status = $statusMap[$apiStatus]
+                    ?? 'Active';
+
+                // Update optional fields only when API provides values
+                // if (!empty($item['domain'])) {
+                //     $customer->domain = $item['domain'];
+                // }
+                
+               if (isset($item['domain'])) {
+    $domain = strtolower(trim($item['domain']));
+
+    $customer->domain = match ($domain) {
+        'it' => 'IT',
+        'non_it', 'non-it', 'non it' => 'Non-IT',
+        default => 'IT',
+    };
+}
+                if (!empty($item['gstin'])) {
+                    $customer->gst = $item['gstin'];
+                }
+
+                if (!empty($item['pan'])) {
+                    $customer->pan = $item['pan'];
+                }
+
+                // Preserve existing local SPOC and backup SPOC
+                $customer->updated_by = $userId;
+
+                $customer->save();
+
+                if ($isNew) {
+                    $inserted++;
+                } else {
+                    $updated++;
+                }
+            }
+        });
+
+        return redirect()
+            ->route('customers.index')
+            ->with(
+                'success',
+                "Customer Sync Completed! New: {$inserted}, Updated: {$updated}"
+            );
+
+    } catch (\Exception $e) {
+
+        \Log::error('Customer Sync Error: ' . $e->getMessage());
+
+        return redirect()
+            ->route('customers.index')
+            ->with('error', 'Customer sync failed: ' . $e->getMessage());
+    }
+}
+
+
+
+
     public function reset()
     {
         session()->forget('customer_filters');

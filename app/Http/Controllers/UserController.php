@@ -21,7 +21,7 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
-        if (!Auth::user()->hasRole(['admin', 'employee'])) {
+        if (!Auth::user()->hasRole(['admin', 'it admin'])) {
             abort(403, 'Unauthorized');
         }
 
@@ -45,7 +45,9 @@ class UserController extends Controller
         if (Auth::user()->hasRole('admin')) {
 
             $query = User::with(['manager', 'team']);
-
+            
+            
+           
             // Name
             if ($name !== '') {
                 $query->where('name', 'like', '%' . $name . '%');
@@ -96,6 +98,8 @@ class UserController extends Controller
                 ->latest()
                 ->paginate(10)
                 ->withQueryString();
+                
+                // dd($users);
         } else {
 
             /*
@@ -154,13 +158,17 @@ class UserController extends Controller
             }
 
             $users = $query
-                ->paginate(5)
+                ->paginate(10)
                 ->withQueryString();
         }
 
         $customers = Customer::orderBy('customer')
             ->get()
             ->keyBy('id');
+            
+            // dd($users);
+            
+           
 
         return view('users.index', compact(
             'users',
@@ -170,7 +178,7 @@ class UserController extends Controller
 
     public function create()
     {
-        if (!Auth::user()->hasRole(['admin'])) {
+        if (!Auth::user()->hasRole(['admin', 'it admin'])) {
             abort(403, 'Only admins are allowed');
         }
 

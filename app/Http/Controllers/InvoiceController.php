@@ -44,7 +44,7 @@ class InvoiceController extends Controller
 
         // Default payment statuses
         $statuses = [
-            'Pending',
+            'Payment pending',
             'Payment Submitted',
             'Partial Paid',
             'Paid',
@@ -516,6 +516,17 @@ class InvoiceController extends Controller
                 'setting'
             )
         );
+    }
+
+
+    /**
+     * Display invoice details
+     */
+    public function show(Invoice $invoice)
+    {
+        $invoice->load(['customer', 'remarks']);
+
+        return view('invoices.show', compact('invoice'));
     }
 
     /**

@@ -16,15 +16,12 @@ class Invoice extends Model
         'invoice_no',
         'gst_no',
         'gst_percentage',
+        'tds_percentage',
+
         'base_amount',
         'gst_amount',
-
-        'tds_paid_by_customer',
-        'tds_paid_amount',
-        'tds_balance_amount',
-        
         'invoice_amount',
-        'tds_percentage',
+
         'tds_amount',
         'payment_after_tds',
 

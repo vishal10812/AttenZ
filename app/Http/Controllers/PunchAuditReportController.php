@@ -24,14 +24,31 @@ class PunchAuditReportController extends Controller
     {
         $user = auth()->user();
 
-        // Employee ko sirf apna naam dikhai dega.
+        // // Employee ko sirf apna naam dikhai dega.
+        // if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager', 'office admin', 'it admin'])) {
+        //     $employees = User::where('id', $user->id)->get();
+        // } else {
+        //     $employees = User::where('status', 'active')
+        //         ->orderBy('name')
+        //         ->get();
+        // }
+        
         if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager', 'office admin', 'it admin'])) {
-            $employees = User::where('id', $user->id)->get();
-        } else {
-            $employees = User::where('status', 'active')
-                ->orderBy('name')
-                ->get();
-        }
+
+    // Existing Employee Logic - No Change
+    $employees = User::where('id', $user->id)->get();
+
+} elseif ($user->hasRole('contractor') && !$user->hasRole(['admin', 'manager', 'office admin', 'it admin'])) {
+
+    // Contractor - Only Own Name
+    $employees = User::where('id', $user->id)->get();
+
+} else {
+
+    $employees = User::where('status', 'active')
+        ->orderBy('name')
+        ->get();
+}
 
         // Page open hone par report empty rahegi.
         $reports = collect();
@@ -167,19 +184,39 @@ class PunchAuditReportController extends Controller
         // Employee Filter
         $user = auth()->user();
 
+        // if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager', 'office admin', 'it admin'])) {
+
+        //     // Employee sirf apni report dekh sakta hai.
+        //     $query->where('user_id', $user->id);
+
+        // } elseif ($request->filled('employee')) {
+
+        //     $employees = is_array($request->employee)
+        //         ? $request->employee
+        //         : [$request->employee];
+
+        //     $query->whereIn('user_id', $employees);
+        // }
+        
+        
         if ($user->hasRole('employee') && !$user->hasRole(['admin', 'manager', 'office admin', 'it admin'])) {
 
-            // Employee sirf apni report dekh sakta hai.
-            $query->where('user_id', $user->id);
+    // Existing Employee Logic - No Change
+    $query->where('user_id', $user->id);
 
-        } elseif ($request->filled('employee')) {
+} elseif ($user->hasRole('contractor') && !$user->hasRole(['admin', 'manager', 'office admin', 'it admin'])) {
 
-            $employees = is_array($request->employee)
-                ? $request->employee
-                : [$request->employee];
+    // Contractor - Only Own Report
+    $query->where('user_id', $user->id);
 
-            $query->whereIn('user_id', $employees);
-        }
+} elseif ($request->filled('employee')) {
+
+    $employees = is_array($request->employee)
+        ? $request->employee
+        : [$request->employee];
+
+    $query->whereIn('user_id', $employees);
+}
 
         $attendances = $query
             ->orderBy('user_id')

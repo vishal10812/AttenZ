@@ -1,229 +1,773 @@
+
 @extends('layouts.app')
 
-@section('title', 'Users | Unibs Tools')
+@section('title', 'Users Management | Unibs Tools')
 
 @push('styles')
-    <style>
-        .table tbody tr td,
-        .table thead tr th {
-            padding: .15rem .5rem;
-            font-size: 13px;
+<style>
+    :root {
+        --user-primary: #4361ee;
+        --user-dark: #1e293b;
+        --user-muted: #64748b;
+        --user-border: #e8edf5;
+        --user-bg: #f5f7fb;
+    }
+
+    .users-page {
+        padding: 10px 0 25px;
+    }
+
+    .users-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 22px;
+    }
+
+    .users-heading h4 {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--user-dark);
+        margin-bottom: 5px;
+    }
+
+    .users-heading p {
+        color: var(--user-muted);
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .btn-add-user {
+        background: var(--user-primary);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 9px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: .2s;
+    }
+
+    .btn-add-user:hover {
+        background: #304bd0;
+        color: #fff;
+        transform: translateY(-1px);
+    }
+
+    .users-stat-card {
+        background: #fff;
+        border: 1px solid var(--user-border);
+        border-radius: 12px;
+        padding: 17px 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .users-stat-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        background: #edf1ff;
+        color: var(--user-primary);
+    }
+
+    .users-stat-card small {
+        display: block;
+        color: var(--user-muted);
+        font-size: 12px;
+        margin-bottom: 3px;
+    }
+
+    .users-stat-card h4 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--user-dark);
+    }
+
+    .users-card {
+        background: #fff;
+        border: 1px solid var(--user-border);
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 20px;
+    }
+
+    .users-card-header {
+        padding: 17px 20px;
+        border-bottom: 1px solid var(--user-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .users-card-header h5 {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--user-dark);
+        margin: 0;
+    }
+
+    .users-card-header small {
+        color: var(--user-muted);
+        font-size: 12px;
+    }
+
+    .users-filter-body {
+        padding: 18px 20px;
+    }
+
+    .filter-label {
+        display: block;
+        color: #475569;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .user-filter {
+        height: 38px;
+        border: 1px solid #dfe5ef;
+        border-radius: 7px;
+        font-size: 12px;
+        box-shadow: none !important;
+    }
+
+    .user-filter:focus {
+        border-color: var(--user-primary);
+    }
+
+    .btn-search {
+        background: var(--user-primary);
+        color: #fff;
+        border-radius: 7px;
+        padding: 9px 18px;
+        font-size: 12px;
+        font-weight: 600;
+        border: none;
+    }
+
+    .btn-search:hover {
+        background: #304bd0;
+        color: #fff;
+    }
+
+    .btn-reset {
+        background: #f1f5f9;
+        color: #475569;
+        border-radius: 7px;
+        padding: 9px 16px;
+        font-size: 12px;
+        font-weight: 600;
+        border: 1px solid #e2e8f0;
+        text-decoration: none;
+    }
+
+    .btn-reset:hover {
+        background: #e2e8f0;
+        color: #1e293b;
+    }
+
+    .users-table {
+        margin-bottom: 0;
+        white-space: nowrap;
+    }
+
+    .users-table thead th {
+        background: #f8fafc;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .4px;
+        padding: 14px 13px;
+        border-bottom: 1px solid var(--user-border);
+        border-top: none;
+        vertical-align: middle;
+    }
+
+    .users-table tbody td {
+        padding: 12px 13px;
+        font-size: 12px;
+        color: #334155;
+        border-color: #eef1f6;
+        vertical-align: middle;
+    }
+
+    .users-table tbody tr:hover {
+        background: #f8faff;
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .user-avatar {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        border-radius: 50%;
+        background: #edf1ff;
+        color: var(--user-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .user-name {
+        font-weight: 600;
+        color: #1e293b;
+        font-size: 12px;
+    }
+
+    .user-email {
+        color: #64748b;
+        font-size: 11px;
+    }
+
+    .role-badge {
+        display: inline-block;
+        padding: 5px 8px;
+        background: #eff6ff;
+        color: #2563eb;
+        border-radius: 5px;
+        font-size: 10px;
+        font-weight: 600;
+        margin: 2px;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .status-active {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .status-inactive {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .status-other {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+    }
+
+    .action-btn {
+        width: 29px;
+        height: 29px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        font-size: 11px;
+        text-decoration: none;
+        border: 1px solid;
+        transition: .2s;
+    }
+
+    .action-view {
+        color: #0891b2;
+        border-color: #bae6fd;
+        background: #f0f9ff;
+    }
+
+    .action-edit {
+        color: #d97706;
+        border-color: #fde68a;
+        background: #fffbeb;
+    }
+
+    .action-personal {
+        color: #16a34a;
+        border-color: #bbf7d0;
+        background: #f0fdf4;
+    }
+
+    .action-address {
+        color: #4f46e5;
+        border-color: #c7d2fe;
+        background: #eef2ff;
+    }
+
+    .action-family {
+        color: #7c3aed;
+        border-color: #ddd6fe;
+        background: #f5f3ff;
+    }
+
+    .action-delete {
+        color: #dc2626;
+        border-color: #fecaca;
+        background: #fef2f2;
+    }
+
+    .action-btn:hover {
+        filter: brightness(.95);
+        transform: translateY(-1px);
+    }
+
+    .users-empty {
+        padding: 40px 15px !important;
+        color: #64748b !important;
+        text-align: center;
+    }
+
+    .users-footer {
+        padding: 15px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        border-top: 1px solid var(--user-border);
+        flex-wrap: wrap;
+    }
+
+    .users-footer-info {
+        color: var(--user-muted);
+        font-size: 12px;
+    }
+
+    .users-footer .pagination {
+        margin: 0;
+    }
+
+    .users-footer .page-link {
+        color: var(--user-primary);
+        font-size: 12px;
+        border-radius: 6px;
+        margin: 0 2px;
+    }
+
+    .users-footer .active .page-link {
+        background: var(--user-primary);
+        border-color: var(--user-primary);
+        color: #fff;
+    }
+
+    @media(max-width: 767px) {
+        .users-header {
+            align-items: flex-start;
         }
-    </style>
+
+        .users-heading h4 {
+            font-size: 19px;
+        }
+
+        .users-card-header,
+        .users-footer {
+            padding: 14px;
+        }
+
+        .users-filter-body {
+            padding: 14px;
+        }
+    }
+</style>
 @endpush
 
 @section('content')
 
+<div class="container-fluid users-page">
+
     {{-- Flash Messages --}}
     @include('partials.message')
 
-    <div class="d-flex justify-content-between align-items-center mb-1">
-        <h5>Users</h5>
+    {{-- Page Header --}}
+    <div class="users-header">
 
-        @if (auth()->user()->hasRole(['admin', 'hr']))
-            <a href="{{ route('users.create') }}" class="btn btn-primary btn-sm">
-                <i class="fa fa-plus"></i>
+        <div class="users-heading">
+            <h4>
+                <i class="fa-solid fa-users text-primary me-2"></i>
+                User Management
+            </h4>
+            <p>Manage employee accounts, roles and user information.</p>
+        </div>
+
+        @if(auth()->user()->hasRole(['admin', 'hr','it admin']))
+            <a href="{{ route('users.create') }}" class="btn-add-user">
+                <i class="fa fa-plus me-1"></i>
+                Add New User
             </a>
         @endif
 
     </div>
 
-    {{-- <form method="GET" action="{{ route('users.index') }}"> --}}
-    <div class="table-responsive">
-        <table id="usersTable" class="table table-bordered table-hover align-middle bg-white">
-            <thead class="table-dark">
+    {{-- Total Users Card --}}
+    <div class="row">
+        <div class="col-md-4 col-sm-6">
+            <div class="users-stat-card">
+                <div class="users-stat-icon">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div>
+                    <small>Total Users</small>
+                    <h4>{{ $users->total() }}</h4>
+                </div>
+            </div>
+        </div>
 
-                <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Offical Mobile</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Personal Mobile</th>
-                    <th width="130" class="text-center">Actions</th>
-                </tr>
+        <div class="col-md-4 col-sm-6">
+            <div class="users-stat-card">
+                <div class="users-stat-icon">
+                    <i class="fa-solid fa-list-ol"></i>
+                </div>
+                <div>
+                    <small>Records Per Page</small>
+                    <h4>{{ $users->perPage() }}</h4>
+                </div>
+            </div>
+        </div>
 
-                <tr class="table-light filter-row">
+        <div class="col-md-4 col-sm-6">
+            <div class="users-stat-card">
+                <div class="users-stat-icon">
+                    <i class="fa-solid fa-file-lines"></i>
+                </div>
+                <div>
+                    <small>Total Pages</small>
+                    <h4>{{ $users->lastPage() }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
 
-                    {{-- Name --}}
-                    <th>
-                        <input type="text" name="name" value="{{ request('name') }}"
-                            class="form-control form-control-sm user-filter" placeholder="Search Name">
-                    </th>
+    {{-- Search Filters --}}
+    <div class="users-card">
 
-                    {{-- Email --}}
-                    <th>
-                        <input type="text" name="email" value="{{ request('email') }}"
-                            class="form-control form-control-sm user-filter" placeholder="Search Email">
-                    </th>
+        <div class="users-card-header">
+            <h5>
+                <i class="fa-solid fa-filter text-primary me-2"></i>
+                Search & Filters
+            </h5>
+            <small>Find users quickly</small>
+        </div>
 
-                    {{-- Official Mobile --}}
-                    <th>
-                        <input type="text" name="offical_mobile" value="{{ request('offical_mobile') }}"
-                            class="form-control form-control-sm user-filter" placeholder="Search Mobile">
-                    </th>
+        <div class="users-filter-body">
 
-                    {{-- Role --}}
-                    <th>
-                        <input type="text" name="role" value="{{ request('role') }}"
-                            class="form-control form-control-sm user-filter" placeholder="Search Role">
-                    </th>
+            <form method="GET" action="{{ route('users.index') }}">
 
-                    {{-- Status --}}
-                    <th>
-                        <input type="text" name="status" value="{{ request('status') }}"
-                            class="form-control form-control-sm user-filter" placeholder="Search Status">
-                    </th>
+                <div class="row g-3">
 
-                    {{-- Personal Mobile --}}
-                    <th>
-                        <input type="text" name="personal_mobile" value="{{ request('personal_mobile') }}"
-                            class="form-control form-control-sm user-filter" placeholder="Search Mobile">
-                    </th>
+                    <div class="col-lg-2 col-md-4 col-sm-6">
+                        <label class="filter-label">Name</label>
+                        <input type="text"
+                            name="name"
+                            value="{{ request('name') }}"
+                            class="form-control user-filter"
+                            placeholder="Search name">
+                    </div>
 
-                    {{-- Actions --}}
-                    <th></th>
+                    <div class="col-lg-2 col-md-4 col-sm-6">
+                        <label class="filter-label">Email</label>
+                        <input type="text"
+                            name="email"
+                            value="{{ request('email') }}"
+                            class="form-control user-filter"
+                            placeholder="Search email">
+                    </div>
 
-                </tr>
+                    <div class="col-lg-2 col-md-4 col-sm-6">
+                        <label class="filter-label">Official Mobile</label>
+                        <input type="text"
+                            name="offical_mobile"
+                            value="{{ request('offical_mobile') }}"
+                            class="form-control user-filter"
+                            placeholder="Search mobile">
+                    </div>
 
-            </thead>
+                    <div class="col-lg-2 col-md-4 col-sm-6">
+                        <label class="filter-label">Role</label>
+                        <input type="text"
+                            name="role"
+                            value="{{ request('role') }}"
+                            class="form-control user-filter"
+                            placeholder="Search role">
+                    </div>
 
-            <tbody>
-                @forelse ($users as $user)
+                    <div class="col-lg-2 col-md-4 col-sm-6">
+                        <label class="filter-label">Status</label>
+                        <input type="text"
+                            name="status"
+                            value="{{ request('status') }}"
+                            class="form-control user-filter"
+                            placeholder="Search status">
+                    </div>
+
+                    <div class="col-lg-2 col-md-4 col-sm-6">
+                        <label class="filter-label">Personal Mobile</label>
+                        <input type="text"
+                            name="personal_mobile"
+                            value="{{ request('personal_mobile') }}"
+                            class="form-control user-filter"
+                            placeholder="Search mobile">
+                    </div>
+
+                    <div class="col-12 d-flex gap-2 mt-3">
+                        <button type="submit" class="btn-search">
+                            <i class="fa fa-search me-1"></i>
+                            Search
+                        </button>
+
+                        <a href="{{ route('users.index') }}" class="btn-reset">
+                            <i class="fa fa-refresh me-1"></i>
+                            Reset
+                        </a>
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    {{-- Users Table --}}
+    <div class="users-card">
+
+        <div class="users-card-header">
+            <h5>
+                <i class="fa-solid fa-table-list text-primary me-2"></i>
+                Users List
+            </h5>
+
+            <small>
+                Showing {{ $users->firstItem() ?? 0 }}
+                - {{ $users->lastItem() ?? 0 }}
+                of {{ $users->total() }} users
+            </small>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table users-table">
+
+                <thead>
                     <tr>
-                        <td>{{ $user->name ?? 'None' }}</td>
-                        <td>{{ $user->email ?? 'None' }}</td>
-                        <td>{{ $user->offical_mobile ?? 'None' }}</td>
-                        <td>
-                            {{ collect($user->roles)->map(fn($r) => ucfirst($r))->join(', ') }}
-                        </td>
-                        <td>
-                            <span class="badge {{ $user->status === 'inactive' ? 'bg-danger' : 'bg-success' }}">
-                                {{ ucfirst($user->status ?? 'active') }}
-                            </span>
-                        </td>
+                        <th>#</th>
+                        <th>User Information</th>
+                        <th>Official Mobile</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Personal Mobile</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
 
-                        <td>{{ $user->personal_mobile ?? 'None' }}</td>
+                <tbody>
 
-                        {{-- <td>{{ $user->manager?->name ?? '-' }}</td>
-                        <td>
-                            {{ collect($user->customers)->map(function ($customerId) use ($customers) {
-                                    return $customers->get($customerId)?->customer;
-                                })->filter()->join(', ') }}
-                        </td>
-                        <td>{{ $user->created_at->format('Y-m-d H:i') }}</td> --}}
+                    {{-- Direct pagination: No extra filtering --}}
+                    @forelse($users as $user)
 
-                        <td>
-                            <div class="d-flex justify-content-center align-items-center gap-1">
+                        @php
+                            $userRoles = is_array($user->roles)
+                                ? $user->roles
+                                : (json_decode($user->roles ?? '[]', true) ?? []);
 
-                                <!-- View -->
-                                <a href="{{ route('users.show', $user->id) }}" class="btn btn-outline-info btn-sm"
-                                    title="View">
-                                    <i class="fa fa-eye"></i>
-                                </a>
+                            $status = strtolower($user->status ?? 'active');
 
-                                <!-- Edit -->
-                                @if (Auth::user()->hasRole('admin'))
-                                    <a href="{{ route('users.edit', $user->id) }}" class="btn btn-outline-warning btn-sm"
-                                        title="Edit">
-                                        <i class="fa-solid fa-pen"></i>
+                            $initials = collect(explode(' ', trim($user->name ?? 'U')))
+                                ->filter()
+                                ->take(2)
+                                ->map(fn($part) => strtoupper(substr($part, 0, 1)))
+                                ->join('');
+                        @endphp
+
+                        <tr>
+
+                            <td>
+                                {{ $users->firstItem() + $loop->index }}
+                            </td>
+
+                            <td>
+                                <div class="user-info">
+
+                                    <div class="user-avatar">
+                                        {{ $initials ?: 'U' }}
+                                    </div>
+
+                                    <div>
+                                        <div class="user-name">
+                                            {{ $user->name ?? 'N/A' }}
+                                        </div>
+                                        <div class="user-email">
+                                            {{ $user->email ?? 'N/A' }}
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </td>
+
+                            <td>
+                                {{ $user->offical_mobile ?? 'N/A' }}
+                            </td>
+
+                            <td>
+                                @forelse($userRoles as $userRole)
+                                    <span class="role-badge">
+                                        {{ ucfirst($userRole) }}
+                                    </span>
+                                @empty
+                                    <span class="text-muted">N/A</span>
+                                @endforelse
+                            </td>
+
+                            <td>
+                                @if($status === 'active')
+                                    <span class="status-badge status-active">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        Active
+                                    </span>
+                                @elseif($status === 'inactive' || $status === 'resigned')
+                                    <span class="status-badge status-inactive">
+                                        <i class="fa-solid fa-circle-xmark"></i>
+                                        {{ ucfirst($status) }}
+                                    </span>
+                                @else
+                                    <span class="status-badge status-other">
+                                        <i class="fa-solid fa-clock"></i>
+                                        {{ ucfirst($status) }}
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td>
+                                {{ $user->personal_mobile ?? 'N/A' }}
+                            </td>
+
+                            <td>
+                                <div class="action-buttons">
+
+                                    {{-- View --}}
+                                    <a href="{{ route('users.show', $user->id) }}"
+                                        class="action-btn action-view"
+                                        title="View User">
+                                        <i class="fa fa-eye"></i>
                                     </a>
-                                @endif
 
-                                <!-- Personal Info -->
-                                <a href="{{ route('users.personal-info', $user->id) }}"
-                                    class="btn btn-outline-success btn-sm" title="Personal Info">
-                                    <i class="fa-solid fa-user"></i>
-                                </a>
+                                    {{-- Edit --}}
+                                    @if(Auth::user()->hasRole('admin'))
+                                        <a href="{{ route('users.edit', $user->id) }}"
+                                            class="action-btn action-edit"
+                                            title="Edit User">
+                                            <i class="fa-solid fa-pen"></i>
+                                        </a>
+                                    @endif
 
-                                <!-- Address -->
-                                <a href="{{ route('users.contact-info', $user->id) }}"
-                                    class="btn btn-outline-primary btn-sm" title="Address">
-                                    <i class="fa-solid fa-location-dot"></i>
-                                </a>
+                                    {{-- Personal Info --}}
+                                    <a href="{{ route('users.personal-info', $user->id) }}"
+                                        class="action-btn action-personal"
+                                        title="Personal Information">
+                                        <i class="fa-solid fa-user"></i>
+                                    </a>
 
-                                <!-- family Info -->
-                                <a href="{{ route('employee-family.show', $user->id) }}"
-                                    class="btn btn-outline-secondary btn-sm" title="Family Info">
-                                    <i class="fa-solid fa-users"></i>
-                                </a>
+                                    {{-- Address --}}
+                                    <a href="{{ route('users.contact-info', $user->id) }}"
+                                        class="action-btn action-address"
+                                        title="Address Information">
+                                        <i class="fa-solid fa-location-dot"></i>
+                                    </a>
 
-                                <!-- Delete -->
-                                @if (Auth::user()->hasRole('admin'))
-                                    <form action="{{ route('users.destroy', $user->id) }}" method="POST" class="m-0">
-                                        @csrf
-                                        @method('DELETE')
+                                    {{-- Family Info --}}
+                                    <a href="{{ route('employee-family.show', $user->id) }}"
+                                        class="action-btn action-family"
+                                        title="Family Information">
+                                        <i class="fa-solid fa-users"></i>
+                                    </a>
 
-                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete"
-                                            onclick="return confirm('Delete this user?')">
-                                            <i class="fa-solid fa-trash-can"></i>
-                                        </button>
-                                    </form>
-                                @endif
+                                    {{-- Delete --}}
+                                    @if(Auth::user()->hasRole('admin'))
+                                        <form action="{{ route('users.destroy', $user->id) }}"
+                                            method="POST"
+                                            class="m-0"
+                                            onsubmit="return confirm('Are you sure you want to delete this user?')">
 
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="8" class="text-center">
-                            No users found
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button type="submit"
+                                                class="action-btn action-delete"
+                                                title="Delete User">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+
+                                        </form>
+                                    @endif
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                    @empty
+
+                        <tr>
+                            <td colspan="7" class="users-empty">
+                                <i class="fa-solid fa-users-slash fa-2x mb-3 d-block"></i>
+                                <strong>No users found</strong>
+                                <div class="mt-1">
+                                    Try changing your search filters.
+                                </div>
+                            </td>
+                        </tr>
+
+                    @endforelse
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {{-- Pagination Footer --}}
+        <div class="users-footer">
+
+            <div class="users-footer-info">
+                Showing
+                <strong>{{ $users->firstItem() ?? 0 }}</strong>
+                to
+                <strong>{{ $users->lastItem() ?? 0 }}</strong>
+                of
+                <strong>{{ $users->total() }}</strong>
+                records
+            </div>
+
+            <div>
+                {{ $users->onEachSide(1)->links() }}
+            </div>
+
+        </div>
+
     </div>
 
-    {{-- Pagination --}}
-    <div>
-        {{ $users->links() }}
-    </div>
+</div>
 
 @endsection
-
-@push('scripts')
-    <script>
-        $(document).ready(function() {
-
-            let searchTimer;
-
-            $('.user-filter').on('keyup', function() {
-
-                clearTimeout(searchTimer);
-
-                searchTimer = setTimeout(function() {
-
-                    let params = new URLSearchParams();
-
-                    $('.user-filter').each(function() {
-
-                        let name = $(this).attr('name');
-                        let value = $(this).val().trim();
-
-                        if (value !== '') {
-                            params.set(name, value);
-                        }
-
-                    });
-
-                    // Always go back to page 1 when a new search is performed
-                    params.delete('page');
-
-                    let queryString = params.toString();
-
-                    if (queryString) {
-                        window.location.href =
-                            "{{ route('users.index') }}" + '?' + queryString;
-                    } else {
-                        window.location.href =
-                            "{{ route('users.index') }}";
-                    }
-
-                }, 500);
-
-            });
-
-        });
-    </script>
-@endpush
