@@ -503,8 +503,25 @@
                         </div>
                           <h3>Performance Management</h3>
                         <p>
-                            Streamlines employee performance tracking through KPI management, goal setting, periodic appraisals, performance reviews, manager feedback, employee ratings, and improvement plans to evaluate productivity, track achievements, and support employee growth.
-    </p>
+                            Streamlines employee performance tracking through KPI management, 
+                            goal setting, periodic appraisals, performance reviews,
+                            manager feedback, employee ratings, and improvement plans to evaluate productivity, 
+                            track achievements, and support employee growth.
+                        </p>
+                    </a>
+                     <a class="ft-card" href="{{ route('landing.attendance-management') }}">
+                        <div class="ft-icon">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </div>
+                    
+                        <h3>Asset Management</h3>
+                    
+                        <p>
+                            Manage company assets, track equipment allocation,
+                            monitor availability, maintain asset records, and
+                            improve resource utilization with an organized
+                            asset management system.
+                        </p>
                     </a>
 
                 </div>

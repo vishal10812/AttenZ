@@ -1278,6 +1278,10 @@ Route::middleware(['auth'])->group(function () {
         '/user-appraisal-kpis/{userAppraisal}/submit',
         [UserAppraisalKpiController::class, 'submitForApproval']
     )->name('user-appraisal-kpis.submit');
+    
+    
+    // Route::get('/sales-modules', [ChatboardController::class, 'salesModules'])
+    // ->name('chatboard.sales-modules');
 
   
     //today
@@ -1901,6 +1905,9 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
 */
 
     Route::middleware('auth')->group(function () {
+        
+        Route::post('/chatboard/send', [ChatboardController::class, 'send'])
+    ->name('chatboard.send');
         Route::get(
             'user-resignations/{id}/approval',
             [UserResignationController::class, 'approvalPage']
@@ -1997,8 +2004,7 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
 
 
 // Public route: Guest aur logged-in users dono message bhej sakte hain.
-Route::post('/chatboard/send', [ChatboardController::class, 'send'])
-    ->name('chatboard.send');
+
     
     Route::post(
     '/chatboard/sales-modules',

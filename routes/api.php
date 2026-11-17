@@ -139,7 +139,7 @@ Route::get('/getAssetAllocation', [
        
  
          // Manager/Admin - Get pending punch requests
-         Route::get('/punch-request', [AttendanceApiController::class, 'getPunchRequests']);
+        //  Route::get('/punch-request', [AttendanceApiController::class, 'getPunchRequests']);
  
         // Manager/Admin - Approve / Reject punch request
          Route::post('/punch-request/{id}/process', [AttendanceApiController::class, 'processPunchRequest']);
