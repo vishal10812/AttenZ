@@ -101,7 +101,7 @@
                             <span class="nav-text">Map Tracking</span>
                         </a>
                         
-                       @if (auth()->user()->hasRole('admin'))
+                      @if (auth()->user()->hasRole('admin') || auth()->user()->hasRole('it admin'))
     <a href="{{ route('face-request.index') }}"
        class="sidebar-submenu {{ request()->routeIs('admin.punch-request.*') ? 'active' : '' }}">
         <i class="fa-solid fa-clock menu-icon"></i>
@@ -127,7 +127,7 @@
                             <i class="fa-solid fa-file-circle-plus menu-icon"></i>
                             <span class="nav-text">Apply</span>
                         </a>
-                         @if (auth()->user()->hasRole(['admin', 'manager']))
+                         @if (auth()->user()->hasRole(['admin', 'manager' , 'it admin']))
                         <a href="{{ route('leave-requests.manager') }}" class="sidebar-submenu {{ request()->routeIs('leave-requests.manager') ? 'active' : '' }}">
                             <i class="fa-solid fa-user-check menu-icon"></i>
                             <span class="nav-text">Approve</span>
@@ -288,7 +288,7 @@
             @endif
 
             {{-- Timesheet: module id 49 --}}
-            @if (in_array(49, $enabledModuleIds) && auth()->user()->hasRole(['admin', 'contractor',  'employee', 'customer']))
+            @if (in_array(49, $enabledModuleIds) && auth()->user()->hasRole(['admin', 'contractor',  'employee', 'customer' , 'it admin']))
                 <a data-bs-toggle="collapse" href="#timesheetMenu" class="sidebar-link" role="button" aria-expanded="false">
                     <i class="fa fa-clock menu-icon"></i>
                     <span class="nav-text flex-grow-1">Timesheets</span>
@@ -322,6 +322,8 @@
                                 <i class="fa fa-user-times menu-icon"></i>
                                 <span class="nav-text">Status Report</span>
                             </a>
+                            
+                            
                         </div>
                     @endif
 
@@ -345,6 +347,10 @@
                                 <i class="fa fa-layer-group menu-icon"></i>
                                 <span class="nav-text">Sub Activities</span>
                             </a>
+                             <a href="{{ route('customer_contractor_mapping.index') }}" class="sidebar-submenu">
+        <i class="fa fa-handshake menu-icon"></i>
+        <span class="nav-text">Customer Contractor Mapping</span>
+    </a>
                         </div>
                     @endif
                 </div>
@@ -607,7 +613,7 @@
                         <span class="nav-text">Call Log</span>
                     </a>
 
-                    @if (auth()->user()->hasRole('admin'))
+                    @if (auth()->user()->hasRole('admin' , 'it admin'))
                         <a href="{{ route('reviews.call_activity_report.index') }}" class="sidebar-submenu">
                             <i class="fa-solid fa-chart-line menu-icon"></i>
                             <span class="nav-text">Activity Report</span>
@@ -941,7 +947,7 @@
         
          {{-- Settings --}}
          @auth
-            @if (auth()->user()->hasRole('admin'))
+           @if (auth()->user()->hasRole('admin') || auth()->user()->hasRole('it admin'))
             <a data-bs-toggle="collapse" href="#settingGeneralMenu" class="sidebar-link" role="button" aria-expanded="false">
                 <i class="fa-solid fa-gears menu-icon"></i>
                 <span class="nav-text flex-grow-1">Settings</span>

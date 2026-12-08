@@ -8,6 +8,7 @@ class TimesheetEntry extends Model
 {
     protected $fillable = [
         'timesheet_id',
+        'task_id',
         'work_date',
         'sub_activity_id',
         'hours',

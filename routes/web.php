@@ -19,6 +19,7 @@ use App\Http\Controllers\HrAppraisalController;
 use App\Http\Controllers\UserAppraisalController;
 use App\Http\Controllers\UserAppraisalKpiController;
 use App\Http\Controllers\ManagerAppraisalController;
+use App\Http\Controllers\Api\NaukriMitrApiController;
 use App\Http\Controllers\HrDocumentController;
 // use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
@@ -106,6 +107,7 @@ use App\Http\Controllers\SalaryComponentsListController;
 use App\Http\Controllers\CustomerContractorMappingController;
 use App\Http\Controllers\MonthlyAttendanceReportController;
 use App\Http\Controllers\AttendanceRecalculationController;
+use App\Http\Controllers\UserAttendanceSettingController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingTaskTemplateController;
 use App\Http\Controllers\PolicyMasterController;
@@ -143,6 +145,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['tenant', 'auth', 'session.timeout'])->group(function () {
     
+    
+    // NaukriMitr Tasks
+Route::get('/naukri-mitr/tasks', [
+    NaukriMitrApiController::class,
+    'getTasks'
+])->name('naukri-mitr.tasks');
+    
     Route::get('/biometric', [BiometricController::class, 'index'])->name('biometric.index');
     Route::get('/biometric/users/search', [BiometricController::class, 'searchAppUsers'])->name('biometric.users.search');
     Route::post('/biometric/providers', [BiometricController::class, 'storeProvider'])->name('biometric.providers.store');
@@ -162,7 +171,8 @@ Route::middleware(['tenant', 'auth', 'session.timeout'])->group(function () {
 
         // Start User Management
         Route::resource('users', UserController::class);
-        Route::resource('mobile-app-user-devices',MobileAppUserDeviceIdController::class)->except(['show']);
+        // Route::resource('mobile-app-user-devices',MobileAppUserDeviceIdController::class)->except(['show']);
+        Route::resource('mobile-app-user-devices', MobileAppUserDeviceIdController::class);
 
         Route::resource('personal-info', PersonalInfoController::class);
 
@@ -591,6 +601,8 @@ Route::middleware('role:admin')
         Route::resource('attendance-settings', AttendanceSettingController::class)
             ->only(['index', 'edit', 'update']);
             
+           Route::resource('user-attendance-settings', UserAttendanceSettingController::class);
+            
             
         
 /*
@@ -747,6 +759,9 @@ Route::post(
         Route::get('/timesheets/previous-week', [TimesheetController::class, 'previousWeek'])->name('timesheets.previous-week');
 
         Route::post('/timesheets/{timesheet}/submit', [TimesheetController::class, 'submit'])->name('timesheets.submit');
+        
+          Route::resource('customer-contractor-mapping', CustomerContractorMappingController::class)->parameters(
+            ['customer-contractor-mapping' => 'mapping'])->names('customer_contractor_mapping')->except(['show']);
 
         Route::resource('timesheets', TimesheetController::class);
         
@@ -925,8 +940,8 @@ Route::post(
 
 
  
-        Route::resource('customer-contractor-mapping', CustomerContractorMappingController::class)->parameters(
-            ['customer-contractor-mapping' => 'mapping'])->names('customer_contractor_mapping')->except(['show']);
+        // Route::resource('customer-contractor-mapping', CustomerContractorMappingController::class)->parameters(
+        //     ['customer-contractor-mapping' => 'mapping'])->names('customer_contractor_mapping')->except(['show']);
         // Candidates Route
         // Route::post('candidates/filter', [CandidateController::class, 'filter'])
         //     ->name('candidates.filter');

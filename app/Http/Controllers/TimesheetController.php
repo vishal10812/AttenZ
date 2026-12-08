@@ -372,6 +372,8 @@ $timesheet = null;
 
                         'work_date' =>
                         $date,
+                        
+                        'task_id' => $rows['task_id'][$i] ?? null,
 
                         'sub_activity_id' =>
                         $rows['sub_activity_id'][$i] ?? null,
@@ -553,7 +555,9 @@ $timesheet = null;
         
        // add 
        
-       /*
+       if (!Auth::user()->hasRole('contractor')) {
+
+/*
 |--------------------------------------------------------------------------
 | Restrict Effort More Than Attendance Hours On Submit
 |--------------------------------------------------------------------------
@@ -601,8 +605,8 @@ foreach ($dailyEffort as $date => $dateEntries) {
         );
     }
 }
-        
-        
+
+        }
 
         $timesheet->update([
             'status' =>
@@ -982,6 +986,8 @@ foreach (\Carbon\CarbonPeriod::create($weekStart, $weekEnd) as $day) {
 
                         'activity_id' =>
                         $activityId,
+                        
+                        'task_id' => $row->task_id,
 
                         'sub_activity_id' =>
                         $row->sub_activity_id,
@@ -1258,7 +1264,8 @@ DB::transaction(function () use (
                     $hasOtherData =
                         !empty($rows['sub_activity_id'][$i]) ||
                         !empty($rows['customer_id'][$i]) ||
-                        !empty($rows['request_id'][$i]);
+                        !empty($rows['request_id'][$i]); 
+                         !empty($rows['task_id'][$i]);
 
                     /*
                     |--------------------------------------------------------------------------
@@ -1323,6 +1330,9 @@ DB::transaction(function () use (
 
                         'sub_activity_id' =>
                         $rows['sub_activity_id'][$i] ?? null,
+                        
+                        'task_id' =>
+    $rows['task_id'][$i] ?? null,
 
                         'hours' =>
                         $hours,

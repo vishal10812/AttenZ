@@ -32,6 +32,8 @@ use App\Http\Controllers\Api\LiveLocationSettingApiController;
 use App\Http\Controllers\Api\UserDashboardApiController;
 use App\Http\Controllers\Api\TimesheetApiController;
 use App\Http\Controllers\Api\GetAssetAllocationApiController;
+use App\Http\Controllers\Api\MobileAppUserDeviceIdApiController;
+use App\Http\Controllers\Api\NaukriMitrApiController;
 
 // PROTECTED ROUTES
 Route::middleware('auth:sanctum')->group(function () {
@@ -53,8 +55,17 @@ Route::prefix('v1')->group(function () {
     Route::post('/updated-password', [UsersApiController::class, 'updatedPassword']);
 
     Route::post('/login', [AuthApiController::class, 'login']);
+    
+   // PUBLIC API - NO SANCTUM TOKEN, BUT TENANT REQUIRED
+Route::post('/mobile-app/device-register', [
+    MobileAppUserDeviceIdApiController::class,
+    'store'
+])->middleware('tenant');
 
     Route::middleware(['tenant', 'auth:sanctum'])->group(function () {
+        
+        
+       
         
         
        Route::post('/user/edit', [UsersApiController::class, 'editUser']);
@@ -64,6 +75,24 @@ Route::prefix('v1')->group(function () {
         Route::post('/timesheets', [TimesheetApiController::class, 'create']);
         Route::post('/timesheets/{id}/edit', [TimesheetApiController::class, 'edit']);
         
+        Route::get('/timesheets/naukri-mitr-tasks', [
+    TimesheetApiController::class,
+    'getNaukriMitrTasks'
+]);
+        
+        
+        // NaukriMitr Access Token API
+Route::get('/naukri-mitr/token', [
+    NaukriMitrApiController::class,
+    'getToken'
+]);
+
+
+// NaukriMitr Tasks API
+Route::get('/naukri-mitr/tasks', [
+    NaukriMitrApiController::class,
+    'getTasks'
+]);
         
         Route::get('/get-timesheet', [TimesheetApiController::class, 'getTimesheets']);
         

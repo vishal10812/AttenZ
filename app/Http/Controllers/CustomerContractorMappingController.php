@@ -10,54 +10,130 @@ use Illuminate\Support\Facades\Auth;
 
 class CustomerContractorMappingController extends Controller
 {
-    private array $relationshipTypes = ['STAFFING', 'TRAINING', 'CONSULTING', 'DEVELOPMENT'];
-    private array $billingTypes = ['HOURLY', 'DAILY', 'MONTHLY', 'FIXED', 'REVENUE_SHARE'];
-    private array $statuses = ['ACTIVE', 'INACTIVE', 'ON_HOLD', 'COMPLETED', 'TERMINATED'];
+    private array $relationshipTypes = [
+        'STAFFING',
+        'TRAINING',
+        'CONSULTING',
+        'DEVELOPMENT'
+    ];
 
+    private array $billingTypes = [
+        'HOURLY',
+        'DAILY',
+        'MONTHLY',
+        'FIXED',
+        'REVENUE_SHARE'
+    ];
+
+    private array $statuses = [
+        'ACTIVE',
+        'INACTIVE',
+        'ON_HOLD',
+        'COMPLETED',
+        'TERMINATED'
+    ];
+
+    /**
+     * Display all contractor mappings.
+     */
+    // public function index(Request $request)
+    // {
+    //     $query = CustomerContractorMapping::with([
+    //         'customer',
+    //         'contractor'
+    //     ])->orderByDesc('id');
+
+    //     // Customer filter
+    //     if ($request->filled('customer_id')) {
+    //         $query->where('customer_id', $request->customer_id);
+    //     }
+
+    //     // Status filter
+    //     if ($request->filled('status')) {
+    //         $query->where('status', $request->status);
+    //     }
+
+    //     $mappings = $query->paginate(15)->withQueryString();
+
+    //     return view('customer_contractor_mapping.index', [
+    //         'mappings' => $mappings,
+
+    //         // All customers for dropdown
+    //         'customers' => Customer::orderBy('customer', 'asc')->get(),
+
+    //         'customer' => null,
+
+    //         'statuses' => $this->statuses,
+    //     ]);
+    // }
+    
+    
     public function index(Request $request)
-    {
-        $query = CustomerContractorMapping::with(['customer', 'contractor'])
-            ->orderByDesc('id');
+{
+    $query = CustomerContractorMapping::with([
+        'customer',
+        'contractor'
+    ]);
 
-        if ($request->filled('customer_id')) {
-            $query->where('customer_id', $request->customer_id);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        $mappings = $query->paginate(15)->withQueryString();
-
-        $customer = $request->filled('customer_id')
-            ? Customer::find($request->customer_id)
-            : null;
-
-        return view('customer_contractor_mapping.index', [
-            'mappings' => $mappings,
-            'customer' => $customer,
-            'statuses' => $this->statuses,
-        ]);
+    // Customer Filter
+    if ($request->filled('customer_id')) {
+        $query->where('customer_id', $request->customer_id);
     }
 
-    public function create(Request $request)
+    // Contractor Filter
+    if ($request->filled('contractor_id')) {
+        $query->where('contractor_id', $request->contractor_id);
+    }
+
+    // Status Filter
+    if ($request->filled('status')) {
+        $query->where('status', $request->status);
+    }
+
+    $mappings = $query->latest()
+        ->paginate(15)
+        ->withQueryString();
+
+    // All Customers
+    $customers = Customer::orderBy('customer', 'asc')->get();
+
+    // All Contractors
+    $contractors = User::whereJsonContains('roles', 'contractor')
+        ->orderBy('name', 'asc')
+        ->get();
+
+    return view('customer_contractor_mapping.index', [
+        'mappings' => $mappings,
+        'customers' => $customers,
+        'contractors' => $contractors,
+        'statuses' => $this->statuses,
+    ]);
+}
+
+    /**
+     * Show create mapping form.
+     */
+    public function create()
     {
-        $selectedCustomerId = $request->query('customer_id');
-
-        $customer = $selectedCustomerId
-            ? Customer::find($selectedCustomerId)
-            : null;
-
         return view('customer_contractor_mapping.create', [
-            'customer' => $customer,
-            'contractors' => User::whereJsonContains('roles', 'contractor')->orderBy('name')->get(),
+            'customers' => Customer::orderBy('customer', 'asc')->get(),
+
+            'contractors' => User::whereJsonContains(
+                'roles',
+                'contractor'
+            )->orderBy('name', 'asc')->get(),
+
             'relationshipTypes' => $this->relationshipTypes,
+
             'billingTypes' => $this->billingTypes,
+
             'statuses' => $this->statuses,
-            'selectedCustomerId' => $selectedCustomerId,
         ]);
     }
 
+    /**
+     * Store new contractor mapping.
+     */
     public function store(Request $request)
     {
         $validated = $this->validated($request);
@@ -65,80 +141,165 @@ class CustomerContractorMappingController extends Controller
         $validated['created_by'] = Auth::id();
         $validated['updated_by'] = Auth::id();
 
+        // Upload agreement document
         if ($request->hasFile('agreement_document')) {
-            $validated['agreement_document'] = $request->file('agreement_document')
+            $validated['agreement_document'] = $request
+                ->file('agreement_document')
                 ->store('agreement-documents', 'public');
         }
 
         CustomerContractorMapping::create($validated);
 
         return redirect()
-            ->route('customer_contractor_mapping.index', ['customer_id' => $validated['customer_id']])
+            ->route('customer_contractor_mapping.index')
             ->with('success', 'Contractor mapping created successfully.');
     }
 
+    /**
+     * Show edit mapping form.
+     */
     public function edit(CustomerContractorMapping $mapping)
     {
         return view('customer_contractor_mapping.edit', [
             'mapping' => $mapping,
-            'customer' => $mapping->customer,
-            'contractors' => User::whereJsonContains('roles', 'contractor')->orderBy('name')->get(),
+
+            // All customers for dropdown
+            'customers' => Customer::orderBy('customer', 'asc')->get(),
+
+            'contractors' => User::whereJsonContains(
+                'roles',
+                'contractor'
+            )->orderBy('name', 'asc')->get(),
+
             'relationshipTypes' => $this->relationshipTypes,
+
             'billingTypes' => $this->billingTypes,
+
             'statuses' => $this->statuses,
         ]);
     }
 
-    public function update(Request $request, CustomerContractorMapping $mapping)
-    {
-        $validated = $this->validated($request, $mapping->id);
+    /**
+     * Update existing contractor mapping.
+     */
+    public function update(
+        Request $request,
+        CustomerContractorMapping $mapping
+    ) {
+        $validated = $this->validated($request);
 
         $validated['updated_by'] = Auth::id();
 
+        // Upload new agreement document if provided
         if ($request->hasFile('agreement_document')) {
-            $validated['agreement_document'] = $request->file('agreement_document')
+            $validated['agreement_document'] = $request
+                ->file('agreement_document')
                 ->store('agreement-documents', 'public');
         }
 
         $mapping->update($validated);
 
         return redirect()
-            ->route('customer_contractor_mapping.index', ['customer_id' => $mapping->customer_id])
+            ->route('customer_contractor_mapping.index')
             ->with('success', 'Contractor mapping updated successfully.');
     }
 
+    /**
+     * Delete contractor mapping.
+     */
     public function destroy(CustomerContractorMapping $mapping)
     {
-        $customerId = $mapping->customer_id;
-
         $mapping->delete();
 
         return redirect()
-            ->route('customer_contractor_mapping.index', ['customer_id' => $customerId])
+            ->route('customer_contractor_mapping.index')
             ->with('success', 'Contractor mapping deleted successfully.');
     }
 
-    private function validated(Request $request, ?int $ignoreId = null): array
+    /**
+     * Validate mapping request.
+     */
+    private function validated(Request $request): array
     {
         $data = $request->validate([
-            'customer_id' => ['required', 'exists:customers,id'],
-            'contractor_id' => ['required', 'exists:users,id'],
-            'relationship_type' => ['nullable', 'in:' . implode(',', $this->relationshipTypes)],
-            'contract_start_date' => ['nullable', 'date'],
-            'contract_end_date' => ['nullable', 'date', 'after_or_equal:contract_start_date'],
-            'skills' => ['nullable', 'string', 'max:255'],
-            'billing_type' => ['nullable', 'in:' . implode(',', $this->billingTypes)],
-            'billing_rate' => ['nullable', 'numeric', 'min:0'],
-            'revenue_share_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'customer_reference_no' => ['nullable', 'string', 'max:100'],
-            'agreement_document' => ['nullable', 'file', 'max:10240'],
-            'status' => ['nullable', 'in:' . implode(',', $this->statuses)],
-            'remarks' => ['nullable', 'string'],
+
+            'customer_id' => [
+                'required',
+                'integer',
+                'exists:customers,id'
+            ],
+
+            'contractor_id' => [
+                'required',
+                'integer',
+                'exists:users,id'
+            ],
+
+            'relationship_type' => [
+                'nullable',
+                'in:' . implode(',', $this->relationshipTypes)
+            ],
+
+            'contract_start_date' => [
+                'nullable',
+                'date'
+            ],
+
+            'contract_end_date' => [
+                'nullable',
+                'date',
+                'after_or_equal:contract_start_date'
+            ],
+
+            'skills' => [
+                'nullable',
+                'string',
+                'max:255'
+            ],
+
+            'billing_type' => [
+                'nullable',
+                'in:' . implode(',', $this->billingTypes)
+            ],
+
+            'billing_rate' => [
+                'nullable',
+                'numeric',
+                'min:0'
+            ],
+
+            'revenue_share_percentage' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:100'
+            ],
+
+            'customer_reference_no' => [
+                'nullable',
+                'string',
+                'max:100'
+            ],
+
+            'agreement_document' => [
+                'nullable',
+                'file',
+                'max:10240'
+            ],
+
+            'status' => [
+                'nullable',
+                'in:' . implode(',', $this->statuses)
+            ],
+
+            'remarks' => [
+                'nullable',
+                'string'
+            ],
+
         ]);
 
-        // agreement_document is handled separately (file upload), drop it from
-        // the validated array here so it doesn't overwrite the stored path
-        // with the raw UploadedFile object when no new file is sent.
+        // File is handled separately
         unset($data['agreement_document']);
 
         return $data;

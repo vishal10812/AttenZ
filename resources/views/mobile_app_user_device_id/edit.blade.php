@@ -141,36 +141,71 @@
 
                         </div>
 
-                        {{-- Active --}}
-                        <div class="col-md-6 mb-3">
+                    <!--    {{-- Active --}}-->
+                    <!--    <div class="col-md-6 mb-3">-->
 
-                            <label class="form-label">
-                                Status <span class="text-danger">*</span>
-                            </label>
+                    <!--        <label class="form-label">-->
+                    <!--            Status <span class="text-danger">*</span>-->
+                    <!--        </label>-->
 
-                            <select name="active" class="form-select" required>
+                    <!--        <select name="active" class="form-select" required>-->
 
-                                <option value="yes"
-                                    {{ old('active', $mobileAppUserDevice->active) == 'yes' ? 'selected' : '' }}>
-                                    Active
-                                </option>
+                    <!--            <option value="yes"-->
+                    <!--                {{ old('active', $mobileAppUserDevice->active) == 'yes' ? 'selected' : '' }}>-->
+                    <!--                Active-->
+                    <!--            </option>-->
 
-                                <option value="no"
-                                    {{ old('active', $mobileAppUserDevice->active) == 'no' ? 'selected' : '' }}>
-                                    Inactive
-                                </option>
+                    <!--            <option value="no"-->
+                    <!--                {{ old('active', $mobileAppUserDevice->active) == 'no' ? 'selected' : '' }}>-->
+                    <!--                Inactive-->
+                    <!--            </option>-->
 
-                            </select>
+                    <!--        </select>-->
 
-                            @error('active')
-                                <div class="text-danger small">
-                                    {{ $message }}
-                                </div>
-                            @enderror
+                    <!--        @error('active')-->
+                    <!--            <div class="text-danger small">-->
+                    <!--                {{ $message }}-->
+                    <!--            </div>-->
+                    <!--        @enderror-->
 
-                        </div>
+                    <!--    </div>-->
 
-                    </div>
+                    <!--</div>-->
+                    
+                    
+                    {{-- Status --}}
+<div class="col-md-6 mb-3">
+
+    <label class="form-label">
+        Status <span class="text-danger">*</span>
+    </label>
+
+    <select name="active" class="form-select" required>
+
+        <option value="yes"
+            {{ old('active', $mobileAppUserDevice->active) == 'yes' ? 'selected' : '' }}>
+            Active
+        </option>
+
+        <option value="pending_approval"
+            {{ old('active', $mobileAppUserDevice->active) == 'pending_approval' ? 'selected' : '' }}>
+            Pending Approval
+        </option>
+
+        <option value="no"
+            {{ old('active', $mobileAppUserDevice->active) == 'no' ? 'selected' : '' }}>
+            Inactive
+        </option>
+
+    </select>
+
+    @error('active')
+        <div class="text-danger small">
+            {{ $message }}
+        </div>
+    @enderror
+
+</div>
 
                     {{-- Buttons --}}
                     <div class="mt-2">

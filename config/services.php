@@ -57,5 +57,13 @@ return [
             'openai/gpt-oss-20b'
         ),
     ],
+    
+    
+        'naukri_mitr' => [
+        'base_url' => 'https://naukrimitr.com/api/v1',
+        'client_code' => 'uni',
+        'email' => 'support1@unibs.in',
+        'password' => 'Unibs@2026',
+    ],
 
 ];

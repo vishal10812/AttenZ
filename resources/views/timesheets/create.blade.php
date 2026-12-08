@@ -4,7 +4,57 @@
 
 @section('content')
 
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+
 <style>
+    /* Searchable NaukriMitr task dropdown */
+    .task-row .select2-container {
+        width: 100% !important;
+    }
+
+    .task-row .select2-container--default .select2-selection--single {
+        height: 38px;
+        border: 1px solid #dee2e6;
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+    }
+
+    .task-row .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px;
+        padding-left: 12px;
+        padding-right: 30px;
+        font-size: 14px;
+        color: #343a40;
+    }
+
+    .task-row .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px;
+        right: 6px;
+    }
+
+    .task-row .select2-container--default.select2-container--focus .select2-selection--single,
+    .task-row .select2-container--default.select2-container--open .select2-selection--single {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 .15rem rgba(13, 110, 253, .10);
+    }
+
+    .select2-dropdown {
+        border-color: #86b7fe;
+        border-radius: 7px;
+    }
+
+    .select2-search--dropdown .select2-search__field {
+        padding: 7px 10px;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        outline: none;
+    }
+
+    .select2-results__option {
+        font-size: 14px;
+    }
+
     .working-time-label {
         font-size: 13px;
         font-weight: 600;
@@ -157,7 +207,7 @@
     }
 
     .attendance-summary.effort-exceeded .effort-limit-message {
-        display: none;
+        display: block;
     }
 
     .day-header-inline .day-total-wrap {
@@ -183,8 +233,20 @@
         margin-top: 8px;
     }
 
-    .subactivity-select.is-invalid {
+    .subactivity-select.is-invalid,
+    .task-select.is-invalid {
         border-color: #dc3545 !important;
+    }
+
+    .task-select {
+        min-width: 0;
+    }
+
+    .task-api-error {
+        display: none;
+        color: #dc3545;
+        font-size: 12px;
+        margin-top: 5px;
     }
 
     .validation-summary {
@@ -296,11 +358,13 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
    const projects = {{ Js::from($projects ?? []) }};
 const customers = {{ Js::from($customers ?? []) }};
 const attendanceMetrics = {{ Js::from($attendanceMetrics ?? []) }};
 const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
+const isContractor = @json(auth()->user()->hasRole('contractor'));
 
     /*
     |--------------------------------------------------------------------------
@@ -472,6 +536,10 @@ const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
             `
         );
 
+        initializeTaskSearchDropdowns(
+            document.querySelector(`[data-day="${iso}"]`)
+        );
+
         loadDaySummary(iso);
     }
 
@@ -635,6 +703,199 @@ const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
 
     /*
     |--------------------------------------------------------------------------
+    | NaukriMitr tasks
+    |--------------------------------------------------------------------------
+    */
+
+    const naukriMitrTasksUrl = @json(route('naukri-mitr.tasks'));
+    let naukriMitrTasks = [];
+    let naukriMitrTasksLoaded = false;
+    let naukriMitrTasksLoading = false;
+
+    /*
+     * Supports both controller response formats:
+     * 1. { status: true, data: { success: true, data: [...] } }
+     * 2. { status: true, data: [...] }
+     */
+    function normalizeNaukriMitrTasks(payload) {
+        const possibleRows = [
+            payload?.data?.data,
+            payload?.data,
+            payload?.tasks,
+            payload?.data?.tasks
+        ];
+
+        const taskRows = possibleRows.find(Array.isArray);
+
+        if (!taskRows) {
+            console.error('Unexpected NaukriMitr task response structure:', payload);
+            return [];
+        }
+
+        return taskRows
+            .filter(item =>
+                item &&
+                (item.TaskID !== undefined && item.TaskID !== null ||
+                 item.task_id !== undefined && item.task_id !== null ||
+                 item.id !== undefined && item.id !== null)
+            )
+            .map(item => ({
+                id: String(item.TaskID ?? item.task_id ?? item.id),
+                title: String(item.TaskTitle ?? item.task_title ?? item.title ?? 'Untitled task')
+            }));
+    }
+
+    function taskOptions(selectedId = '') {
+        let html = '<option value="">Select Task</option>';
+
+        naukriMitrTasks.forEach(task => {
+            html += `
+                <option value="${escapeHtml(task.id)}"
+                    ${String(task.id) === String(selectedId) ? 'selected' : ''}>
+                    ${escapeHtml(task.id)} - ${escapeHtml(task.title)}
+                </option>
+            `;
+        });
+
+        return html;
+    }
+
+    // Initialize Select2 on task dropdowns so users can search by Task ID or title.
+    function initializeTaskSearchDropdowns(scope = document) {
+        if (!window.jQuery || !jQuery.fn || !jQuery.fn.select2) {
+            console.error('Select2 is not loaded. Check the Select2 CDN and jQuery load order.');
+            return;
+        }
+
+        const $scope = jQuery(scope);
+
+        $scope.find('.task-select').addBack('.task-select').each(function () {
+            const $select = jQuery(this);
+
+            if ($select.hasClass('select2-hidden-accessible')) {
+                return;
+            }
+
+            $select.select2({
+                width: '100%',
+                placeholder: 'Search task by ID or title',
+                allowClear: true,
+                minimumResultsForSearch: 0
+            });
+        });
+    }
+
+    function refreshTaskDropdowns() {
+        document.querySelectorAll('.task-select').forEach(select => {
+            const selectedId =
+                select.value || select.dataset.selectedTaskId || '';
+
+            // Destroy Select2 before replacing the option list.
+            if (window.jQuery && jQuery.fn && jQuery.fn.select2 &&
+                jQuery(select).hasClass('select2-hidden-accessible')) {
+                jQuery(select).select2('destroy');
+            }
+
+            select.innerHTML = taskOptions(selectedId);
+            select.dataset.selectedTaskId = '';
+        });
+
+        initializeTaskSearchDropdowns();
+    }
+
+    function showTaskApiError(message) {
+        document.querySelectorAll('.task-api-error').forEach(element => {
+            element.textContent = message;
+            element.style.display = 'block';
+        });
+    }
+
+    function clearTaskApiErrors() {
+        document.querySelectorAll('.task-api-error').forEach(element => {
+            element.textContent = '';
+            element.style.display = 'none';
+        });
+    }
+
+    async function loadNaukriMitrTasks(forceReload = false) {
+        if (naukriMitrTasksLoading) return;
+
+        if (naukriMitrTasksLoaded && !forceReload) {
+            refreshTaskDropdowns();
+            return;
+        }
+
+        naukriMitrTasksLoading = true;
+        clearTaskApiErrors();
+
+        try {
+            const response = await fetch(naukriMitrTasksUrl, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const responseText = await response.text();
+            let payload = {};
+
+            try {
+                payload = responseText ? JSON.parse(responseText) : {};
+            } catch (parseError) {
+                console.error('NaukriMitr endpoint returned non-JSON response.');
+                throw new Error(
+                    `Task endpoint returned invalid JSON (HTTP ${response.status}).`
+                );
+            }
+
+            // Safe diagnostics: do not log credentials or bearer tokens.
+            console.info('NaukriMitr task endpoint status:', response.status);
+
+            if (response.status === 401) {
+                throw new Error(
+                    'AttenZ authentication failed (401). Please sign in again or check the API route authentication.'
+                );
+            }
+
+            if (response.status === 403) {
+                throw new Error(
+                    'You are not authorized to access the task list (403).'
+                );
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    payload.message ||
+                    payload.error ||
+                    `Unable to fetch tasks (HTTP ${response.status}).`
+                );
+            }
+
+            if (payload.status === false || payload.success === false) {
+                throw new Error(
+                    payload.message || 'NaukriMitr task request was unsuccessful.'
+                );
+            }
+
+            naukriMitrTasks = normalizeNaukriMitrTasks(payload);
+            naukriMitrTasksLoaded = true;
+            refreshTaskDropdowns();
+
+            if (naukriMitrTasks.length === 0) {
+                showTaskApiError('No tasks found for your registered email.');
+            }
+        } catch (error) {
+            console.error('Unable to load NaukriMitr tasks:', error);
+            showTaskApiError(error.message || 'Unable to load tasks.');
+        } finally {
+            naukriMitrTasksLoading = false;
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Task row
     |--------------------------------------------------------------------------
     */
@@ -676,21 +937,21 @@ const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
 
             <div class="row g-2">
 
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <select name="tasks[${day}][project_id][]"
                             class="form-select project-select">
                         ${projectOptions(row.project_id)}
                     </select>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <select name="tasks[${day}][activity_id][]"
                             class="form-select activity-select">
                         ${activityOptions(row.project_id, row.activity_id)}
                     </select>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <select name="tasks[${day}][sub_activity_id][]"
                             class="form-select subactivity-select">
                         ${subActivityOptions(
@@ -699,6 +960,15 @@ const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
                             row.sub_activity_id
                         )}
                     </select>
+                </div>
+
+                <div class="col-md-3">
+                    <select name="tasks[${day}][task_id][]"
+                            class="form-select task-select"
+                            data-selected-task-id="${escapeHtml(row.task_id ?? '')}">
+                        ${taskOptions(row.task_id)}
+                    </select>
+                    <small class="task-api-error"></small>
                 </div>
 
                 <div class="col-md-4">
@@ -764,6 +1034,10 @@ const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
             addButton.insertAdjacentHTML(
                 'beforebegin',
                 taskRowTemplate(card.dataset.day)
+            );
+
+            initializeTaskSearchDropdowns(
+                addButton.previousElementSibling
             );
 
             calculateTotals();
@@ -984,7 +1258,9 @@ const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
             if (attendanceMinutes > 0 && effortMinutes > attendanceMinutes) {
                 updateDailyEffortValidation(card, effortMinutes);
 
-                if (!firstError) {
+                // Contractor: show the attendance warning but allow submission.
+                // Other users: keep the existing attendance limit validation.
+                if (!isContractor && !firstError) {
                     firstError =
                         `${date}: Entered effort ${formatMinutes(effortMinutes)} exceeds attendance ${formatMinutes(attendanceMinutes)}.`;
 
@@ -1108,6 +1384,8 @@ const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
 
                     const newRow = addButton.previousElementSibling;
 
+                    initializeTaskSearchDropdowns(newRow);
+
                     const projectSelect =
                         newRow.querySelector('.project-select');
 
@@ -1155,6 +1433,7 @@ const approvedLeaves = {{ Js::from($approvedLeaves ?? []) }};
         }
 
         buildWeek(picker.value);
+        loadNaukriMitrTasks();
     });
 </script>
 @endpush

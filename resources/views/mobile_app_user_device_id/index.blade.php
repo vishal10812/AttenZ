@@ -100,6 +100,10 @@
             background: #6b7280;
         }
 
+        .um-badge.pending {
+            background: #d97706;
+        }
+
         .um-actions {
             display: flex;
             gap: 8px;
@@ -247,7 +251,7 @@
                             </label>
 
                             <input type="text" name="search" class="form-control" value="{{ request('search') }}"
-                                placeholder="Device ID / Mobile Number">
+                                placeholder="Device ID / Brand / Model">
                         </div>
 
                         {{-- User --}}
@@ -304,6 +308,10 @@
                                     Active
                                 </option>
 
+                                <option value="pending_approval" {{ request('active') == 'pending_approval' ? 'selected' : '' }}>
+                                    Pending Approval
+                                </option>
+
                                 <option value="no" {{ request('active') == 'no' ? 'selected' : '' }}>
                                     Inactive
                                 </option>
@@ -345,7 +353,7 @@
                             <th>User</th>
                             <th>App Name</th>
                             <th>Device ID</th>
-                            <th>Mobile Number</th>
+                            <th>Brand / Model</th>
                             <th>Status</th>
                             <th width="110">Action</th>
                         </tr>
@@ -378,15 +386,17 @@
                                     </span>
                                 </td>
 
-                                {{-- Mobile Number --}}
+                                {{-- Brand / Model --}}
                                 <td>
-                                    {{ $device->mobile_number ?: '-' }}
+                                    {{ $device->mobile_brand_name ?: '-' }}/{{ $device->mobile_model ?: '-' }}
                                 </td>
 
                                 {{-- Status --}}
                                 <td>
                                     @if ($device->active === 'yes')
                                         <span class="um-badge active">Active</span>
+                                    @elseif ($device->active === 'pending_approval')
+                                        <span class="um-badge pending">Pending Approval</span>
                                     @else
                                         <span class="um-badge inactive">Inactive</span>
                                     @endif
@@ -397,6 +407,11 @@
                                 <td>
 
                                     <div class="um-actions">
+
+                                        <a href="{{ route('mobile-app-user-devices.show', $device->id) }}"
+                                            class="um-icon-btn view" title="View">
+                                            <i class="fa fa-eye"></i>
+                                        </a>
 
                                         <a href="{{ route('mobile-app-user-devices.edit', $device->id) }}"
                                             class="um-icon-btn edit" title="Edit">

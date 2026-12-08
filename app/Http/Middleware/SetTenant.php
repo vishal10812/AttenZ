@@ -119,6 +119,67 @@ public function handle(Request $request, Closure $next)
 
         logger()->warning('Invalid tenant session removed');
     }
+    
+    
+    /*
+|--------------------------------------------------------------------------
+| Public Device Registration API - Without Sanctum Token
+|--------------------------------------------------------------------------
+*/
+if ($request->is('api/v1/mobile-app/device-register')) {
+
+    $clientCode = $request->header('X-Client-Code')
+        ?? $request->input('client_code');
+
+    if (!$clientCode) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Client code is required.',
+        ], 422);
+    }
+
+    try {
+        $tenant = $tenantService->getTenantConfig(
+            $clientCode,
+            $tenantService->getAccessToken()
+        );
+
+        if (
+            !isset($tenant['system_config']) ||
+            !is_array($tenant['system_config'])
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid tenant configuration.',
+            ], 401);
+        }
+
+        // Configure tenant database
+        $tenantService->configureTenant($tenant);
+
+        // Get client ID
+        $clientId = $tenant['system_config']['client_id'] ?? null;
+
+        if (!$clientId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Client ID not found.',
+            ], 401);
+        }
+
+        $request->attributes->set('client_id', $clientId);
+
+    } catch (\Exception $e) {
+        logger()->error('Device registration tenant error', [
+            'error' => $e->getMessage(),
+        ]);
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Unable to configure tenant.',
+        ], 401);
+    }
+}
 
     /*
     |--------------------------------------------------------------------------

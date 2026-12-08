@@ -23,7 +23,7 @@
 
 <body>
 
-    <p>Hello {{ $timesheet->user->manager->name }},</p>
+   <p>Hello {{ data_get($timesheet, 'user.manager.name', 'Manager') }},</p>
 
     <p>
         <strong>{{ $timesheet->user->name }}</strong> has submitted a timesheet for your review.

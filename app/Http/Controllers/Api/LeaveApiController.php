@@ -364,366 +364,797 @@ class LeaveApiController extends Controller
     /**
      * Apply Leave Request.
      */
-    public function applyLeave(Request $request): JsonResponse
-    {
-        $currentUser = Auth::user();
-        $isHrOrAdmin = $currentUser->hasAnyRole(['admin', 'hr']);
+    // public function applyLeave(Request $request): JsonResponse
+    // {
+    //     $currentUser = Auth::user();
+    //     $isHrOrAdmin = $currentUser->hasAnyRole(['admin', 'hr']);
 
-        $validator = Validator::make(
-            $request->all(),
-            [
-                'leave_type_id' => 'required|exists:leave_types,id',
-                'start_date'    => 'required|date',
-                'end_date'      => 'nullable|date|after_or_equal:start_date',
-                'duration'      => 'required|in:full day,first half,second half,Full Day,First Half,Second Half',
-                'remarks'       => 'nullable|string|max:1000',
-                'user_id'       => $isHrOrAdmin
-                    ? 'nullable|exists:users,id'
-                    : 'prohibited',
-            ],
-            [
-                'leave_type_id.required'  => 'Leave type is required.',
-                'leave_type_id.exists'    => 'The selected leave type is invalid.',
-                'start_date.required'     => 'Start date is required.',
-                'start_date.date'         => 'Start date must be a valid date.',
-                'end_date.date'           => 'End date must be a valid date.',
-                'end_date.after_or_equal' => 'End date must be on or after the start date.',
-                'duration.required'       => 'Leave duration is required.',
-                'duration.in'             => 'Duration must be Full Day, First Half, or Second Half.',
-            ]
-        );
+    //     $validator = Validator::make(
+    //         $request->all(),
+    //         [
+    //             'leave_type_id' => 'required|exists:leave_types,id',
+    //             'start_date'    => 'required|date',
+    //             'end_date'      => 'nullable|date|after_or_equal:start_date',
+    //             'duration'      => 'required|in:full day,first half,second half,Full Day,First Half,Second Half',
+    //             'remarks'       => 'nullable|string|max:1000',
+    //             'user_id'       => $isHrOrAdmin
+    //                 ? 'nullable|exists:users,id'
+    //                 : 'prohibited',
+    //         ],
+    //         [
+    //             'leave_type_id.required'  => 'Leave type is required.',
+    //             'leave_type_id.exists'    => 'The selected leave type is invalid.',
+    //             'start_date.required'     => 'Start date is required.',
+    //             'start_date.date'         => 'Start date must be a valid date.',
+    //             'end_date.date'           => 'End date must be a valid date.',
+    //             'end_date.after_or_equal' => 'End date must be on or after the start date.',
+    //             'duration.required'       => 'Leave duration is required.',
+    //             'duration.in'             => 'Duration must be Full Day, First Half, or Second Half.',
+    //         ]
+    //     );
 
-        if ($validator->fails()) {
-            return response()->json([
-                'status'  => false,
-                'message' => 'Validation failed.',
-                'errors'  => $validator->errors(),
-            ], 422);
-        }
+    //     if ($validator->fails()) {
+    //         return response()->json([
+    //             'status'  => false,
+    //             'message' => 'Validation failed.',
+    //             'errors'  => $validator->errors(),
+    //         ], 422);
+    //     }
 
-        $userId = ($isHrOrAdmin && $request->filled('user_id'))
-            ? intval($request->input('user_id'))
-            : $currentUser->id;
+    //     $userId = ($isHrOrAdmin && $request->filled('user_id'))
+    //         ? intval($request->input('user_id'))
+    //         : $currentUser->id;
 
-        $targetUser = User::find($userId);
+    //     $targetUser = User::find($userId);
 
-        if (!$targetUser) {
-            return response()->json([
-                'status'  => false,
-                'message' => 'Target user not found.',
-            ], 404);
-        }
+    //     if (!$targetUser) {
+    //         return response()->json([
+    //             'status'  => false,
+    //             'message' => 'Target user not found.',
+    //         ], 404);
+    //     }
 
-        $this->initializeBalancesForUser($userId);
+    //     $this->initializeBalancesForUser($userId);
 
-        $duration = $this->normalizeDuration(
-            $request->input('duration')
-        );
+    //     $duration = $this->normalizeDuration(
+    //         $request->input('duration')
+    //     );
 
-        $startDate = Carbon::parse(
-            $request->input('start_date')
-        );
+    //     $startDate = Carbon::parse(
+    //         $request->input('start_date')
+    //     );
 
-        if ($duration === 'Full Day') {
-            $endDate = $request->filled('end_date')
-                ? Carbon::parse($request->input('end_date'))
-                : $startDate;
+    //     if ($duration === 'Full Day') {
+    //         $endDate = $request->filled('end_date')
+    //             ? Carbon::parse($request->input('end_date'))
+    //             : $startDate;
 
-            $leaveDays = $startDate->diffInDays($endDate) + 1;
+    //         $leaveDays = $startDate->diffInDays($endDate) + 1;
+    //     } else {
+    //         $endDate = $startDate;
+    //         $leaveDays = 0.5;
+    //     }
+
+    //     // Check for existing overlapping leaves
+    //     // excluding rejected and cancelled
+    //     $overlapExists = LeaveRequest::where(
+    //         'created_by',
+    //         $userId
+    //     )
+    //         ->whereIn('status', ['submitted', 'approved'])
+    //         ->where(function ($query) use ($startDate, $endDate) {
+    //             $query->whereBetween(
+    //                 'start_date',
+    //                 [
+    //                     $startDate->format('Y-m-d'),
+    //                     $endDate->format('Y-m-d')
+    //                 ]
+    //             )
+    //                 ->orWhereBetween(
+    //                     'end_date',
+    //                     [
+    //                         $startDate->format('Y-m-d'),
+    //                         $endDate->format('Y-m-d')
+    //                     ]
+    //                 )
+    //                 ->orWhere(function ($q) use ($startDate, $endDate) {
+    //                     $q->where(
+    //                         'start_date',
+    //                         '<=',
+    //                         $startDate->format('Y-m-d')
+    //                     )
+    //                         ->where(
+    //                             'end_date',
+    //                             '>=',
+    //                             $endDate->format('Y-m-d')
+    //                         );
+    //                 });
+    //         })
+    //         ->exists();
+
+    //     if ($overlapExists) {
+    //         return response()->json([
+    //             'status'  => false,
+    //             'message' => 'Leave already applied for the selected dates.',
+    //         ], 422);
+    //     }
+
+    //     $leaveType = LeaveType::findOrFail(
+    //         $request->input('leave_type_id')
+    //     );
+
+    //     DB::beginTransaction();
+
+    //     try {
+    //         $paidDays = 0;
+    //         $lwpDays = 0;
+
+    //         if (
+    //             $leaveType->require_balance &&
+    //             $leaveType->paid
+    //         ) {
+    //             $balanceRecord = LeaveBalance::where(
+    //                 'user_id',
+    //                 $userId
+    //             )
+    //                 ->where(
+    //                     'leave_type_id',
+    //                     $leaveType->id
+    //                 )
+    //                 ->lockForUpdate()
+    //                 ->first();
+
+    //             $availableBalance = $balanceRecord
+    //                 ? (float) $balanceRecord->balance
+    //                 : 0.00;
+
+    //             if ($availableBalance >= $leaveDays) {
+    //                 $paidDays = $leaveDays;
+
+    //                 $previousBalance = $availableBalance;
+    //                 $newBalance = $availableBalance - $leaveDays;
+
+    //                 if ($balanceRecord) {
+    //                     $balanceRecord->balance = $newBalance;
+    //                     $balanceRecord->save();
+    //                 } else {
+    //                     $balanceRecord = LeaveBalance::create([
+    //                         'leave_type_id' => $leaveType->id,
+    //                         'user_id'       => $userId,
+    //                         'balance'       => $newBalance,
+    //                         'created_by'    => $currentUser->id,
+    //                         'updated_by'    => $currentUser->id,
+    //                     ]);
+    //                 }
+
+    //                 LeaveTransaction::create([
+    //                     'user_id'          => $userId,
+    //                     'leave_type_id'    => $leaveType->id,
+    //                     'transaction_type' => 'debit',
+    //                     'amount'           => $leaveDays,
+    //                     'previous_balance' => $previousBalance,
+    //                     'current_balance'  => $newBalance,
+    //                     'remarks'          => 'Leave Application Submitted (Pending Approval)',
+    //                     'created_by'       => $currentUser->id,
+    //                 ]);
+    //             } else {
+    //                 $paidDays = $availableBalance;
+    //                 $lwpDays = $leaveDays - $availableBalance;
+
+    //                 $previousBalance = $availableBalance;
+    //                 $newBalance = 0.00;
+
+    //                 if ($balanceRecord) {
+    //                     $balanceRecord->balance = 0.00;
+    //                     $balanceRecord->save();
+    //                 }
+
+    //                 LeaveTransaction::create([
+    //                     'user_id'          => $userId,
+    //                     'leave_type_id'    => $leaveType->id,
+    //                     'transaction_type' => 'debit',
+    //                     'amount'           => $paidDays,
+    //                     'previous_balance' => $previousBalance,
+    //                     'current_balance'  => $newBalance,
+    //                     'remarks'          => 'Leave Application Submitted (Partial LWP)',
+    //                     'created_by'       => $currentUser->id,
+    //                 ]);
+    //             }
+    //         } else {
+    //             if ($leaveType->paid) {
+    //                 $paidDays = $leaveDays;
+    //             } else {
+    //                 $lwpDays = $leaveDays;
+    //             }
+    //         }
+
+    //         $leaveRequest = LeaveRequest::create([
+    //             'leave_type_id' => $leaveType->id,
+    //             'duration'      => $duration,
+    //             'start_date'    => $startDate->format('Y-m-d'),
+    //             'end_date'      => $endDate->format('Y-m-d'),
+    //             'leave_days'    => $leaveDays,
+    //             'paid_days'     => $paidDays,
+    //             'lwp_days'      => $lwpDays,
+    //             'remarks'       => $request->input('remarks'),
+    //             'status'        => 'submitted',
+    //             'created_by'    => $userId,
+    //             'updated_by'    => $currentUser->id,
+    //         ]);
+
+    //         DB::commit();
+
+    //         /*
+    //          * ============================================================
+    //          * LEAVE SUBMITTED NOTIFICATION
+    //          * ============================================================
+    //          *
+    //          * Notification goes to employee's manager.
+    //          */
+    //         try {
+    //             $leaveRequest->load([
+    //                 'leaveType',
+    //                 'employee.manager'
+    //             ]);
+
+    //             $manager = $targetUser->manager;
+
+    //             if ($manager) {
+    //                 $notificationTitle = 'New Leave Application Submitted';
+
+    //                 $notificationDescription =
+    //                     $targetUser->name .
+    //                     ' has submitted a leave request for ' .
+    //                     $leaveRequest->leaveType->leave_name .
+    //                     ' from ' .
+    //                     $leaveRequest->start_date->format('d M Y') .
+    //                     ' to ' .
+    //                     $leaveRequest->end_date->format('d M Y') .
+    //                     '.';
+
+    //                 $this->sendLeaveNotification(
+    //                     $manager,
+    //                     $notificationTitle,
+    //                     $notificationDescription,
+    //                     'submitted',
+    //                     (int) $leaveRequest->id,
+    //                     $targetUser->id
+    //                 );
+    //             }
+    //         } catch (Throwable $notificationEx) {
+    //             Log::error('Leave submitted notification error', [
+    //                 'leave_request_id' => $leaveRequest->id,
+    //                 'message'           => $notificationEx->getMessage(),
+    //             ]);
+    //         }
+
+    //         /*
+    //          * Send Leave Application Email
+    //          * Same tenant-config email flow used in CompOffController.
+    //          */
+    //         try {
+    //             $targetUser->loadMissing('manager');
+    //             $leaveRequest->loadMissing('leaveType');
+
+    //             $tenantConfig =
+    //                 session('tenant_config.system_config')
+    //                 ?? session('tenant_config')
+    //                 ?? [];
+
+    //             $attendanceNotificationEmail =
+    //                 $tenantConfig['attendance_notification_email']
+    //                 ?? null;
+
+    //             $managerEmail = $targetUser->manager?->email;
+
+    //             if ($managerEmail || $attendanceNotificationEmail) {
+    //                 $toEmail = $managerEmail ?: $attendanceNotificationEmail;
+
+    //                 $cc = array_filter([
+    //                     $targetUser->email,
+    //                     $managerEmail ? $attendanceNotificationEmail : null,
+    //                 ]);
+
+    //                 $html = view(
+    //                     'emails.attendance_module_template',
+    //                     [
+    //                         'model' => $leaveRequest,
+    //                         'type' => 'leave',
+    //                         'status' => 'submitted',
+    //                         'tableData' => [
+    //                             'Employee' => $targetUser->name,
+    //                             'Status' => 'Submitted',
+    //                             'Dates' =>
+    //                                 $leaveRequest->start_date->format('d M Y') .
+    //                                 ' to ' .
+    //                                 $leaveRequest->end_date->format('d M Y'),
+    //                             'Duration' => ucfirst($leaveRequest->duration),
+    //                             'Leave Type' =>
+    //                                 $leaveRequest->leaveType->leave_name ?? 'None',
+    //                             'Remarks' => $leaveRequest->remarks ?? '-',
+    //                         ],
+    //                     ]
+    //                 )->render();
+
+    //                 app(MailService::class)->send(
+    //                     $toEmail,
+    //                     new AttendanceModuleMail(
+    //                         $leaveRequest,
+    //                         'leave',
+    //                         'submitted'
+    //                     ),
+    //                     'New Leave Application Submitted by ' . $targetUser->name,
+    //                     $html,
+    //                     $cc
+    //                 );
+
+    //                 Log::info('Leave application email sent to MailService', [
+    //                     'leave_request_id' => $leaveRequest->id,
+    //                     'to' => $toEmail,
+    //                     'cc' => $cc,
+    //                 ]);
+    //             } else {
+    //                 Log::warning('Leave email skipped: No recipient found', [
+    //                     'leave_request_id' => $leaveRequest->id,
+    //                     'employee_id' => $targetUser->id,
+    //                 ]);
+    //             }
+    //         } catch (Throwable $mailEx) {
+    //             Log::error('Leave application email failed', [
+    //                 'leave_request_id' => $leaveRequest->id,
+    //                 'message' => $mailEx->getMessage(),
+    //                 'file' => $mailEx->getFile(),
+    //                 'line' => $mailEx->getLine(),
+    //             ]);
+    //         }
+
+    //         return response()->json([
+    //             'status'  => true,
+    //             'message' => 'Leave applied successfully.',
+    //             'data'    => $leaveRequest->load('leaveType'),
+    //         ], 201);
+
+    //     } catch (Exception $e) {
+    //         DB::rollBack();
+
+    //         return response()->json([
+    //             'status'  => false,
+    //             'message' => 'Failed to apply leave: ' .
+    //                 $e->getMessage(),
+    //         ], 500);
+    //     }
+    // }
+    
+    
+    
+public function applyLeave(Request $request): JsonResponse
+{
+    /*
+    |--------------------------------------------------------------------------
+    | Authentication
+    |--------------------------------------------------------------------------
+    */
+
+    $currentUser = Auth::user();
+
+    if (!$currentUser) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Unauthenticated.',
+        ], 401);
+    }
+
+    $isHrOrAdmin = $currentUser->hasAnyRole(['admin', 'hr']);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Validation
+    |--------------------------------------------------------------------------
+    */
+
+    $validator = Validator::make(
+        $request->all(),
+        [
+            'leave_type_id' => 'required|exists:leave_types,id',
+            'start_date'    => 'required|date',
+            'end_date'      => 'nullable|date|after_or_equal:start_date',
+            'duration'      => 'required|in:full day,first half,second half,Full Day,First Half,Second Half',
+            'remarks'       => 'nullable|string|max:1000',
+            'user_id'       => $isHrOrAdmin
+                ? 'nullable|integer|exists:users,id'
+                : 'prohibited',
+        ],
+        [
+            'leave_type_id.required'  => 'Leave type is required.',
+            'leave_type_id.exists'    => 'The selected leave type is invalid.',
+            'start_date.required'     => 'Start date is required.',
+            'start_date.date'         => 'Start date must be a valid date.',
+            'end_date.date'           => 'End date must be a valid date.',
+            'end_date.after_or_equal' => 'End date must be on or after the start date.',
+            'duration.required'       => 'Leave duration is required.',
+            'duration.in'             => 'Invalid leave duration.',
+        ]
+    );
+
+    if ($validator->fails()) {
+        return response()->json([
+            'status'  => false,
+            'message' => 'Validation failed.',
+            'errors'  => $validator->errors(),
+        ], 422);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Determine Employee
+    |--------------------------------------------------------------------------
+    */
+
+    $userId = ($isHrOrAdmin && $request->filled('user_id'))
+        ? (int) $request->input('user_id')
+        : $currentUser->id;
+
+    $targetUser = User::find($userId);
+
+    if (!$targetUser) {
+        return response()->json([
+            'status'  => false,
+            'message' => 'Target user not found.',
+        ], 404);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Initialize Leave Balance
+    |--------------------------------------------------------------------------
+    */
+
+    $this->initializeBalancesForUser($userId);
+
+    $duration = $this->normalizeDuration(
+        $request->input('duration')
+    );
+
+    $startDate = Carbon::parse(
+        $request->input('start_date')
+    );
+
+    if ($duration === 'Full Day') {
+
+        $endDate = $request->filled('end_date')
+            ? Carbon::parse($request->input('end_date'))
+            : $startDate->copy();
+
+        $leaveDays = $startDate->diffInDays($endDate) + 1;
+
+    } else {
+
+        $endDate = $startDate->copy();
+        $leaveDays = 0.5;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Check Existing Overlapping Leaves
+    |--------------------------------------------------------------------------
+    */
+
+    $overlapExists = LeaveRequest::where('created_by', $userId)
+        ->whereIn('status', ['submitted', 'approved'])
+        ->where(function ($query) use ($startDate, $endDate) {
+
+            $query->whereBetween('start_date', [
+                $startDate->format('Y-m-d'),
+                $endDate->format('Y-m-d')
+            ])
+
+            ->orWhereBetween('end_date', [
+                $startDate->format('Y-m-d'),
+                $endDate->format('Y-m-d')
+            ])
+
+            ->orWhere(function ($q) use ($startDate, $endDate) {
+
+                $q->where('start_date', '<=', $startDate->format('Y-m-d'))
+                  ->where('end_date', '>=', $endDate->format('Y-m-d'));
+
+            });
+        })
+        ->exists();
+
+    if ($overlapExists) {
+        return response()->json([
+            'status'  => false,
+            'message' => 'Leave already applied for the selected dates.',
+        ], 422);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Get Leave Type
+    |--------------------------------------------------------------------------
+    */
+
+    $leaveType = LeaveType::findOrFail(
+        $request->input('leave_type_id')
+    );
+
+    DB::beginTransaction();
+
+    try {
+
+        $paidDays = 0;
+        $lwpDays = 0;
+
+        /*
+        |--------------------------------------------------------------------------
+        | Leave Balance Calculation
+        |--------------------------------------------------------------------------
+        */
+
+        if ($leaveType->require_balance && $leaveType->paid) {
+
+            $balanceRecord = LeaveBalance::where('user_id', $userId)
+                ->where('leave_type_id', $leaveType->id)
+                ->lockForUpdate()
+                ->first();
+
+            $availableBalance = $balanceRecord
+                ? (float) $balanceRecord->balance
+                : 0.00;
+
+            if ($availableBalance >= $leaveDays) {
+
+                $paidDays = $leaveDays;
+
+                $previousBalance = $availableBalance;
+                $newBalance = $availableBalance - $leaveDays;
+
+                if ($balanceRecord) {
+
+                    $balanceRecord->balance = $newBalance;
+                    $balanceRecord->save();
+
+                } else {
+
+                    $balanceRecord = LeaveBalance::create([
+                        'leave_type_id' => $leaveType->id,
+                        'user_id'       => $userId,
+                        'balance'       => $newBalance,
+                        'created_by'    => $currentUser->id,
+                        'updated_by'    => $currentUser->id,
+                    ]);
+                }
+
+                LeaveTransaction::create([
+                    'user_id'          => $userId,
+                    'leave_type_id'    => $leaveType->id,
+                    'transaction_type' => 'debit',
+                    'amount'           => $leaveDays,
+                    'previous_balance' => $previousBalance,
+                    'current_balance'  => $newBalance,
+                    'remarks'          => 'Leave Application Submitted (Pending Approval)',
+                    'created_by'       => $currentUser->id,
+                ]);
+
+            } else {
+
+                $paidDays = $availableBalance;
+                $lwpDays = $leaveDays - $availableBalance;
+
+                $previousBalance = $availableBalance;
+                $newBalance = 0.00;
+
+                if ($balanceRecord) {
+
+                    $balanceRecord->balance = 0.00;
+                    $balanceRecord->save();
+                }
+
+                LeaveTransaction::create([
+                    'user_id'          => $userId,
+                    'leave_type_id'    => $leaveType->id,
+                    'transaction_type' => 'debit',
+                    'amount'           => $paidDays,
+                    'previous_balance' => $previousBalance,
+                    'current_balance'  => $newBalance,
+                    'remarks'          => 'Leave Application Submitted (Partial LWP)',
+                    'created_by'       => $currentUser->id,
+                ]);
+            }
+
         } else {
-            $endDate = $startDate;
-            $leaveDays = 0.5;
+
+            if ($leaveType->paid) {
+                $paidDays = $leaveDays;
+            } else {
+                $lwpDays = $leaveDays;
+            }
         }
 
-        // Check for existing overlapping leaves
-        // excluding rejected and cancelled
-        $overlapExists = LeaveRequest::where(
-            'created_by',
-            $userId
-        )
-            ->whereIn('status', ['submitted', 'approved'])
-            ->where(function ($query) use ($startDate, $endDate) {
-                $query->whereBetween(
-                    'start_date',
-                    [
-                        $startDate->format('Y-m-d'),
-                        $endDate->format('Y-m-d')
-                    ]
-                )
-                    ->orWhereBetween(
-                        'end_date',
-                        [
-                            $startDate->format('Y-m-d'),
-                            $endDate->format('Y-m-d')
-                        ]
-                    )
-                    ->orWhere(function ($q) use ($startDate, $endDate) {
-                        $q->where(
-                            'start_date',
-                            '<=',
-                            $startDate->format('Y-m-d')
-                        )
-                            ->where(
-                                'end_date',
-                                '>=',
-                                $endDate->format('Y-m-d')
-                            );
-                    });
-            })
-            ->exists();
+        /*
+        |--------------------------------------------------------------------------
+        | Create Leave Request
+        |--------------------------------------------------------------------------
+        |
+        | created_by = Employee ID (existing ownership structure)
+        | updated_by = Logged-in user / API caller
+        |
+        */
 
-        if ($overlapExists) {
-            return response()->json([
-                'status'  => false,
-                'message' => 'Leave already applied for the selected dates.',
-            ], 422);
-        }
+        $leaveRequest = LeaveRequest::create([
+            'leave_type_id' => $leaveType->id,
+            'duration'      => $duration,
+            'start_date'    => $startDate->format('Y-m-d'),
+            'end_date'      => $endDate->format('Y-m-d'),
+            'leave_days'    => $leaveDays,
+            'paid_days'     => $paidDays,
+            'lwp_days'      => $lwpDays,
+            'remarks'       => $request->input('remarks'),
+            'status'        => 'submitted',
+            'created_by'    => $userId,
+            'updated_by'    => $currentUser->id,
+        ]);
 
-        $leaveType = LeaveType::findOrFail(
-            $request->input('leave_type_id')
-        );
+        DB::commit();
 
-        DB::beginTransaction();
+        /*
+        |--------------------------------------------------------------------------
+        | Leave Submitted Notification
+        |--------------------------------------------------------------------------
+        */
 
         try {
-            $paidDays = 0;
-            $lwpDays = 0;
 
-            if (
-                $leaveType->require_balance &&
-                $leaveType->paid
-            ) {
-                $balanceRecord = LeaveBalance::where(
-                    'user_id',
-                    $userId
-                )
-                    ->where(
-                        'leave_type_id',
-                        $leaveType->id
-                    )
-                    ->lockForUpdate()
-                    ->first();
-
-                $availableBalance = $balanceRecord
-                    ? (float) $balanceRecord->balance
-                    : 0.00;
-
-                if ($availableBalance >= $leaveDays) {
-                    $paidDays = $leaveDays;
-
-                    $previousBalance = $availableBalance;
-                    $newBalance = $availableBalance - $leaveDays;
-
-                    if ($balanceRecord) {
-                        $balanceRecord->balance = $newBalance;
-                        $balanceRecord->save();
-                    } else {
-                        $balanceRecord = LeaveBalance::create([
-                            'leave_type_id' => $leaveType->id,
-                            'user_id'       => $userId,
-                            'balance'       => $newBalance,
-                            'created_by'    => $currentUser->id,
-                            'updated_by'    => $currentUser->id,
-                        ]);
-                    }
-
-                    LeaveTransaction::create([
-                        'user_id'          => $userId,
-                        'leave_type_id'    => $leaveType->id,
-                        'transaction_type' => 'debit',
-                        'amount'           => $leaveDays,
-                        'previous_balance' => $previousBalance,
-                        'current_balance'  => $newBalance,
-                        'remarks'          => 'Leave Application Submitted (Pending Approval)',
-                        'created_by'       => $currentUser->id,
-                    ]);
-                } else {
-                    $paidDays = $availableBalance;
-                    $lwpDays = $leaveDays - $availableBalance;
-
-                    $previousBalance = $availableBalance;
-                    $newBalance = 0.00;
-
-                    if ($balanceRecord) {
-                        $balanceRecord->balance = 0.00;
-                        $balanceRecord->save();
-                    }
-
-                    LeaveTransaction::create([
-                        'user_id'          => $userId,
-                        'leave_type_id'    => $leaveType->id,
-                        'transaction_type' => 'debit',
-                        'amount'           => $paidDays,
-                        'previous_balance' => $previousBalance,
-                        'current_balance'  => $newBalance,
-                        'remarks'          => 'Leave Application Submitted (Partial LWP)',
-                        'created_by'       => $currentUser->id,
-                    ]);
-                }
-            } else {
-                if ($leaveType->paid) {
-                    $paidDays = $leaveDays;
-                } else {
-                    $lwpDays = $leaveDays;
-                }
-            }
-
-            $leaveRequest = LeaveRequest::create([
-                'leave_type_id' => $leaveType->id,
-                'duration'      => $duration,
-                'start_date'    => $startDate->format('Y-m-d'),
-                'end_date'      => $endDate->format('Y-m-d'),
-                'leave_days'    => $leaveDays,
-                'paid_days'     => $paidDays,
-                'lwp_days'      => $lwpDays,
-                'remarks'       => $request->input('remarks'),
-                'status'        => 'submitted',
-                'created_by'    => $userId,
-                'updated_by'    => $currentUser->id,
+            $leaveRequest->load([
+                'leaveType',
+                'employee.manager'
             ]);
 
-            DB::commit();
+            $manager = $targetUser->manager;
 
-            /*
-             * ============================================================
-             * LEAVE SUBMITTED NOTIFICATION
-             * ============================================================
-             *
-             * Notification goes to employee's manager.
-             */
-            try {
-                $leaveRequest->load([
-                    'leaveType',
-                    'employee.manager'
-                ]);
+            if ($manager) {
 
-                $manager = $targetUser->manager;
+                $notificationTitle = 'New Leave Application Submitted';
 
-                if ($manager) {
-                    $notificationTitle = 'New Leave Application Submitted';
+                $notificationDescription =
+                    $targetUser->name .
+                    ' has submitted a leave request for ' .
+                    $leaveRequest->leaveType->leave_name .
+                    ' from ' .
+                    $leaveRequest->start_date->format('d M Y') .
+                    ' to ' .
+                    $leaveRequest->end_date->format('d M Y') .
+                    '.';
 
-                    $notificationDescription =
-                        $targetUser->name .
-                        ' has submitted a leave request for ' .
-                        $leaveRequest->leaveType->leave_name .
-                        ' from ' .
-                        $leaveRequest->start_date->format('d M Y') .
-                        ' to ' .
-                        $leaveRequest->end_date->format('d M Y') .
-                        '.';
-
-                    $this->sendLeaveNotification(
-                        $manager,
-                        $notificationTitle,
-                        $notificationDescription,
-                        'submitted',
-                        (int) $leaveRequest->id,
-                        $targetUser->id
-                    );
-                }
-            } catch (Throwable $notificationEx) {
-                Log::error('Leave submitted notification error', [
-                    'leave_request_id' => $leaveRequest->id,
-                    'message'           => $notificationEx->getMessage(),
-                ]);
+                $this->sendLeaveNotification(
+                    $manager,
+                    $notificationTitle,
+                    $notificationDescription,
+                    'submitted',
+                    (int) $leaveRequest->id,
+                    $targetUser->id
+                );
             }
 
-            /*
-             * Send Leave Application Email
-             * Same tenant-config email flow used in CompOffController.
-             */
-            try {
-                $targetUser->loadMissing('manager');
-                $leaveRequest->loadMissing('leaveType');
+        } catch (Throwable $notificationEx) {
 
-                $tenantConfig =
-                    session('tenant_config.system_config')
-                    ?? session('tenant_config')
-                    ?? [];
-
-                $attendanceNotificationEmail =
-                    $tenantConfig['attendance_notification_email']
-                    ?? null;
-
-                $managerEmail = $targetUser->manager?->email;
-
-                if ($managerEmail || $attendanceNotificationEmail) {
-                    $toEmail = $managerEmail ?: $attendanceNotificationEmail;
-
-                    $cc = array_filter([
-                        $targetUser->email,
-                        $managerEmail ? $attendanceNotificationEmail : null,
-                    ]);
-
-                    $html = view(
-                        'emails.attendance_module_template',
-                        [
-                            'model' => $leaveRequest,
-                            'type' => 'leave',
-                            'status' => 'submitted',
-                            'tableData' => [
-                                'Employee' => $targetUser->name,
-                                'Status' => 'Submitted',
-                                'Dates' =>
-                                    $leaveRequest->start_date->format('d M Y') .
-                                    ' to ' .
-                                    $leaveRequest->end_date->format('d M Y'),
-                                'Duration' => ucfirst($leaveRequest->duration),
-                                'Leave Type' =>
-                                    $leaveRequest->leaveType->leave_name ?? 'None',
-                                'Remarks' => $leaveRequest->remarks ?? '-',
-                            ],
-                        ]
-                    )->render();
-
-                    app(MailService::class)->send(
-                        $toEmail,
-                        new AttendanceModuleMail(
-                            $leaveRequest,
-                            'leave',
-                            'submitted'
-                        ),
-                        'New Leave Application Submitted by ' . $targetUser->name,
-                        $html,
-                        $cc
-                    );
-
-                    Log::info('Leave application email sent to MailService', [
-                        'leave_request_id' => $leaveRequest->id,
-                        'to' => $toEmail,
-                        'cc' => $cc,
-                    ]);
-                } else {
-                    Log::warning('Leave email skipped: No recipient found', [
-                        'leave_request_id' => $leaveRequest->id,
-                        'employee_id' => $targetUser->id,
-                    ]);
-                }
-            } catch (Throwable $mailEx) {
-                Log::error('Leave application email failed', [
-                    'leave_request_id' => $leaveRequest->id,
-                    'message' => $mailEx->getMessage(),
-                    'file' => $mailEx->getFile(),
-                    'line' => $mailEx->getLine(),
-                ]);
-            }
-
-            return response()->json([
-                'status'  => true,
-                'message' => 'Leave applied successfully.',
-                'data'    => $leaveRequest->load('leaveType'),
-            ], 201);
-
-        } catch (Exception $e) {
-            DB::rollBack();
-
-            return response()->json([
-                'status'  => false,
-                'message' => 'Failed to apply leave: ' .
-                    $e->getMessage(),
-            ], 500);
+            Log::error('Leave submitted notification error', [
+                'leave_request_id' => $leaveRequest->id,
+                'message' => $notificationEx->getMessage(),
+            ]);
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Send Leave Application Email
+        |--------------------------------------------------------------------------
+        */
+
+        try {
+
+            $targetUser->loadMissing('manager');
+            $leaveRequest->loadMissing('leaveType');
+
+            $tenantConfig =
+                session('tenant_config.system_config')
+                ?? session('tenant_config')
+                ?? [];
+
+            $attendanceNotificationEmail =
+                $tenantConfig['attendance_notification_email'] ?? null;
+
+            $managerEmail = $targetUser->manager?->email;
+
+            if ($managerEmail || $attendanceNotificationEmail) {
+
+                $toEmail = $managerEmail ?: $attendanceNotificationEmail;
+
+                $cc = array_filter([
+                    $targetUser->email,
+                    $managerEmail ? $attendanceNotificationEmail : null,
+                ]);
+
+                $html = view(
+                    'emails.attendance_module_template',
+                    [
+                        'model' => $leaveRequest,
+                        'type' => 'leave',
+                        'status' => 'submitted',
+                        'tableData' => [
+                            'Employee' => $targetUser->name,
+                            'Status' => 'Submitted',
+                            'Dates' =>
+                                $leaveRequest->start_date->format('d M Y') .
+                                ' to ' .
+                                $leaveRequest->end_date->format('d M Y'),
+                            'Duration' => ucfirst($leaveRequest->duration),
+                            'Leave Type' =>
+                                $leaveRequest->leaveType->leave_name ?? 'None',
+                            'Remarks' => $leaveRequest->remarks ?? '-',
+                        ],
+                    ]
+                )->render();
+
+                app(MailService::class)->send(
+                    $toEmail,
+                    new AttendanceModuleMail(
+                        $leaveRequest,
+                        'leave',
+                        'submitted'
+                    ),
+                    'New Leave Application Submitted by ' . $targetUser->name,
+                    $html,
+                    $cc
+                );
+
+                Log::info('Leave application email sent', [
+                    'leave_request_id' => $leaveRequest->id,
+                    'to' => $toEmail,
+                    'cc' => $cc,
+                ]);
+
+            } else {
+
+                Log::warning('Leave email skipped: No recipient found', [
+                    'leave_request_id' => $leaveRequest->id,
+                    'employee_id' => $targetUser->id,
+                ]);
+            }
+
+        } catch (Throwable $mailEx) {
+
+            Log::error('Leave application email failed', [
+                'leave_request_id' => $leaveRequest->id,
+                'message' => $mailEx->getMessage(),
+                'file' => $mailEx->getFile(),
+                'line' => $mailEx->getLine(),
+            ]);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Response
+        |--------------------------------------------------------------------------
+        */
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Leave applied successfully.',
+            'data'    => $leaveRequest->load('leaveType'),
+        ], 201);
+
+    } catch (Exception $e) {
+
+        DB::rollBack();
+
+        return response()->json([
+            'status'  => false,
+            'message' => 'Failed to apply leave: ' . $e->getMessage(),
+        ], 500);
     }
+}
+
 
     /**
      * Leave History / Requests Listing for user.

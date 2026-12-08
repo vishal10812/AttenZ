@@ -4,7 +4,58 @@
 
 @section('content')
 
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+
 <style>
+    /* Searchable NaukriMitr task dropdown */
+    .task-select + .select2-container {
+        width: 100% !important;
+    }
+
+    .task-select + .select2-container .select2-selection--single {
+        height: 38px;
+        border: 1px solid #dee2e6;
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+    }
+
+    .task-select + .select2-container .select2-selection__rendered {
+        line-height: 36px;
+        padding-left: 12px;
+        padding-right: 30px;
+        font-size: 14px;
+        color: #343a40;
+    }
+
+    .task-select + .select2-container .select2-selection__arrow {
+        height: 36px;
+        right: 6px;
+    }
+
+    .task-select + .select2-container.select2-container--focus .select2-selection--single {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 .15rem rgba(13, 110, 253, .10);
+    }
+
+    .select2-dropdown {
+        border: 1px solid #dee2e6;
+        border-radius: 7px;
+        overflow: hidden;
+    }
+
+    .select2-search--dropdown .select2-search__field {
+        padding: 7px 10px;
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        outline: none;
+    }
+
+    .select2-results__option {
+        font-size: 14px;
+        padding: 8px 12px;
+    }
+
     .working-time-label {
         font-size: 13px;
         font-weight: 600;
@@ -63,7 +114,7 @@
 
     .day-card .card-header {
         background: #f8f9fa;
-        padding: 12px 15px;
+        padding: 10px 15px;
     }
 
     .task-row {
@@ -85,97 +136,152 @@
         font-weight: 600;
     }
 
+    #weekTotal {
+        font-size: 20px;
+    }
+
     .day-header-inline {
-        display: flex !important;
-        align-items: center !important;
+        display: flex;
+        align-items: center;
         flex-wrap: nowrap !important;
-        gap: 14px;
-        padding: 8px 12px !important;
+        gap: 18px;
+        padding: 10px 14px !important;
         min-width: 0;
         overflow-x: auto;
-        white-space: nowrap !important;
+        white-space: nowrap;
     }
 
     .day-header-inline .day-date {
-        flex: 0 0 auto !important;
-        font-size: 13px;
-        white-space: nowrap !important;
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 14px;
     }
 
-    .daily-summary {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        flex: 1 0 auto !important;
-        margin: 0 !important;
-        color: #495057;
-        line-height: 1.4;
-        white-space: nowrap !important;
-    }
-
-    .daily-summary > div {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
+    .attendance-summary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1 0 auto;
         flex-wrap: nowrap !important;
-        gap: 22px;
-        white-space: nowrap !important;
+        gap: 24px;
+        min-width: max-content;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        white-space: nowrap;
     }
 
-    .daily-summary span {
-        display: inline-flex !important;
-        align-items: baseline;
-        flex: 0 0 auto !important;
+    .attendance-summary .summary-item {
+        display: inline-flex;
+        align-items: center;
+        flex: 0 0 auto;
         gap: 6px;
-        white-space: nowrap !important;
-        font-size: 13px;
+        min-width: max-content;
+        white-space: nowrap;
     }
 
-    .daily-summary strong {
-        color: #212529;
+    .attendance-summary .summary-label {
+        color: #64748b;
+        font-size: 14px;
+        display: inline;
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    .attendance-summary .summary-value {
+        font-size: 15px;
         font-weight: 700;
-        white-space: nowrap !important;
+        display: inline;
+        white-space: nowrap;
+    }
+
+    .attendance-summary .effort-limit-message {
+        display: none;
+        flex: 0 0 auto;
+        margin: 0;
+        color: #dc3545;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .attendance-summary.effort-exceeded .effort-limit-message {
+        display: block;
     }
 
     .day-header-inline .day-total-wrap {
-        flex: 0 0 auto !important;
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 14px;
         margin-left: auto;
-        font-size: 12px;
-        white-space: nowrap !important;
+    }
+
+    .day-card.effort-exceeded {
+        border-color: #dc3545 !important;
+    }
+
+    .attendance-summary.effort-exceeded {
+        background: #fff0f0;
+        border-color: #dc3545;
     }
 
     .effort-warning {
         display: none;
         flex: 0 0 auto;
-        padding: 4px 8px;
-        margin: 0 !important;
-        background: #fff0f0;
-        border-radius: 5px;
+        margin: 0;
+        color: #dc3545;
+        font-size: 12px;
+        font-weight: 600;
         white-space: nowrap;
-        font-size: 11px;
+    }
+
+    .attendance-summary.effort-exceeded {
+        background: #fff0f0;
+        border-color: #dc3545;
+    }
+
+    .effort-limit-message {
+        color: #dc3545;
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 8px;
     }
 
     .subactivity-select.is-invalid,
-    .hours-input.is-invalid,
-    .minutes-input.is-invalid {
+    .task-select.is-invalid {
         border-color: #dc3545 !important;
     }
 
-    #weekTotal {
-        font-size: 20px;
+    .task-select {
+        min-width: 0;
+    }
+
+    .task-api-error {
+        display: none;
+        color: #dc3545;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .validation-summary {
+        display: none;
+        padding: 12px;
+        margin-bottom: 16px;
+        color: #842029;
+        background: #f8d7da;
+        border: 1px solid #f5c2c7;
+        border-radius: 6px;
     }
 
     @media (max-width: 767.98px) {
         .day-header-inline {
-            gap: 10px;
+            gap: 14px;
         }
 
-        .daily-summary > div {
-            gap: 16px;
-        }
-
-        .daily-summary span {
-            font-size: 12px;
+        .attendance-summary {
+            gap: 18px;
         }
     }
 </style>
@@ -200,7 +306,7 @@
         <div class="card-body">
 
             <div class="mb-4">
-                <label class="form-label fw-semibold">Week</label>
+                <label class="form-label fw-semibold">Pick any date within the week</label>
 
                 <div class="d-flex align-items-end gap-2 flex-wrap">
                     <div>
@@ -276,11 +382,13 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
     const projects = {{ Illuminate\Support\Js::from($projects ?? []) }};
     const customers = {{ Illuminate\Support\Js::from($customers ?? []) }};
     const timesheetData = {{ Illuminate\Support\Js::from($timesheetData ?? []) }};
     const dailySummary = {{ Illuminate\Support\Js::from($dailySummary ?? []) }};
+    const isContractor = @json(auth()->user()->hasRole('contractor'));
 
     /*
     |--------------------------------------------------------------------------
@@ -357,45 +465,33 @@
         const onDuty = Number(summary.on_duty_hours || 0);
         const wfh = Number(summary.wfh_hours || 0);
 
-        const leaves = Array.isArray(summary.leave)
-            ? summary.leave
-            : [];
-
+        const leaves = Array.isArray(summary.leave) ? summary.leave : [];
         const leaveText = leaves.length
             ? leaves.map(leave => {
                 const type = escapeHtml(leave.type || 'Leave');
-
                 const duration = leave.duration
                     ? ' (' + escapeHtml(String(leave.duration)) + ')'
                     : '';
-
                 return type + duration;
             }).join(', ')
-            : 'No Leave';
+            : 'None';
 
         return `
-            <div class="d-flex flex-nowrap align-items-center">
-
-                <span>
-                    <strong>Attendance:</strong>
-                    ${formatMinutes(decimalHoursToMinutes(attendance))}
-                </span>
-
-                <span>
-                    <strong>On Duty:</strong>
-                    ${formatMinutes(decimalHoursToMinutes(onDuty))}
-                </span>
-
-                <span>
-                    <strong>WFH:</strong>
-                    ${formatMinutes(decimalHoursToMinutes(wfh))}
-                </span>
-
-                <span>
-                    <strong>Leave:</strong>
-                    ${leaveText}
-                </span>
-
+            <div class="summary-item">
+                <span class="summary-label">Average Attendance</span>
+                <span class="summary-value">${formatMinutes(decimalHoursToMinutes(attendance))}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">On Duty Hours</span>
+                <span class="summary-value">${formatMinutes(decimalHoursToMinutes(onDuty))}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">WFH</span>
+                <span class="summary-value">${formatMinutes(decimalHoursToMinutes(wfh))}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Leave</span>
+                <span class="summary-value">${leaveText}</span>
             </div>
         `;
     }
@@ -458,22 +554,16 @@
             <div class="card mb-3 day-card" data-day="${iso}">
 
                 <div class="card-header day-header-inline">
-
                     <strong class="day-date">${displayDate(date)}</strong>
 
-                    <div class="daily-summary small">
+                    <div class="attendance-summary">
                         ${dailySummaryHtml(iso)}
-                    </div>
-
-                    <div class="effort-warning text-danger small fw-semibold"
-                         style="display:none;">
+                        <div class="effort-warning effort-limit-message"></div>
                     </div>
 
                     <span class="day-total-wrap">
-                        Day total:
-                        <strong class="day-total">00 H 00 M</strong>
+                        Day total: <strong class="day-total">00 H 00 M</strong>
                     </span>
-
                 </div>
 
                 <div class="card-body task-container">
@@ -608,6 +698,125 @@
 
     /*
     |--------------------------------------------------------------------------
+    | NaukriMitr tasks
+    |--------------------------------------------------------------------------
+    */
+
+    const naukriMitrTasksUrl = @json(route('naukri-mitr.tasks'));
+    let naukriMitrTasks = [];
+    let naukriMitrTasksLoaded = false;
+    let naukriMitrTasksLoading = false;
+
+    function normalizeNaukriMitrTasks(payload) {
+        const possibleRows = [payload?.data?.data, payload?.data, payload?.tasks, payload?.data?.tasks];
+        const taskRows = possibleRows.find(Array.isArray);
+        if (!taskRows) return [];
+
+        return taskRows.filter(item => item && (
+            item.TaskID !== undefined && item.TaskID !== null ||
+            item.task_id !== undefined && item.task_id !== null ||
+            item.id !== undefined && item.id !== null
+        )).map(item => ({
+            id: String(item.TaskID ?? item.task_id ?? item.id),
+            title: String(item.TaskTitle ?? item.task_title ?? item.title ?? 'Untitled task')
+        }));
+    }
+
+    function taskOptions(selectedId = '') {
+        let html = '<option value="">Select Task</option>';
+        naukriMitrTasks.forEach(task => {
+            html += `<option value="${escapeHtml(task.id)}" ${String(task.id) === String(selectedId) ? 'selected' : ''}>${escapeHtml(task.id)} - ${escapeHtml(task.title)}</option>`;
+        });
+        return html;
+    }
+
+    function initializeTaskSearchDropdowns(scope = document) {
+        if (!window.jQuery || !jQuery.fn || !jQuery.fn.select2) {
+            console.error('Select2 is not loaded. Check that jQuery loads before Select2.');
+            return;
+        }
+
+        const $scope = jQuery(scope);
+
+        $scope.find('.task-select').addBack('.task-select').each(function () {
+            const $select = jQuery(this);
+
+            if ($select.hasClass('select2-hidden-accessible')) {
+                return;
+            }
+
+            $select.select2({
+                width: '100%',
+                placeholder: 'Search task by ID or title',
+                allowClear: true,
+                minimumResultsForSearch: 0
+            });
+        });
+    }
+
+    function refreshTaskDropdowns() {
+        document.querySelectorAll('.task-select').forEach(select => {
+            const selectedId = select.value || select.dataset.selectedTaskId || '';
+            const $select = window.jQuery ? jQuery(select) : null;
+
+            if ($select && $select.hasClass('select2-hidden-accessible')) {
+                $select.select2('destroy');
+            }
+
+            select.innerHTML = taskOptions(selectedId);
+            select.dataset.selectedTaskId = selectedId;
+        });
+
+        initializeTaskSearchDropdowns();
+    }
+
+    function showTaskApiError(message) {
+        document.querySelectorAll('.task-api-error').forEach(element => {
+            element.textContent = message;
+            element.style.display = 'block';
+        });
+    }
+
+    async function loadNaukriMitrTasks(forceReload = false) {
+        if (naukriMitrTasksLoading) return;
+        if (naukriMitrTasksLoaded && !forceReload) {
+            refreshTaskDropdowns();
+            return;
+        }
+
+        naukriMitrTasksLoading = true;
+        try {
+            const response = await fetch(naukriMitrTasksUrl, {
+                method: 'GET', credentials: 'same-origin',
+                headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}
+            });
+            const responseText = await response.text();
+            let payload = {};
+            try {
+                payload = responseText ? JSON.parse(responseText) : {};
+            } catch (error) {
+                throw new Error(`Task endpoint returned invalid JSON (HTTP ${response.status}).`);
+            }
+            if (!response.ok) {
+                throw new Error(payload.message || payload.error || `Unable to fetch tasks (HTTP ${response.status}).`);
+            }
+            if (payload.status === false || payload.success === false) {
+                throw new Error(payload.message || 'NaukriMitr task request was unsuccessful.');
+            }
+            naukriMitrTasks = normalizeNaukriMitrTasks(payload);
+            naukriMitrTasksLoaded = true;
+            refreshTaskDropdowns();
+            if (!naukriMitrTasks.length) showTaskApiError('No tasks found for your registered email.');
+        } catch (error) {
+            console.error('Unable to load NaukriMitr tasks:', error);
+            showTaskApiError(error.message || 'Unable to load tasks.');
+        } finally {
+            naukriMitrTasksLoading = false;
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Task row template
     |--------------------------------------------------------------------------
     */
@@ -625,21 +834,21 @@
 
                 <div class="row g-2">
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <select name="tasks[${day}][project_id][]"
                                 class="form-select project-select">
                             ${projectOptions(row.project_id)}
                         </select>
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <select name="tasks[${day}][activity_id][]"
                                 class="form-select activity-select">
                             ${activityOptions(row.project_id, row.activity_id)}
                         </select>
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <select name="tasks[${day}][sub_activity_id][]"
                                 class="form-select subactivity-select">
                             ${subActivityOptions(
@@ -648,6 +857,15 @@
                                 row.sub_activity_id
                             )}
                         </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <select name="tasks[${day}][task_id][]"
+                                class="form-select task-select"
+                                data-selected-task-id="${escapeHtml(row.task_id ?? '')}">
+                            ${taskOptions(row.task_id ?? '')}
+                        </select>
+                        <small class="task-api-error text-danger" style="display:none;"></small>
                     </div>
 
                     <div class="col-md-4">
@@ -692,7 +910,7 @@
                     <div class="col-md-12 mt-2">
                         <textarea name="tasks[${day}][description][]"
                                   class="form-control"
-                                  placeholder="Task Remarks">${escapeHtml(row.description ?? '')}</textarea>
+                                  placeholder="Description">${escapeHtml(row.description ?? '')}</textarea>
                     </div>
 
                 </div>
@@ -774,15 +992,19 @@
             const warning = card.querySelector('.effort-warning');
 
             if (attendanceMinutes > 0 && effortMinutes > attendanceMinutes) {
-                isValid = false;
-
                 const message =
                     `${date}: Entered effort ${formatMinutes(effortMinutes)} ` +
                     `exceeds attendance ${formatMinutes(attendanceMinutes)}.`;
 
-                if (!firstError) {
-                    firstError = message;
-                    firstWarning = warning;
+                // Contractor: show warning but allow submission.
+                // Other users: keep the existing attendance limit validation.
+                if (!isContractor) {
+                    isValid = false;
+
+                    if (!firstError) {
+                        firstError = message;
+                        firstWarning = warning;
+                    }
                 }
 
                 if (warning) {
@@ -866,6 +1088,9 @@
                 'beforebegin',
                 taskRowTemplate(card.dataset.day)
             );
+
+            const newTaskRow = addButton.previousElementSibling;
+            if (newTaskRow) initializeTaskSearchDropdowns(newTaskRow);
 
             return;
         }
@@ -1081,6 +1306,7 @@
                 });
             });
 
+            initializeTaskSearchDropdowns();
             calculateTotals();
         } catch (error) {
             console.error(error);
@@ -1106,6 +1332,8 @@
             document.getElementById('weekPicker').value = formatDate(today);
             buildWeek(formatDate(today));
         }
+
+        loadNaukriMitrTasks();
     })();
 </script>
 @endpush

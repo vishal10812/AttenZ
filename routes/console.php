@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use App\Jobs\DeleteExpiredScreenshotsJob;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -49,3 +50,9 @@ Schedule::command("attendance:reminder {$clientCode}")
 Schedule::command("attendance:reminder {$clientCode}")
     ->dailyAt('09:15')
     ->when(fn() => now()->dayOfWeek !== \Carbon\Carbon::SUNDAY);
+    
+    
+    // Automatically delete expired Uniview screenshots
+Schedule::job(new DeleteExpiredScreenshotsJob)
+    ->dailyAt('02:00')
+    ->withoutOverlapping();

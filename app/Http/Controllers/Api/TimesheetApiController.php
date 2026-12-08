@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 use App\Models\Project;
@@ -16,6 +17,9 @@ use App\Models\Timesheet;
 use App\Models\TimesheetEntry;
 use App\Models\AttendanceMetric;
 use App\Models\Customer;
+use App\Mail\TimesheetSubmittedMail;
+use App\Mail\TimesheetStatusMail;
+use App\Services\MailService;
 
 class TimesheetApiController extends Controller
 {
@@ -103,10 +107,15 @@ class TimesheetApiController extends Controller
             ], 422);
 
         } catch (\Throwable $e) {
+            Log::error('Timesheet API create failed.', $this->exceptionLogContext($e, [
+                'user_id' => $userId,
+                'week_start' => $request->week_start,
+                'week_end' => $request->week_end,
+            ]));
             return response()->json([
-                'status'  => false,
-                'message' => 'Unable to create timesheet.',
-                'error'   => $e->getMessage(),
+                'status' => false,
+                'message' => 'Unable to create timesheet. Check laravel.log for details.',
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -266,10 +275,15 @@ class TimesheetApiController extends Controller
                 ], 422);
 
             } catch (\Throwable $e) {
+                Log::error('Timesheet API update/save failed.', $this->exceptionLogContext($e, [
+                    'timesheet_id' => $timesheet->id,
+                    'user_id' => $loggedInUserId,
+                    'action' => $action,
+                ]));
                 return response()->json([
-                    'status'  => false,
-                    'message' => 'Unable to update timesheet.',
-                    'error'   => $e->getMessage(),
+                    'status' => false,
+                    'message' => 'Unable to update timesheet. Check laravel.log for details.',
+                    'error' => $e->getMessage(),
                 ], 500);
             }
         }
@@ -306,35 +320,38 @@ class TimesheetApiController extends Controller
                 ], 422);
             }
 
-            // Validate daily effort against attendance metrics
-            $dailyTotals = $entries->groupBy('work_date');
+            // Contractors can submit effort beyond attendance hours.
+            // Keep the existing attendance restriction for all other users.
+            if (!Auth::user()->hasRole('contractor')) {
+                $dailyTotals = $entries->groupBy('work_date');
 
-            foreach ($dailyTotals as $date => $dateEntries) {
+                foreach ($dailyTotals as $date => $dateEntries) {
 
-                $submittedMinutes = $dateEntries->sum(function ($entry) {
-                    return ((int) $entry->hours * 60)
-                        + (int) $entry->minutes;
-                });
+                    $submittedMinutes = $dateEntries->sum(function ($entry) {
+                        return ((int) $entry->hours * 60)
+                            + (int) $entry->minutes;
+                    });
 
-                $attendance = AttendanceMetric::where('user_id', $loggedInUserId)
-                    ->whereDate('date', $date)
-                    ->first();
+                    $attendance = AttendanceMetric::where('user_id', $loggedInUserId)
+                        ->whereDate('date', $date)
+                        ->first();
 
-                if ($attendance) {
-                    $allowedMinutes = (int) round(
-                        ((float) $attendance->avg_hours) * 60
-                    );
+                    if ($attendance) {
+                        $allowedMinutes = (int) round(
+                            ((float) $attendance->avg_hours) * 60
+                        );
 
-                    if ($submittedMinutes > $allowedMinutes) {
-                        return response()->json([
-                            'status'  => false,
-                            'message' => "Submitted hours exceed attendance hours for {$date}.",
-                            'data'    => [
-                                'date'              => $date,
-                                'submitted_minutes' => $submittedMinutes,
-                                'allowed_minutes'   => $allowedMinutes,
-                            ],
-                        ], 422);
+                        if ($submittedMinutes > $allowedMinutes) {
+                            return response()->json([
+                                'status'  => false,
+                                'message' => "Submitted hours exceed attendance hours for {$date}.",
+                                'data'    => [
+                                    'date'              => $date,
+                                    'submitted_minutes' => $submittedMinutes,
+                                    'allowed_minutes'   => $allowedMinutes,
+                                ],
+                            ], 422);
+                        }
                     }
                 }
             }
@@ -344,6 +361,10 @@ class TimesheetApiController extends Controller
                 'user_submission_at' => now(),
                 'updated_by'         => $loggedInUserId,
             ]);
+
+            // Notify the assigned manager after successful submission.
+            $timesheet->loadMissing(['user.manager', 'entries.subActivity.activity', 'entries.customer']);
+            $this->sendTimesheetSubmittedEmail($timesheet);
 
             $timesheet->load([
                 'entries.subActivity.activity',
@@ -390,6 +411,10 @@ class TimesheetApiController extends Controller
                 'manager_remarks'   => $request->manager_remarks,
                 'updated_by'        => $loggedInUserId,
             ]);
+
+            // Notify the employee after approval.
+            $timesheet->loadMissing(['user.manager', 'entries.subActivity.activity', 'entries.customer']);
+            $this->sendTimesheetStatusEmail($timesheet, 'approved');
 
             return response()->json([
                 'status'  => true,
@@ -447,6 +472,10 @@ class TimesheetApiController extends Controller
                 'updated_by'        => $loggedInUserId,
             ]);
 
+            // Notify the employee after rejection.
+            $timesheet->loadMissing(['user.manager', 'entries.subActivity.activity', 'entries.customer']);
+            $this->sendTimesheetStatusEmail($timesheet, 'rejected');
+
             return response()->json([
                 'status'  => true,
                 'message' => 'Timesheet rejected successfully.',
@@ -470,114 +499,262 @@ class TimesheetApiController extends Controller
     // |--------------------------------------------------------------------------
     // */
 
-    private function saveEntries($timesheet, array $tasks, $userId)
+    /*
+    |--------------------------------------------------------------------------
+    | TIMESHEET EMAIL NOTIFICATIONS
+    |--------------------------------------------------------------------------
+    */
+
+
+    private function sendTimesheetSubmittedEmail(Timesheet $timesheet): void
     {
-        foreach ($tasks as $date => $rows) {
+        $context = ['timesheet_id' => $timesheet->id, 'employee_id' => $timesheet->user_id, 'action' => 'submitted'];
+        try {
+            $timesheet->loadMissing(['user.manager']);
+            $employee = $timesheet->user;
+            $managerEmail = $employee?->manager?->email;
 
-            if (!Carbon::hasFormat($date, 'Y-m-d')) {
-                throw ValidationException::withMessages([
-                    'tasks' => ["Invalid work date: {$date}"],
+            if (!$employee || !$managerEmail) {
+                Log::warning('Timesheet submission email skipped: employee or manager email missing.', $context + [
+                    'employee_exists' => (bool) $employee,
+                    'manager_id' => $employee?->manager_id,
+                    'employee_email' => $employee?->email,
                 ]);
+                return;
             }
 
-            if (!is_array($rows)) {
-                throw ValidationException::withMessages([
-                    'tasks' => ["Invalid task data for {$date}."],
+            $html = view('emails.timesheet-submitted', ['timesheet' => $timesheet])->render();
+            $cc = array_values(array_unique(array_filter([$employee->email, 'timesheet.notify@unibs.in'])));
+            Log::info('Timesheet submission email send attempt.', $context + [
+                'to' => $managerEmail, 'cc' => $cc,
+                'mail_class' => TimesheetSubmittedMail::class, 'view' => 'emails.timesheet-submitted',
+            ]);
+
+            $result = app(MailService::class)->send(
+                $managerEmail, new TimesheetSubmittedMail($timesheet),
+                'Timesheet Submitted - ' . ($employee->name ?? 'Employee'), $html, $cc, []
+            );
+
+            if ($result === false) {
+                Log::error('Timesheet submission MailService returned false.', $context + [
+                    'to' => $managerEmail, 'cc' => $cc,
+                ]);
+            } else {
+                Log::info('Timesheet submission email send call completed.', $context + [
+                    'to' => $managerEmail, 'cc' => $cc,
+                    'result_type' => get_debug_type($result),
+                    'result' => is_scalar($result) || $result === null ? $result : null,
                 ]);
             }
-
-            $hours          = $rows['hours'] ?? [];
-            $minutes        = $rows['minutes'] ?? [];
-            $subActivityIds = $rows['sub_activity_id'] ?? [];
-            $customerIds    = $rows['customer_id'] ?? [];
-            $requestIds     = $rows['request_id'] ?? [];
-            $descriptions   = $rows['description'] ?? [];
-
-            if (
-                !is_array($hours) ||
-                !is_array($minutes) ||
-                !is_array($subActivityIds) ||
-                !is_array($customerIds) ||
-                !is_array($requestIds) ||
-                !is_array($descriptions)
-            ) {
-                throw ValidationException::withMessages([
-                    "tasks.{$date}" => ['Task fields must be arrays.'],
-                ]);
-            }
-
-            foreach ($hours as $index => $hour) {
-
-                $minute        = $minutes[$index] ?? 0;
-                $subActivityId = $subActivityIds[$index] ?? null;
-                $customerId    = $customerIds[$index] ?? null;
-                $requestId     = $requestIds[$index] ?? null;
-                $description   = $descriptions[$index] ?? null;
-
-                if (!is_numeric($hour) || $hour < 0 || $hour > 24) {
-                    throw ValidationException::withMessages([
-                        "tasks.{$date}.hours.{$index}" => [
-                            'Hours must be between 0 and 24.',
-                        ],
-                    ]);
-                }
-
-                if (!is_numeric($minute) || $minute < 0 || $minute > 59) {
-                    throw ValidationException::withMessages([
-                        "tasks.{$date}.minutes.{$index}" => [
-                            'Minutes must be between 0 and 59.',
-                        ],
-                    ]);
-                }
-
-                // Sub Activity must exist and be active
-                $subActivityExists = DB::connection('tenant')
-                    ->table('sub_activities')
-                    ->where('id', $subActivityId)
-                    ->where('status', 'active')
-                    ->exists();
-
-                if (!$subActivityId || !$subActivityExists) {
-                    throw ValidationException::withMessages([
-                        "tasks.{$date}.sub_activity_id.{$index}" => [
-                            'Please select a valid active sub activity.',
-                        ],
-                    ]);
-                }
-
-                if (
-                    $customerId &&
-                    !Customer::where('id', $customerId)->exists()
-                ) {
-                    throw ValidationException::withMessages([
-                        "tasks.{$date}.customer_id.{$index}" => [
-                            'Please select a valid customer.',
-                        ],
-                    ]);
-                }
-
-                TimesheetEntry::create([
-                    'timesheet_id'    => $timesheet->id,
-                    'work_date'       => $date,
-                    'sub_activity_id' => $subActivityId,
-                    'hours'           => (int) $hour,
-                    'minutes'         => (int) $minute,
-                    'remarks'         => $description,
-                    'customer_id'     => $customerId,
-                    'request_id'      => $requestId,
-                    'created_by'      => $userId,
-                    'updated_by'      => $userId,
-                ]);
-            }
+        } catch (\Throwable $e) {
+            Log::error('Timesheet submission email failed.', $this->exceptionLogContext($e, $context));
         }
     }
 
+    private function sendTimesheetStatusEmail(Timesheet $timesheet, string $status): void
+    {
+        $context = ['timesheet_id' => $timesheet->id, 'employee_id' => $timesheet->user_id, 'action' => $status];
+        try {
+            $timesheet->loadMissing(['user.manager']);
+            $employee = $timesheet->user;
+            $employeeEmail = $employee?->email;
 
-    // /*
-    // |--------------------------------------------------------------------------
-    // | CALCULATE TOTAL HOURS AND MINUTES
-    // |--------------------------------------------------------------------------
-    // */
+            if (!$employee || !$employeeEmail) {
+                Log::warning('Timesheet status email skipped: employee email missing.', $context + [
+                    'employee_exists' => (bool) $employee,
+                    'manager_id' => $employee?->manager_id,
+                ]);
+                return;
+            }
+
+            $html = view('emails.timesheet-status', ['timesheet' => $timesheet])->render();
+            $cc = array_values(array_unique(array_filter([$employee?->manager?->email, 'timesheet.notify@unibs.in'])));
+            Log::info('Timesheet status email send attempt.', $context + [
+                'to' => $employeeEmail, 'cc' => $cc,
+                'mail_class' => TimesheetStatusMail::class, 'view' => 'emails.timesheet-status',
+            ]);
+
+            $result = app(MailService::class)->send(
+                $employeeEmail, new TimesheetStatusMail($timesheet),
+                'Timesheet ' . ucfirst($status) . ' - ' . ($employee->name ?? 'Employee'), $html, $cc, []
+            );
+
+            if ($result === false) {
+                Log::error('Timesheet status MailService returned false.', $context + [
+                    'to' => $employeeEmail, 'cc' => $cc,
+                ]);
+            } else {
+                Log::info('Timesheet status email send call completed.', $context + [
+                    'to' => $employeeEmail, 'cc' => $cc,
+                    'result_type' => get_debug_type($result),
+                    'result' => is_scalar($result) || $result === null ? $result : null,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Timesheet status email failed.', $this->exceptionLogContext($e, $context));
+        }
+    }
+
+    private function exceptionLogContext(\Throwable $e, array $context = []): array
+    {
+        return array_merge($context, [
+            'exception' => get_class($e), 'error' => $e->getMessage(),
+            'file' => $e->getFile(), 'line' => $e->getLine(),
+            'trace' => $e->getTraceAsString(),
+        ]);
+    }
+
+    private function saveEntries($timesheet, array $tasks, $userId)
+    {
+        $model = new TimesheetEntry();
+        $table = $model->getTable();
+        $connection = $model->getConnection();
+        $hasTaskIdColumn = $connection->getSchemaBuilder()->hasColumn($table, 'task_id');
+
+        Log::info('Timesheet entries saving started.', [
+            'timesheet_id' => $timesheet->id, 'user_id' => $userId,
+            'table' => $table, 'connection' => $model->getConnectionName(),
+            'task_id_column_exists' => $hasTaskIdColumn,
+        ]);
+
+        if (!$hasTaskIdColumn) {
+            Log::critical('task_id column missing from timesheet entries table.', [
+                'timesheet_id' => $timesheet->id, 'table' => $table,
+                'connection' => $model->getConnectionName(),
+            ]);
+            throw new \RuntimeException("Column task_id does not exist in {$table}.");
+        }
+
+        foreach ($tasks as $date => $rows) {
+            if (!Carbon::hasFormat($date, 'Y-m-d')) {
+                throw ValidationException::withMessages(['tasks' => ["Invalid work date: {$date}"]]);
+            }
+            if (!is_array($rows)) {
+                throw ValidationException::withMessages(['tasks' => ["Invalid task data for {$date}."]]);
+            }
+
+            $hours = $rows['hours'] ?? [];
+            $minutes = $rows['minutes'] ?? [];
+            $subActivityIds = $rows['sub_activity_id'] ?? [];
+            $taskIds = $rows['task_id'] ?? [];
+            $customerIds = $rows['customer_id'] ?? [];
+            $requestIds = $rows['request_id'] ?? [];
+            $descriptions = $rows['description'] ?? [];
+
+            foreach ([
+                'hours' => $hours, 'minutes' => $minutes, 'sub_activity_id' => $subActivityIds,
+                'task_id' => $taskIds, 'customer_id' => $customerIds,
+                'request_id' => $requestIds, 'description' => $descriptions,
+            ] as $field => $value) {
+                if (!is_array($value)) {
+                    throw ValidationException::withMessages(["tasks.{$date}.{$field}" => ['This field must be an array.']]);
+                }
+            }
+
+            Log::debug('Task IDs received in timesheet API payload.', [
+                'timesheet_id' => $timesheet->id, 'work_date' => $date, 'task_ids' => $taskIds,
+            ]);
+
+            foreach ($hours as $index => $hour) {
+                $minute = $minutes[$index] ?? 0;
+                $subActivityId = $subActivityIds[$index] ?? null;
+                $taskId = $taskIds[$index] ?? null;
+                $customerId = $customerIds[$index] ?? null;
+                $requestId = $requestIds[$index] ?? null;
+                $description = $descriptions[$index] ?? null;
+
+                if (!is_numeric($hour) || $hour < 0 || $hour > 24) {
+                    throw ValidationException::withMessages(["tasks.{$date}.hours.{$index}" => ['Hours must be between 0 and 24.']]);
+                }
+                if (!is_numeric($minute) || $minute < 0 || $minute > 59) {
+                    throw ValidationException::withMessages(["tasks.{$date}.minutes.{$index}" => ['Minutes must be between 0 and 59.']]);
+                }
+                if ($taskId !== null && (!filter_var($taskId, FILTER_VALIDATE_INT) || (int) $taskId < 1)) {
+                    Log::warning('Invalid task_id in timesheet request.', [
+                        'timesheet_id' => $timesheet->id, 'date' => $date,
+                        'row_index' => $index, 'task_id_received' => $taskId,
+                    ]);
+                    throw ValidationException::withMessages(["tasks.{$date}.task_id.{$index}" => ['Task ID must be a valid positive integer.']]);
+                }
+                if ($taskId === null) {
+                    Log::warning('task_id missing for timesheet row; null will be saved.', [
+                        'timesheet_id' => $timesheet->id, 'date' => $date,
+                        'row_index' => $index, 'task_ids_received' => $taskIds,
+                    ]);
+                }
+
+                $subActivityExists = DB::connection('tenant')->table('sub_activities')
+                    ->where('id', $subActivityId)->where('status', 'active')->exists();
+                if (!$subActivityId || !$subActivityExists) {
+                    throw ValidationException::withMessages([
+                        "tasks.{$date}.sub_activity_id.{$index}" => ['Please select a valid active sub activity.'],
+                    ]);
+                }
+
+                if ($customerId) {
+                    $customerExists = Customer::where('id', $customerId)->where('status', 'active')->exists();
+                    if (!$customerExists) {
+                        throw ValidationException::withMessages([
+                            "tasks.{$date}.customer_id.{$index}" => ['Please select a valid active customer.'],
+                        ]);
+                    }
+                    if (Auth::user()->hasRole('contractor')) {
+                        $mapped = DB::table('customer_contractor_mappings')
+                            ->where('contractor_id', $userId)->where('customer_id', $customerId)->exists();
+                        if (!$mapped) {
+                            throw ValidationException::withMessages([
+                                "tasks.{$date}.customer_id.{$index}" => ['You are not mapped to the selected customer.'],
+                            ]);
+                        }
+                    }
+                }
+
+                try {
+                    $entry = new TimesheetEntry();
+                    $entry->forceFill([
+                        'timesheet_id' => $timesheet->id, 'work_date' => $date,
+                        'sub_activity_id' => $subActivityId, 'task_id' => $taskId,
+                        'hours' => (int) $hour, 'minutes' => (int) $minute,
+                        'remarks' => $description, 'customer_id' => $customerId,
+                        'request_id' => $requestId, 'created_by' => $userId, 'updated_by' => $userId,
+                    ]);
+
+                    Log::debug('Saving timesheet entry row.', [
+                        'timesheet_id' => $timesheet->id, 'date' => $date,
+                        'row_index' => $index, 'task_id_to_save' => $taskId,
+                    ]);
+
+                    $entry->save();
+                    $entry->refresh();
+
+                    if ((string) $entry->task_id !== (string) $taskId) {
+                        Log::error('task_id mismatch after database insert.', [
+                            'timesheet_id' => $timesheet->id, 'entry_id' => $entry->id,
+                            'task_id_sent' => $taskId, 'task_id_read_back' => $entry->task_id,
+                            'table' => $table,
+                        ]);
+                        throw new \RuntimeException("task_id was not persisted for entry {$entry->id}.");
+                    }
+
+                    Log::info('Timesheet entry saved and task_id verified.', [
+                        'timesheet_id' => $timesheet->id, 'entry_id' => $entry->id,
+                        'date' => $date, 'row_index' => $index,
+                        'task_id_sent' => $taskId, 'task_id_saved' => $entry->task_id,
+                        'table' => $table,
+                    ]);
+                } catch (\Throwable $e) {
+                    Log::error('Timesheet entry insert failed.', $this->exceptionLogContext($e, [
+                        'timesheet_id' => $timesheet->id, 'date' => $date,
+                        'row_index' => $index, 'task_id_received' => $taskId,
+                        'table' => $table, 'connection' => $model->getConnectionName(),
+                    ]));
+                    throw $e;
+                }
+            }
+        }
+
+        Log::info('Timesheet entries saving completed.', ['timesheet_id' => $timesheet->id]);
+    }
 
     private function updateTimesheetTotal($timesheet)
     {
@@ -626,6 +803,7 @@ class TimesheetApiController extends Controller
                     'activity_name'     => [],
                     'sub_activity_id'   => [],
                     'sub_activity_name' => [],
+                    'task_id'            => [],
                     'customer_id'       => [],
                     'request_id'        => [],
                     'hours'             => [],
@@ -647,6 +825,9 @@ class TimesheetApiController extends Controller
 
             $groupedTasks[$date]['sub_activity_name'][] =
                 $subActivity?->name;
+
+            $groupedTasks[$date]['task_id'][] =
+                $entry->task_id;
 
             $groupedTasks[$date]['customer_id'][] =
                 $entry->customer_id;
@@ -1095,10 +1276,27 @@ public function getCustomers()
 {
     try {
 
-        $customers = Customer::where('status', 'active')
-            ->select('id', 'customer')
-            ->orderBy('customer')
-            ->get();
+        $loggedInUser = Auth::user();
+
+        $customerQuery = Customer::where('status', 'active')
+            ->select('customers.id', 'customers.customer')
+            ->orderBy('customers.customer');
+
+        // Contractors see only customers mapped to their own contractor ID.
+        // Other roles retain the existing active-customer list.
+        if ($loggedInUser && $loggedInUser->hasRole('contractor')) {
+            $customerQuery->join(
+                'customer_contractor_mappings',
+                'customer_contractor_mappings.customer_id',
+                '=',
+                'customers.id'
+            )->where(
+                'customer_contractor_mappings.contractor_id',
+                $loggedInUser->id
+            )->distinct();
+        }
+
+        $customers = $customerQuery->get();
 
         return response()->json([
             'status' => true,

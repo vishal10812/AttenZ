@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\ToolsMaster;
-use App\Services\GraphMailService;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,7 +12,7 @@ use Throwable;
 class ServiceDeskMailService
 {
     /**
-     * Send email notification using Service Desk configuration.
+     * Service Desk configuration se email bhejein.
      *
      * @param string|array $to
      * @param mixed $mailable
@@ -22,8 +21,7 @@ class ServiceDeskMailService
      * @param array $cc
      * @param array $bcc
      * @param array $attachments
-     * @param object|array|null $customConfig Optional pre-resolved mail configuration
-     * @return bool
+     * @param object|array|null $customConfig
      */
     public function send(
         $to,
@@ -34,57 +32,45 @@ class ServiceDeskMailService
         $bcc = [],
         $attachments = [],
         $customConfig = null
-    ) {
+    ): bool {
         try {
             $config = $this->resolveConfig($customConfig);
 
             if (!$config || empty($config->service_desk_email)) {
-                Log::warning('ServiceDeskMailService: service_desk_email is not configured in sys_config. Email dispatch aborted.', [
-                    'to'      => $to,
-                    'subject' => $subject,
-                ]);
+                Log::warning(
+                    'ServiceDeskMailService: service_desk_email is not configured. Email dispatch aborted.',
+                    [
+                        'to' => $to,
+                        'subject' => $subject,
+                    ]
+                );
+
                 return false;
             }
 
-            $senderEmail = trim($config->service_desk_email);
+            $senderEmail = trim((string) $config->service_desk_email);
 
-            if (($config->email_auth_type ?? 'graph_id') === 'smtp' && !empty($config->smtp_host)) {
-                Config::set('mail.default', 'smtp');
-                Config::set('mail.mailers.smtp.transport', 'smtp');
-                Config::set('mail.mailers.smtp.host', $config->smtp_host);
-                Config::set('mail.mailers.smtp.port', $config->smtp_port ?? 587);
-                Config::set('mail.mailers.smtp.username', $senderEmail);
-                Config::set('mail.mailers.smtp.password', $config->support_password ?? '');
-                Config::set('mail.mailers.smtp.encryption', $config->smtp_auth ?? 'tls');
+            if (!filter_var($senderEmail, FILTER_VALIDATE_EMAIL)) {
+                Log::warning(
+                    'ServiceDeskMailService: service_desk_email is not a valid email address.',
+                    [
+                        'to' => $to,
+                        'subject' => $subject,
+                    ]
+                );
 
-                Config::set('mail.from.address', $senderEmail);
-                Config::set('mail.from.name', config('app.name', 'Service Desk'));
+                return false;
+            }
 
-                app('mail.manager')->forgetMailers();
+            $authType = strtolower((string) ($config->email_auth_type ?? 'graph_id'));
 
-                Mail::mailer('smtp')
-                    ->to($to)
-                    ->cc($cc)
-                    ->bcc($bcc)
-                    ->send($mailable);
-            } else {
-                $graph = new GraphMailService($config);
-
-                if ($mailable) {
-                    $html = $mailable->render();
-
-                    if (empty($subject)) {
-                        if (method_exists($mailable, 'envelope') && $mailable->envelope()) {
-                            $subject = $mailable->envelope()->subject;
-                        } elseif (!empty($mailable->subject)) {
-                            $subject = $mailable->subject;
-                        }
-                    }
-                }
-
-                $graph->sendMail(
+            if ($authType === 'smtp') {
+                return $this->sendUsingSmtp(
+                    $config,
+                    $senderEmail,
                     $to,
-                    $subject ?? 'Service Desk Notification',
+                    $mailable,
+                    $subject,
                     $html,
                     $cc,
                     $bcc,
@@ -92,101 +78,276 @@ class ServiceDeskMailService
                 );
             }
 
-            return true;
+            return $this->sendUsingGraph(
+                $config,
+                $to,
+                $mailable,
+                $subject,
+                $html,
+                $cc,
+                $bcc,
+                $attachments
+            );
         } catch (Throwable $e) {
             Log::error('ServiceDeskMailService Error', [
                 'message' => $e->getMessage(),
-                'file'    => $e->getFile(),
-                'line'    => $e->getLine(),
-                'to'      => $to,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'to' => $to,
             ]);
 
             return false;
         }
     }
 
+    private function sendUsingSmtp(
+        object $config,
+        string $senderEmail,
+        $to,
+        $mailable,
+        ?string $subject,
+        ?string $html,
+        array $cc,
+        array $bcc,
+        array $attachments
+    ): bool {
+        if (empty($config->smtp_host)) {
+            Log::warning('ServiceDeskMailService: SMTP host is not configured.');
+
+            return false;
+        }
+
+        Config::set('mail.default', 'smtp');
+        Config::set('mail.mailers.smtp.transport', 'smtp');
+        Config::set('mail.mailers.smtp.host', $config->smtp_host);
+        Config::set('mail.mailers.smtp.port', $config->smtp_port ?? 587);
+        Config::set('mail.mailers.smtp.username', $senderEmail);
+        Config::set('mail.mailers.smtp.password', $config->support_password ?? '');
+        Config::set('mail.mailers.smtp.encryption', $config->smtp_auth ?? 'tls');
+        Config::set('mail.from.address', $senderEmail);
+        Config::set('mail.from.name', config('app.name', 'Service Desk'));
+
+        app('mail.manager')->forgetMailers();
+
+        $mail = Mail::mailer('smtp')->to($to);
+
+        if (!empty($cc)) {
+            $mail->cc($cc);
+        }
+
+        if (!empty($bcc)) {
+            $mail->bcc($bcc);
+        }
+
+        if ($mailable) {
+            $mail->send($mailable);
+
+            return true;
+        }
+
+        if ($html === null || $html === '') {
+            Log::warning('ServiceDeskMailService: No mailable or HTML content was provided.', [
+                'to' => $to,
+                'subject' => $subject,
+            ]);
+
+            return false;
+        }
+
+        $mail->send([], [], function ($message) use (
+            $senderEmail,
+            $to,
+            $subject,
+            $html,
+            $cc,
+            $bcc,
+            $attachments
+        ) {
+            $message->from($senderEmail, config('app.name', 'Service Desk'))
+                ->to($to)
+                ->subject($subject ?? 'Service Desk Notification')
+                ->html($html);
+
+            if (!empty($cc)) {
+                $message->cc($cc);
+            }
+
+            if (!empty($bcc)) {
+                $message->bcc($bcc);
+            }
+
+            foreach ($attachments as $attachment) {
+                if (is_string($attachment) && is_file($attachment)) {
+                    $message->attach($attachment);
+                }
+            }
+        });
+
+        return true;
+    }
+
+    private function sendUsingGraph(
+        object $config,
+        $to,
+        $mailable,
+        ?string $subject,
+        ?string $html,
+        array $cc,
+        array $bcc,
+        array $attachments
+    ): bool {
+        if (!class_exists(\App\Services\GraphMailService::class)) {
+            Log::error('ServiceDeskMailService: GraphMailService class was not found.');
+
+            return false;
+        }
+
+        $graph = new \App\Services\GraphMailService($config);
+
+        if ($mailable) {
+            $html = $mailable->render();
+
+            if (empty($subject) && method_exists($mailable, 'envelope')) {
+                $envelope = $mailable->envelope();
+                $subject = $envelope->subject ?? null;
+            }
+
+            if (empty($subject) && !empty($mailable->subject)) {
+                $subject = $mailable->subject;
+            }
+        }
+
+        if ($html === null || $html === '') {
+            Log::warning('ServiceDeskMailService: No mailable or HTML content was provided.', [
+                'to' => $to,
+                'subject' => $subject,
+            ]);
+
+            return false;
+        }
+
+        $graph->sendMail(
+            $to,
+            $subject ?? 'Service Desk Notification',
+            $html,
+            $cc,
+            $bcc,
+            $attachments
+        );
+
+        return true;
+    }
+
     /**
-     * Resolve mail configuration prioritizing passed customConfig, ToolsMaster DB, or safe session/tenant config.
-     * Guaranteed to never access array offset on null.
-     *
-     * @param object|array|null $customConfig
-     * @return object|null
+     * Config precedence:
+     * 1. Explicit custom config
+     * 2. Tenant ToolsMaster model
+     * 3. Master database sys_config table
+     * 4. Current tenant session config
      */
     public function resolveConfig($customConfig = null): ?object
     {
-        // 1. If explicit config passed, normalize and return it
         if (!empty($customConfig)) {
             if (is_object($customConfig)) {
                 return $customConfig;
             }
+
             if (is_array($customConfig)) {
                 return (object) $customConfig;
             }
         }
 
-        // 2. Query ToolsMaster on the current active connection
         try {
-            $toolsMaster = ToolsMaster::first();
-            if ($toolsMaster && !empty($toolsMaster->service_desk_email)) {
-                return (object) [
-                    'service_desk_email'         => trim($toolsMaster->service_desk_email),
-                    'support_password'           => $toolsMaster->support_password ?? '',
-                    'smtp_host'                  => $toolsMaster->smtp_host ?? '',
-                    'smtp_port'                  => $toolsMaster->smtp_port ?? 587,
-                    'smtp_auth'                  => $toolsMaster->smtp_auth ?? 'tls',
-                    'graph_client_id'            => $toolsMaster->graph_client_id ?? '',
-                    'graph_tenant_id'            => $toolsMaster->graph_tenant_id ?? '',
-                    'graph_client_secret_value'  => $toolsMaster->graph_client_secret_value ?? '',
-                    'email_auth_type'            => $toolsMaster->email_auth_type ?? 'graph_id',
-                ];
-            }
-        } catch (Throwable $e) {
-            // Ignore if ToolsMaster table does not exist on current connection
-        }
+            $toolsMaster = ToolsMaster::query()->first();
 
-        // 3. Query unione_clients_sys_config from master_db / default connection
-        try {
-            $masterConn = config()->has('database.connections.master_db') ? 'master_db' : 'mysql';
-            $masterDb = DB::connection($masterConn);
-            if ($masterDb->getSchemaBuilder()->hasTable('unione_clients_sys_config')) {
-                $sys = $masterDb->table('unione_clients_sys_config')->first();
-                if ($sys && !empty($sys->service_desk_email)) {
-                    return (object) [
-                        'service_desk_email'         => trim($sys->service_desk_email),
-                        'support_password'           => $sys->support_password ?? '',
-                        'smtp_host'                  => $sys->smtp_host ?? '',
-                        'smtp_port'                  => $sys->smtp_port ?? 587,
-                        'smtp_auth'                  => $sys->smtp_auth ?? 'tls',
-                        'graph_client_id'            => $sys->graph_client_id ?? '',
-                        'graph_tenant_id'            => $sys->graph_tenant_id ?? '',
-                        'graph_client_secret_value'  => $sys->graph_client_secret_value ?? '',
-                        'email_auth_type'            => $sys->email_auth_type ?? 'graph_id',
-                    ];
+            if ($toolsMaster) {
+                $config = $this->normalizeConfig($toolsMaster);
+
+                if (!empty($config->service_desk_email)) {
+                    return $config;
                 }
             }
         } catch (Throwable $e) {
-            // Ignore
+            // ToolsMaster current connection par available na ho toh agla source check karein.
         }
 
-        // 4. Safe fallback to session (if web request)
-        $rawSession = session('tenant_config.system_config') ?? session('tenant_config') ?? [];
-        $tenantConfig = is_array($rawSession) ? $rawSession : (is_object($rawSession) ? (array) $rawSession : []);
+        try {
+            $masterConnection = config('database.connections.master_db')
+                ? 'master_db'
+                : config('database.default', 'mysql');
 
-        $serviceDeskEmail = $tenantConfig['service_desk_email'] ?? null;
-        if (empty($serviceDeskEmail)) {
-            return null;
+            $masterDb = DB::connection($masterConnection);
+
+            if ($masterDb->getSchemaBuilder()->hasTable('unione_clients_sys_config')) {
+                $sysConfig = $masterDb
+                    ->table('unione_clients_sys_config')
+                    ->first();
+
+                if ($sysConfig) {
+                    $config = $this->normalizeConfig($sysConfig);
+
+                    if (!empty($config->service_desk_email)) {
+                        return $config;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // Master config unavailable ho toh session config check karein.
+        }
+
+        try {
+            $rawConfig = session('tenant_config.system_config')
+                ?? session('tenant_config')
+                ?? [];
+
+            if (is_object($rawConfig)) {
+                $rawConfig = (array) $rawConfig;
+            }
+
+            if (is_array($rawConfig) && isset($rawConfig['system_config'])) {
+                $rawConfig = $rawConfig['system_config'];
+
+                if (is_object($rawConfig)) {
+                    $rawConfig = (array) $rawConfig;
+                }
+            }
+
+            if (is_array($rawConfig)) {
+                $config = $this->normalizeConfig($rawConfig);
+
+                if (!empty($config->service_desk_email)) {
+                    return $config;
+                }
+            }
+        } catch (Throwable $e) {
+            // Console/background request mein session unavailable ho sakta hai.
+        }
+
+        return null;
+    }
+
+    private function normalizeConfig($source): object
+    {
+        if (is_object($source)) {
+            $source = (array) $source;
+        }
+
+        if (!is_array($source)) {
+            $source = [];
         }
 
         return (object) [
-            'service_desk_email'         => trim($serviceDeskEmail),
-            'support_password'           => $tenantConfig['support_password'] ?? '',
-            'smtp_host'                  => $tenantConfig['smtp_host'] ?? '',
-            'smtp_port'                  => $tenantConfig['smtp_port'] ?? 587,
-            'smtp_auth'                  => $tenantConfig['smtp_auth'] ?? 'tls',
-            'graph_client_id'            => $tenantConfig['graph_client_id'] ?? '',
-            'graph_tenant_id'            => $tenantConfig['graph_tenant_id'] ?? '',
-            'graph_client_secret_value'  => $tenantConfig['graph_client_secret_value'] ?? ($tenantConfig['graph_client_secret'] ?? ''),
-            'email_auth_type'            => $tenantConfig['email_auth_type'] ?? 'graph_id',
+            'service_desk_email' => trim((string) ($source['service_desk_email'] ?? '')),
+            'support_password' => $source['support_password'] ?? '',
+            'smtp_host' => $source['smtp_host'] ?? '',
+            'smtp_port' => $source['smtp_port'] ?? 587,
+            'smtp_auth' => $source['smtp_auth'] ?? 'tls',
+            'graph_client_id' => $source['graph_client_id'] ?? '',
+            'graph_tenant_id' => $source['graph_tenant_id'] ?? '',
+            'graph_client_secret_value' => $source['graph_client_secret_value']
+                ?? $source['graph_client_secret']
+                ?? '',
+            'email_auth_type' => $source['email_auth_type'] ?? 'graph_id',
         ];
     }
 }

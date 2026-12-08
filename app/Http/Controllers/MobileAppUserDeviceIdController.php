@@ -13,9 +13,7 @@ use Illuminate\Support\Collection;
 class MobileAppUserDeviceIdController extends Controller
 {
     /**
-     * Fetch the mobile apps list from the shared Unibs tools API.
-     * Returns a plain collection of ['id' => ..., 'app_name' => ...] items.
-     * Used by both create() (dropdown options) and index() (name lookup).
+     * Fetch mobile apps from shared Unibs tools API.
      */
     private function fetchMobileApps(): Collection
     {
@@ -33,63 +31,93 @@ class MobileAppUserDeviceIdController extends Controller
         return collect();
     }
 
+    /**
+     * Display all mobile app user devices.
+     */
     public function index(Request $request)
     {
         $query = MobileAppUserDeviceId::query();
 
+        // Search filter
         if ($request->filled('search')) {
             $search = trim($request->search);
 
             $query->where(function ($q) use ($search) {
                 $q->where('device_id', 'like', '%' . $search . '%')
-                    ->orWhere('mobile_number', 'like', '%' . $search . '%');
+                    ->orWhere('mobile_number', 'like', '%' . $search . '%')
+                    ->orWhere('mobile_brand_name', 'like', '%' . $search . '%')
+                    ->orWhere('mobile_model', 'like', '%' . $search . '%');
             });
         }
 
+        // User filter
         if ($request->filled('user_id')) {
             $query->where('user_id', $request->user_id);
         }
 
+        // App filter
         if ($request->filled('app_id')) {
             $query->where('app_id', $request->app_id);
         }
 
+        // Status filter
         if ($request->filled('active')) {
             $query->where('active', $request->active);
         }
 
+        // Status-wise sorting
         $devices = $query
+            ->orderByRaw("
+                CASE
+                    WHEN active = 'pending_approval' THEN 1
+                    WHEN active = 'yes' THEN 2
+                    WHEN active = 'no' THEN 3
+                    ELSE 4
+                END
+            ")
             ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 
-        // user_id => name, for just the users shown on this page's rows
-        $userIds = $devices->pluck('user_id')->filter()->unique()->values();
+        // User ID => User Name
+        $userIds = $devices->pluck('user_id')
+            ->filter()
+            ->unique()
+            ->values();
 
         $userNames = User::whereIn('id', $userIds)
             ->pluck('name', 'id');
 
-        // Full mobile apps list from the API — used both to render app
-        // names in the table and to populate the "App" filter dropdown
+        // Fetch mobile apps
         $mobileApps = $this->fetchMobileApps();
 
         $appNames = $mobileApps->pluck('app_name', 'id');
 
-        // Only the users who actually have a device registered,
-        // for the "User" filter dropdown
+        // Users having registered devices
         $filterUsers = User::whereIn(
             'id',
-            MobileAppUserDeviceId::query()->distinct()->pluck('user_id')
+            MobileAppUserDeviceId::query()
+                ->distinct()
+                ->pluck('user_id')
         )
             ->orderBy('name')
             ->get();
 
         return view(
             'mobile_app_user_device_id.index',
-            compact('devices', 'userNames', 'appNames', 'mobileApps', 'filterUsers')
+            compact(
+                'devices',
+                'userNames',
+                'appNames',
+                'mobileApps',
+                'filterUsers'
+            )
         );
     }
 
+    /**
+     * Show create form.
+     */
     public function create()
     {
         $users = User::where('status', 'Active')
@@ -104,6 +132,9 @@ class MobileAppUserDeviceIdController extends Controller
         );
     }
 
+    /**
+     * Store new device.
+     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -111,7 +142,7 @@ class MobileAppUserDeviceIdController extends Controller
             'app_id' => 'required|integer',
             'device_id' => 'required|string|max:255',
             'mobile_number' => 'nullable|string|max:20',
-            'active' => 'required|in:yes,no',
+            'active' => 'required|in:yes,no,pending_approval',
         ]);
 
         $validated['created_by'] = Auth::id();
@@ -124,6 +155,29 @@ class MobileAppUserDeviceIdController extends Controller
             ->with('success', 'Device registered successfully.');
     }
 
+    /**
+     * Show single device details.
+     */
+    public function show(MobileAppUserDeviceId $mobileAppUserDevice)
+    {
+        $user = User::find($mobileAppUserDevice->user_id);
+
+        $mobileApps = $this->fetchMobileApps();
+
+        $appName = $mobileApps->firstWhere(
+            'id',
+            $mobileAppUserDevice->app_id
+        )['app_name'] ?? '-';
+
+        return view(
+            'mobile_app_user_device_id.show',
+            compact('mobileAppUserDevice', 'user', 'appName')
+        );
+    }
+
+    /**
+     * Show edit form.
+     */
     public function edit(MobileAppUserDeviceId $mobileAppUserDevice)
     {
         $users = User::where('status', 'Active')
@@ -138,6 +192,9 @@ class MobileAppUserDeviceIdController extends Controller
         );
     }
 
+    /**
+     * Update device.
+     */
     public function update(
         Request $request,
         MobileAppUserDeviceId $mobileAppUserDevice
@@ -147,7 +204,7 @@ class MobileAppUserDeviceIdController extends Controller
             'app_id' => 'required|integer',
             'device_id' => 'required|string|max:255',
             'mobile_number' => 'nullable|string|max:20',
-            'active' => 'required|in:yes,no',
+            'active' => 'required|in:yes,no,pending_approval',
         ]);
 
         $validated['updated_by'] = Auth::id();
@@ -159,6 +216,9 @@ class MobileAppUserDeviceIdController extends Controller
             ->with('success', 'Device updated successfully.');
     }
 
+    /**
+     * Delete device.
+     */
     public function destroy(MobileAppUserDeviceId $mobileAppUserDevice)
     {
         $mobileAppUserDevice->delete();
