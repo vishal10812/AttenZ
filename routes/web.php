@@ -104,6 +104,10 @@ use App\Http\Controllers\PayrollRunController;
 use App\Http\Controllers\SalarySlipTemplateController;
 use App\Http\Controllers\SalarySlipController;
 use App\Http\Controllers\SalaryComponentsListController;
+use App\Http\Controllers\TdsTaxSlabController;
+use App\Http\Controllers\ProfessionalTaxSlabController;
+use App\Http\Controllers\PayrollSettingsController;
+use App\Http\Controllers\EmployeeTaxDeclarationController;
 use App\Http\Controllers\CustomerContractorMappingController;
 use App\Http\Controllers\MonthlyAttendanceReportController;
 use App\Http\Controllers\AttendanceRecalculationController;
@@ -144,14 +148,14 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware(['tenant', 'auth', 'session.timeout'])->group(function () {
-    
-    
+
+
     // NaukriMitr Tasks
-Route::get('/naukri-mitr/tasks', [
-    NaukriMitrApiController::class,
-    'getTasks'
-])->name('naukri-mitr.tasks');
-    
+    Route::get('/naukri-mitr/tasks', [
+        NaukriMitrApiController::class,
+        'getTasks'
+    ])->name('naukri-mitr.tasks');
+
     Route::get('/biometric', [BiometricController::class, 'index'])->name('biometric.index');
     Route::get('/biometric/users/search', [BiometricController::class, 'searchAppUsers'])->name('biometric.users.search');
     Route::post('/biometric/providers', [BiometricController::class, 'storeProvider'])->name('biometric.providers.store');
@@ -165,9 +169,9 @@ Route::get('/naukri-mitr/tasks', [
     Route::put('/biometric/users/{biometricUserId}', [BiometricController::class, 'updateBiometricUser'])->name('biometric.users.update');
     Route::post('/biometric/import', [BiometricController::class, 'import'])->name('biometric.import');
     Route::get('/biometric/export', [BiometricController::class, 'export'])->name('biometric.export');
-    
-    
-     Route::middleware('role:admin,it admin')->group(function () {
+
+
+    Route::middleware('role:admin,it admin')->group(function () {
 
         // Start User Management
         Route::resource('users', UserController::class);
@@ -194,8 +198,8 @@ Route::get('/naukri-mitr/tasks', [
         // Update Contact Information
         Route::resource('employee-family', EmployeeFamilyController::class);
     });
-    
-    
+
+
     // List all offboarding tasks
     Route::get(
         'user-offboarding-tasks',
@@ -203,9 +207,11 @@ Route::get('/naukri-mitr/tasks', [
     )->name('user-offboarding-tasks.index');
 
     // Bulk update tasks
-    Route::post('user/offboarding/tasks/bulk-update', 
-    [UserOffboardingTaskController::class, 'bulkUpdate'])
-    ->name('user-updateindex');
+    Route::post(
+        'user/offboarding/tasks/bulk-update',
+        [UserOffboardingTaskController::class, 'bulkUpdate']
+    )
+        ->name('user-updateindex');
 
     // Resource routes except index
     Route::resource(
@@ -214,8 +220,8 @@ Route::get('/naukri-mitr/tasks', [
     )->except([
         'index',
     ]);
-    
-    
+
+
 
     /*
     |--------------------------------------------------------------------------
@@ -226,19 +232,22 @@ Route::get('/naukri-mitr/tasks', [
     Route::get('/dashboard/data', [DashboardController::class, 'getDashboardData'])->name('dashboard.data');
     // Route::get('/profile', [DashboardController::class, 'index'])->name('profile');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    
-    // My Profile
-Route::get('/profile', [ProfileController::class, 'index'])
-    ->name('profile');
-    
-    // Change Password Routes
-Route::get('/change-password', [ChangePasswordController::class, 'index'])
-    ->name('password.change');
 
-Route::post('/change-password', [ChangePasswordController::class, 'update'])
-    ->name('password.update');
-    
-    
+    // My Profile
+    Route::get('/profile', [ProfileController::class, 'index'])
+        ->name('profile');
+
+    Route::get('/profile/id-card', [ProfileController::class, 'idCard'])
+        ->name('profile.id-card');
+
+    // Change Password Routes
+    Route::get('/change-password', [ChangePasswordController::class, 'index'])
+        ->name('password.change');
+
+    Route::post('/change-password', [ChangePasswordController::class, 'update'])
+        ->name('password.update');
+
+
     /*
     |--------------------------------------------------------------------------
     | Notification Routes
@@ -246,56 +255,53 @@ Route::post('/change-password', [ChangePasswordController::class, 'update'])
     */
     Route::get('/notifications', [NotificationController::class, 'index'])
         ->name('notifications.index');
-        
-      
-Route::get('/notifications/{id}/redirect', [NotificationController::class, 'redirect'])
-    ->name('notifications.redirect');
 
- Route::post('/notifications/update', [NotificationController::class, 'updateNotification'])
+
+    Route::get('/notifications/{id}/redirect', [NotificationController::class, 'redirect'])
+        ->name('notifications.redirect');
+
+    Route::post('/notifications/update', [NotificationController::class, 'updateNotification'])
         ->name('notifications.update');
-        
-        Route::middleware('role:admin')->group(function () {
 
-    Route::get('/notifications/create', [NotificationController::class, 'create'])
-        ->name('notifications.create');
+    Route::middleware('role:admin')->group(function () {
 
-    Route::post('/notifications', [NotificationController::class, 'store'])
-        ->name('notifications.store');
+        Route::get('/notifications/create', [NotificationController::class, 'create'])
+            ->name('notifications.create');
 
-});
+        Route::post('/notifications', [NotificationController::class, 'store'])
+            ->name('notifications.store');
+    });
 
 
     /*
     |------------------------------------------------------------------------
     | User Routes
-    |--------------------------------------------------------------------------
     */
-    
- 
-    
-   
-    
+
+
+
+
+
     //chatboard
-    
+
     // =========================================================
-// CHATBOARD ROUTES
-// =========================================================
+    // CHATBOARD ROUTES
+    // =========================================================
 
 
-// Private routes: Sirf logged-in users access kar sakte hain.
-Route::middleware(['auth'])->group(function () {
+    // Private routes: Sirf logged-in users access kar sakte hain.
+    Route::middleware(['auth'])->group(function () {
 
-    Route::get('/chatboard', [ChatboardController::class, 'index'])
-        ->name('chatboard.index');
+        Route::get('/chatboard', [ChatboardController::class, 'index'])
+            ->name('chatboard.index');
 
-    Route::get('/chatboard/history', [ChatboardController::class, 'history'])
-        ->name('chatboard.history');
+        Route::get('/chatboard/history', [ChatboardController::class, 'history'])
+            ->name('chatboard.history');
 
-    Route::get('/chatboard/models', [ChatboardController::class, 'geminiModels'])
-        ->name('chatboard.models');
+        Route::get('/chatboard/models', [ChatboardController::class, 'geminiModels'])
+            ->name('chatboard.models');
+    });
 
-});
-    
 
     /*
     |--------------------------------------------------------------------------
@@ -303,41 +309,41 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::middleware('role:admin,manager,employee,contractor')->group(function () {
-        
+
         Route::post('/leave-requests/{id}/cancel', [LeaveRequestController::class, 'cancel'])
             ->name('leave-requests.cancel');
-        
+
 
         Route::post('/attendance/punch', [AttendanceController::class, 'punch'])->name('attendance.punch');
         Route::get('/user/map-tracking', [UserLocationWebController::class, 'index'])->name('user.map-tracking');
-        
+
         Route::get('/user/map-tracking', [UserLocationWebController::class, 'index'])->name('user.map-tracking');
         Route::get('/web-api/user/location', [UserLocationApiController::class, 'index'])->name('web-api.user-location');
 
         Route::get('/manager/attendance/requests', [AttendanceController::class, 'managerRequests'])->name('manager.attendance.requests');
-       
+
 
         Route::post('/manager/attendance/{id}/process', [AttendanceController::class, 'managerProcess'])->name('manager.attendance.process');
 
         Route::resource('attendance', AttendanceController::class);
-        
-      // Day-wise Minimum Working Hours
-Route::get('/working-day-hours', [
-    WorkingDayMinHourController::class,
-    'index'
-])->name('working-day-hours');
 
-// Edit Working Hours
-Route::get('/working-day-hours/{id}/edit', [
-    WorkingDayMinHourController::class,
-    'edit'
-])->name('working-day-hours.edit');
+        // Day-wise Minimum Working Hours
+        Route::get('/working-day-hours', [
+            WorkingDayMinHourController::class,
+            'index'
+        ])->name('working-day-hours');
 
-// Update Working Hours
-Route::put('/working-day-hours/{id}', [
-    WorkingDayMinHourController::class,
-    'update'
-])->name('working-day-hours.update');
+        // Edit Working Hours
+        Route::get('/working-day-hours/{id}/edit', [
+            WorkingDayMinHourController::class,
+            'edit'
+        ])->name('working-day-hours.edit');
+
+        // Update Working Hours
+        Route::put('/working-day-hours/{id}', [
+            WorkingDayMinHourController::class,
+            'update'
+        ])->name('working-day-hours.update');
 
 
         Route::resource('holidays', HolidayController::class);
@@ -384,11 +390,11 @@ Route::put('/working-day-hours/{id}', [
             '/on-duty/{id}',
             [OnDutyController::class, 'update']
         )->name('onduty.update');
-        
+
         Route::post(
-    '/on-duty/{id}/cancel',
-    [OnDutyController::class, 'cancel']
-)->name('onduty.cancel');
+            '/on-duty/{id}/cancel',
+            [OnDutyController::class, 'cancel']
+        )->name('onduty.cancel');
 
 
 
@@ -431,12 +437,12 @@ Route::put('/working-day-hours/{id}', [
             '/comp-off/{id}',
             [CompOffController::class, 'update']
         )->name('compoff.update');
-        
+
         // Employee Comp Off Cancellation
-Route::post(
-    '/comp-off/{id}/cancel',
-    [CompOffController::class, 'cancel']
-)->name('compoff.cancel');
+        Route::post(
+            '/comp-off/{id}/cancel',
+            [CompOffController::class, 'cancel']
+        )->name('compoff.cancel');
 
 
         // comp off report
@@ -480,31 +486,30 @@ Route::post(
             [WorkFromHomeController::class, 'update']
         )->name('wfh.update');
     });
-    
-   Route::post(
-    '/wfh/{id}/cancel',
-    [WorkFromHomeController::class, 'cancel']
-)->name('wfh.cancel');
-    
+
+    Route::post(
+        '/wfh/{id}/cancel',
+        [WorkFromHomeController::class, 'cancel']
+    )->name('wfh.cancel');
+
     /*
 |--------------------------------------------------------------------------
 | ADMIN EMPLOYEE PUNCH IN / PUNCH OUT
 |--------------------------------------------------------------------------
 */
-Route::middleware('role:admin')
-    ->prefix('admin/attendance')
-    ->name('attendance.admin-punch.')
-    ->group(function () {
+    Route::middleware('role:admin')
+        ->prefix('admin/attendance')
+        ->name('attendance.admin-punch.')
+        ->group(function () {
 
-        // Show Admin Punch Form
-        Route::get('/create', [AttendanceController::class, 'adminPunchCreate'])
-            ->name('create');
+            // Show Admin Punch Form
+            Route::get('/create', [AttendanceController::class, 'adminPunchCreate'])
+                ->name('create');
 
-        // Save Employee Punch In / Punch Out
-        Route::post('/store', [AttendanceController::class, 'adminPunchStore'])
-            ->name('store');
-
-    });
+            // Save Employee Punch In / Punch Out
+            Route::post('/store', [AttendanceController::class, 'adminPunchStore'])
+                ->name('store');
+        });
 
     // wfh report
     Route::prefix('attendance-reports')
@@ -520,61 +525,59 @@ Route::middleware('role:admin')
                 '/wfh-report/export',
                 [AttendanceWFHReportController::class, 'export']
             )->name('wfh-report.export');
-            
-             // Attendance  Reports
-    Route::prefix('reports')
-       ->name('reports.')
-        ->group(function () {
- 
-        // Daily Report
-        Route::get('/daily', [AttendanceReportController::class, 'index'])
-            ->name('daily');
-            
-             Route::get('/daily/export', [ AttendanceReportController::class, 'export' ])
-             ->name('daily.export');
-            
-            
-            
- 
-        // Monthly Report
+
+            // Attendance  Reports
+            Route::prefix('reports')
+                ->name('reports.')
+                ->group(function () {
+
+                    // Daily Report
+                    Route::get('/daily', [AttendanceReportController::class, 'index'])
+                        ->name('daily');
+
+                    Route::get('/daily/export', [AttendanceReportController::class, 'export'])
+                        ->name('daily.export');
+
+
+
+
+                    // Monthly Report
                     Route::get('/monthly', [MonthlyAttendanceReportController::class, 'index'])
                         ->name('monthly');
-                        
-                  Route::get('/monthly/export', [MonthlyAttendanceReportController::class, 'export'])
+
+                    Route::get('/monthly/export', [MonthlyAttendanceReportController::class, 'export'])
                         ->name('monthly.export');
-                        
-                        
-                // recalculation        
-                        
-            Route::get(
-                '/recalculate',
-                [AttendanceRecalculationController::class, 'index']
-            )->name('recalculate');
 
-            Route::post(
-                '/recalculate',
-                [AttendanceRecalculationController::class, 'recalculate']
-            )->name('recalculate.submit');
-                
-    });
- 
+
+                    // recalculation        
+
+                    Route::get(
+                        '/recalculate',
+                        [AttendanceRecalculationController::class, 'index']
+                    )->name('recalculate');
+
+                    Route::post(
+                        '/recalculate',
+                        [AttendanceRecalculationController::class, 'recalculate']
+                    )->name('recalculate.submit');
+                });
         });
-        
-        
-        
-        
-                // Face Request - Admin Only
-        Route::get('/face-requests', [FaceRequestController::class, 'index'])
-            ->name('face-request.index');
 
-        Route::get('/face-requests/{id}', [FaceRequestController::class, 'show'])
-            ->name('face-request.show');
 
-        Route::patch('/face-requests/{id}/approve', [FaceRequestController::class, 'approve'])
-            ->name('face-request.approve');
 
-        Route::patch('/face-requests/{id}/reject', [FaceRequestController::class, 'reject'])
-            ->name('face-request.reject');
+
+    // Face Request - Admin Only
+    Route::get('/face-requests', [FaceRequestController::class, 'index'])
+        ->name('face-request.index');
+
+    Route::get('/face-requests/{id}', [FaceRequestController::class, 'show'])
+        ->name('face-request.show');
+
+    Route::patch('/face-requests/{id}/approve', [FaceRequestController::class, 'approve'])
+        ->name('face-request.approve');
+
+    Route::patch('/face-requests/{id}/reject', [FaceRequestController::class, 'reject'])
+        ->name('face-request.reject');
 
     // attendance-locations
     Route::middleware(['role:admin'])->group(function () {
@@ -585,8 +588,8 @@ Route::middleware('role:admin')
 
         Route::resource('settings/shift-schedule', ShiftScheduleController::class);
         Route::resource('settings/day-shift-schedule', DayShiftScheduleController::class);
-        
-         // user location seetings  
+
+        // user location seetings  
 
         Route::resource('user-live-location-settings', UserLiveLocationSettingController::class);
 
@@ -594,47 +597,47 @@ Route::middleware('role:admin')
 
 
 
-        
+
         Route::resource('leave-types', LeaveTypeController::class);
 
 
         Route::resource('attendance-settings', AttendanceSettingController::class)
             ->only(['index', 'edit', 'update']);
-            
-           Route::resource('user-attendance-settings', UserAttendanceSettingController::class);
-            
-            
-        
-/*
+
+        Route::resource('user-attendance-settings', UserAttendanceSettingController::class);
+
+
+
+        /*
     |--------------------------------------------------------------------------
     | UNIView Admin Activity & Monitoring Review Routes
     |--------------------------------------------------------------------------
     */
-    Route::middleware('role:admin')->prefix('uniview')->name('uniview.')->group(function () {
-        Route::get('/', [PulseAdminController::class, 'overview'])->name('overview');
-        Route::get('/livestream', [PulseAdminController::class, 'livestream'])->name('livestream');
-        Route::get('/screenshots', [PulseAdminController::class, 'screenshots'])->name('screenshots');
-        Route::get('/screenshot-file/{id}', [PulseAdminController::class, 'viewScreenshot'])->name('screenshot.file');
-        Route::get('/browser-activity', [PulseAdminController::class, 'browserActivity'])->name('browser-activity');
-        Route::get('/app-activity', [PulseAdminController::class, 'appActivity'])->name('app-activity');
-        Route::get('/app-activity/details', [PulseAdminController::class, 'appDetails'])->name('app-activity.details');
+        Route::middleware('role:admin')->prefix('uniview')->name('uniview.')->group(function () {
+            Route::get('/', [PulseAdminController::class, 'overview'])->name('overview');
+            Route::get('/livestream', [PulseAdminController::class, 'livestream'])->name('livestream');
+            Route::get('/screenshots', [PulseAdminController::class, 'screenshots'])->name('screenshots');
+            Route::get('/screenshot-file/{id}', [PulseAdminController::class, 'viewScreenshot'])->name('screenshot.file');
+            Route::get('/browser-activity', [PulseAdminController::class, 'browserActivity'])->name('browser-activity');
+            Route::get('/app-activity', [PulseAdminController::class, 'appActivity'])->name('app-activity');
+            Route::get('/app-activity/details', [PulseAdminController::class, 'appDetails'])->name('app-activity.details');
 
-        
-              // User & Endpoint Mapping Routes
-        Route::get('/user-mappings', [PulseAdminController::class, 'userMappings'])->name('user-mappings');
-        Route::post('/user-mappings/save', [PulseAdminController::class, 'saveUserMapping'])->name('user-mappings.save');
-        Route::post('/user-mappings/auto-match', [PulseAdminController::class, 'autoMatchUserMappings'])->name('user-mappings.auto-match');
-        Route::post('/user-mappings/delete/{id}', [PulseAdminController::class, 'deleteUserMapping'])->name('user-mappings.delete');
-       
-        // Live Screen Stream Admin Controller Endpoints (Web Session Authenticated)
-        Route::post('/livestream/start', [PulseLivestreamApiController::class, 'startSession'])->name('livestream.start');
-        Route::post('/livestream/stop', [PulseLivestreamApiController::class, 'stopSession'])->name('livestream.stop');
-        Route::get('/livestream/feed/{userId}', [PulseLivestreamApiController::class, 'getFeed'])->name('livestream.feed');
-        Route::get('/livestream/online-users', [PulseLivestreamApiController::class, 'getOnlineUsers'])->name('livestream.users');
+
+            // User & Endpoint Mapping Routes
+            Route::get('/user-mappings', [PulseAdminController::class, 'userMappings'])->name('user-mappings');
+            Route::post('/user-mappings/save', [PulseAdminController::class, 'saveUserMapping'])->name('user-mappings.save');
+            Route::post('/user-mappings/auto-match', [PulseAdminController::class, 'autoMatchUserMappings'])->name('user-mappings.auto-match');
+            Route::post('/user-mappings/delete/{id}', [PulseAdminController::class, 'deleteUserMapping'])->name('user-mappings.delete');
+
+            // Live Screen Stream Admin Controller Endpoints (Web Session Authenticated)
+            Route::post('/livestream/start', [PulseLivestreamApiController::class, 'startSession'])->name('livestream.start');
+            Route::post('/livestream/stop', [PulseLivestreamApiController::class, 'stopSession'])->name('livestream.stop');
+            Route::get('/livestream/feed/{userId}', [PulseLivestreamApiController::class, 'getFeed'])->name('livestream.feed');
+            Route::get('/livestream/online-users', [PulseLivestreamApiController::class, 'getOnlineUsers'])->name('livestream.users');
+        });
     });
-    });
-    
-     /*
+
+    /*
 |--------------------------------------------------------------------------
 | Onboarding & HR Corner Routes
 |--------------------------------------------------------------------------
@@ -643,23 +646,23 @@ Route::middleware('role:admin')
     Route::middleware('role:admin,hr')->group(function () {
 
         Route::resource('onboarding/task-template', OnboardingTaskTemplateController::class)
-            ->parameters([ 'task-template' => 'taskTemplate' ])
+            ->parameters(['task-template' => 'taskTemplate'])
             ->names('onboarding.task-template');
-            
-            
-            
-            Route::patch(
-    '/onboarding/tasks/{task}/status',
-    [UserOnboardingTaskController::class, 'updateStatus']
-)->name('onboarding.tasks.updateStatus');
 
 
-Route::post(
-    '/onboarding/tasks/bulk-update-statuses',
-    [UserOnboardingTaskController::class, 'bulkUpdateStatuses']
-)->name('onboarding.tasks.bulkUpdateStatuses');
-            
-             /*
+
+        Route::patch(
+            '/onboarding/tasks/{task}/status',
+            [UserOnboardingTaskController::class, 'updateStatus']
+        )->name('onboarding.tasks.updateStatus');
+
+
+        Route::post(
+            '/onboarding/tasks/bulk-update-statuses',
+            [UserOnboardingTaskController::class, 'bulkUpdateStatuses']
+        )->name('onboarding.tasks.bulkUpdateStatuses');
+
+        /*
 |--------------------------------------------------------------------------
 | User Violations
 |--------------------------------------------------------------------------
@@ -693,60 +696,57 @@ Route::post(
             [UserViolationRemarkController::class, 'destroy']
         )->name('user-violations.remarks.destroy');
 
-              // policy master
+        // policy master
 
         // Route::resource('hr-corner/policies', PolicyMasterController::class)
         //     ->parameters(['policies' => 'policy' ])->names('policy');
-        
+
         Route::resource('hr-corner/policies', PolicyMasterController::class)
-    ->parameters(['policies' => 'policy'])
-    ->names('hr-corner.policies');
-        
-         // HR Corner - Policies
-                // Route::resource('hr-corner/policies', PolicyMasterController::class)
-                //  ->parameters(['policies' => 'policy' ]) ->names('hr-corner.policies');
+            ->parameters(['policies' => 'policy'])
+            ->names('hr-corner.policies');
 
-            //Policy Acceptance
-             Route::resource('hr-corner/policy-acceptance',UserPolicyAcceptanceController::class)
-                ->parameters([ 'policy-acceptance' => 'policyAcceptance'])
-                  ->names('policy-acceptance');
+        // HR Corner - Policies
+        // Route::resource('hr-corner/policies', PolicyMasterController::class)
+        //  ->parameters(['policies' => 'policy' ]) ->names('hr-corner.policies');
 
-         // user doc 
-         Route::resource( 'hr-corner/doc-library',UserDocumentController::class)
-           ->parameters(['doc-library' => 'document'])
+        //Policy Acceptance
+        Route::resource('hr-corner/policy-acceptance', UserPolicyAcceptanceController::class)
+            ->parameters(['policy-acceptance' => 'policyAcceptance'])
+            ->names('policy-acceptance');
+
+        // user doc 
+        Route::resource('hr-corner/doc-library', UserDocumentController::class)
+            ->parameters(['doc-library' => 'document'])
             ->names('doc-library');
 
-            // user onboarding
-           Route::resource('onboarding/initiate', UserOnboardingController::class)
-            ->parameters([ 'initiate' => 'onboarding' ])
-              ->names('onboarding.initiate');
-              
-              //user task
-              
-                Route::resource('onboarding/tasks', UserOnboardingTaskController::class)
+        // user onboarding
+        Route::resource('onboarding/initiate', UserOnboardingController::class)
+            ->parameters(['initiate' => 'onboarding'])
+            ->names('onboarding.initiate');
+
+        //user task
+
+        Route::resource('onboarding/tasks', UserOnboardingTaskController::class)
             ->except(['show'])->names('onboarding.tasks');
-            
-            
-                    // HR Documents (Generated letters & compliance documents)
-         Route::get('hr-corner/hr-documents/templates', [HrDocumentController::class, 'templates'])->name('hr-documents.templates');
-         Route::get('hr-corner/hr-documents/templates/{template}/edit', [HrDocumentController::class, 'editTemplate'])->name('hr-documents.templates.edit');
-         Route::put('hr-corner/hr-documents/templates/{template}', [HrDocumentController::class, 'updateTemplate'])->name('hr-documents.templates.update');
-         Route::get('hr-corner/hr-documents/type-data/{documentType}', [HrDocumentController::class, 'getTypeData'])->name('hr-documents.type-data');
-         Route::post('hr-corner/hr-documents/preview', [HrDocumentController::class, 'preview'])->name('hr-documents.preview');
-         Route::get('hr-corner/hr-documents/{hr_document}/download', [HrDocumentController::class, 'download'])->name('hr-documents.download');
-         Route::get('hr-corner/hr-documents/{hr_document}/view-file', [HrDocumentController::class, 'viewFile'])->name('hr-documents.view-file');
-         Route::resource('hr-corner/hr-documents', HrDocumentController::class)->names('hr-documents')->where(['hr_document' => '[0-9]+']);
-         Route::get('hr-corner/hr-documents/templates/create', [HrDocumentController::class, 'createTemplate'])->name('hr-documents.templates.create');
-         Route::post('hr-corner/hr-documents/templates', [HrDocumentController::class, 'storeTemplate'])->name('hr-documents.templates.store');
-         Route::delete('hr-corner/hr-documents/templates/{template}', [HrDocumentController::class, 'destroyTemplate'])->name('hr-documents.templates.destroy');
-         Route::get('hr-corner/hr-documents/types', [HrDocumentController::class, 'types'])->name('hr-documents.types');
-         Route::post('hr-corner/hr-documents/types', [HrDocumentController::class, 'storeType'])->name('hr-documents.types.store');
-         Route::put('hr-corner/hr-documents/types/{documentType}', [HrDocumentController::class, 'updateType'])->name('hr-documents.types.update');
-         Route::delete('hr-corner/hr-documents/types/{documentType}', [HrDocumentController::class, 'destroyType'])->name('hr-documents.types.destroy');
-            
-            
-            
-            });
+
+
+        // HR Documents (Generated letters & compliance documents)
+        Route::get('hr-corner/hr-documents/templates', [HrDocumentController::class, 'templates'])->name('hr-documents.templates');
+        Route::get('hr-corner/hr-documents/templates/{template}/edit', [HrDocumentController::class, 'editTemplate'])->name('hr-documents.templates.edit');
+        Route::put('hr-corner/hr-documents/templates/{template}', [HrDocumentController::class, 'updateTemplate'])->name('hr-documents.templates.update');
+        Route::get('hr-corner/hr-documents/type-data/{documentType}', [HrDocumentController::class, 'getTypeData'])->name('hr-documents.type-data');
+        Route::post('hr-corner/hr-documents/preview', [HrDocumentController::class, 'preview'])->name('hr-documents.preview');
+        Route::get('hr-corner/hr-documents/{hr_document}/download', [HrDocumentController::class, 'download'])->name('hr-documents.download');
+        Route::get('hr-corner/hr-documents/{hr_document}/view-file', [HrDocumentController::class, 'viewFile'])->name('hr-documents.view-file');
+        Route::resource('hr-corner/hr-documents', HrDocumentController::class)->names('hr-documents')->where(['hr_document' => '[0-9]+']);
+        Route::get('hr-corner/hr-documents/templates/create', [HrDocumentController::class, 'createTemplate'])->name('hr-documents.templates.create');
+        Route::post('hr-corner/hr-documents/templates', [HrDocumentController::class, 'storeTemplate'])->name('hr-documents.templates.store');
+        Route::delete('hr-corner/hr-documents/templates/{template}', [HrDocumentController::class, 'destroyTemplate'])->name('hr-documents.templates.destroy');
+        Route::get('hr-corner/hr-documents/types', [HrDocumentController::class, 'types'])->name('hr-documents.types');
+        Route::post('hr-corner/hr-documents/types', [HrDocumentController::class, 'storeType'])->name('hr-documents.types.store');
+        Route::put('hr-corner/hr-documents/types/{documentType}', [HrDocumentController::class, 'updateType'])->name('hr-documents.types.update');
+        Route::delete('hr-corner/hr-documents/types/{documentType}', [HrDocumentController::class, 'destroyType'])->name('hr-documents.types.destroy');
+    });
 
 
     /*
@@ -759,13 +759,14 @@ Route::post(
         Route::get('/timesheets/previous-week', [TimesheetController::class, 'previousWeek'])->name('timesheets.previous-week');
 
         Route::post('/timesheets/{timesheet}/submit', [TimesheetController::class, 'submit'])->name('timesheets.submit');
-        
-          Route::resource('customer-contractor-mapping', CustomerContractorMappingController::class)->parameters(
-            ['customer-contractor-mapping' => 'mapping'])->names('customer_contractor_mapping')->except(['show']);
+
+        Route::resource('customer-contractor-mapping', CustomerContractorMappingController::class)->parameters(
+            ['customer-contractor-mapping' => 'mapping']
+        )->names('customer_contractor_mapping')->except(['show']);
 
         Route::resource('timesheets', TimesheetController::class);
-        
-        
+
+
         Route::get('/timesheets/day-summary', [
             TimesheetController::class,
             'daySummary'
@@ -778,11 +779,11 @@ Route::post(
     |--------------------------------------------------------------------------
     */
     Route::middleware('role:admin,manager')->group(function () {
-        
-                Route::get('/leave-requests/manager', [LeaveRequestController::class, 'managerIndex'])
+
+        Route::get('/leave-requests/manager', [LeaveRequestController::class, 'managerIndex'])
             ->name('leave-requests.manager');
-            
-                    Route::post('/leave-requests/{id}/approved', [LeaveRequestController::class, 'approved'])
+
+        Route::post('/leave-requests/{id}/approved', [LeaveRequestController::class, 'approved'])
             ->name('leave-requests.approved');
 
         Route::post('/leave-requests/{id}/rejected', [LeaveRequestController::class, 'rejected'])
@@ -917,9 +918,9 @@ Route::post(
             ->name('customers.export');
 
         Route::resource('customers', CustomerController::class);
-        
+
         Route::post('/customers/sync', [CustomerController::class, 'syncCustomers'])
-    ->name('customers.sync');
+            ->name('customers.sync');
 
 
         // Customer Job Route
@@ -939,7 +940,7 @@ Route::post(
         // Route::resource('customer-jobs', CustomerJobController::class);
 
 
- 
+
         // Route::resource('customer-contractor-mapping', CustomerContractorMappingController::class)->parameters(
         //     ['customer-contractor-mapping' => 'mapping'])->names('customer_contractor_mapping')->except(['show']);
         // Candidates Route
@@ -959,7 +960,7 @@ Route::post(
         //     ->name('candidates.export');
 
 
-        
+
         /*
 |--------------------------------------------------------------------------
 | Candidate Kanban
@@ -1007,38 +1008,38 @@ Route::post(
         // )->name('reports.sourcing.export');
 
         // Job Assignment 
-    //     Route::get(
-    //         '/recruiter-assignments',
-    //         [RecruiterAssignmentController::class, 'index']
-    //     )->name('recruiter-assignments.index');
+        //     Route::get(
+        //         '/recruiter-assignments',
+        //         [RecruiterAssignmentController::class, 'index']
+        //     )->name('recruiter-assignments.index');
 
-    //     Route::post(
-    //         '/recruiter-assignments/toggle',
-    //         [RecruiterAssignmentController::class, 'toggle']
-    //     )->name('recruiter-assignments.toggle');
+        //     Route::post(
+        //         '/recruiter-assignments/toggle',
+        //         [RecruiterAssignmentController::class, 'toggle']
+        //     )->name('recruiter-assignments.toggle');
 
-    //     Route::get(
-    //         '/my-assignments',
-    //         [RecruiterAssignmentController::class, 'myAssignments']
-    //     )->name('my-assignments.index');
+        //     Route::get(
+        //         '/my-assignments',
+        //         [RecruiterAssignmentController::class, 'myAssignments']
+        //     )->name('my-assignments.index');
 
 
-    //     // Audit Routes
-    //     Route::get('audit', [AuditController::class, 'index'])->name('audit.index');
+        //     // Audit Routes
+        //     Route::get('audit', [AuditController::class, 'index'])->name('audit.index');
 
-    //     Route::post('audit/filter', [AuditController::class, 'filter'])->name('audit.filter');
+        //     Route::post('audit/filter', [AuditController::class, 'filter'])->name('audit.filter');
 
-    //     Route::get('audit-reset', function () {
+        //     Route::get('audit-reset', function () {
 
-    //         session()->forget('audit_filters');
+        //         session()->forget('audit_filters');
 
-    //         return redirect()->route('audit.index');
-    //     })->name('audit.reset');
+        //         return redirect()->route('audit.index');
+        //     })->name('audit.reset');
 
-    //     Route::get('audit-export', [AuditController::class, 'export'])
-    //         ->name('audit.export');
+        //     Route::get('audit-export', [AuditController::class, 'export'])
+        //         ->name('audit.export');
 
-    //     Route::get('/audit/data', [AuditController::class, 'getData']);
+        //     Route::get('/audit/data', [AuditController::class, 'getData']);
     });
 
     /*
@@ -1111,8 +1112,8 @@ Route::post(
     */
     Route::middleware('role:admin,accounts,manager')->group(function () {
         Route::resource('asset', AssetController::class);
-         Route::resource('policy', PolicyController::class);
- 
+        Route::resource('policy', PolicyController::class);
+
         Route::resource(
             'policy-param-list',
             PolicyParamListController::class
@@ -1121,38 +1122,38 @@ Route::post(
             'edit',
             'update',
         ]);
- 
- 
+
+
         Route::get(
             '/policy/{policy}/params',
             [PolicyParamController::class, 'index']
         )->name('policy.params.index');
- 
+
         Route::get(
             '/policy/{policy}/params/create',
             [PolicyParamController::class, 'create']
         )->name('policy.params.create');
- 
+
         Route::post(
             '/policy/{policy}/params',
             [PolicyParamController::class, 'store']
         )->name('policy.params.store');
- 
+
         Route::get(
             '/policy/{policy}/params/{policyParam}/edit',
             [PolicyParamController::class, 'edit']
         )->name('policy.params.edit');
- 
+
         Route::put(
             '/policy/{policy}/params/{policyParam}',
             [PolicyParamController::class, 'update']
         )->name('policy.params.update');
- 
+
         Route::delete(
             '/policy/{policy}/params/{policyParam}',
             [PolicyParamController::class, 'destroy']
         )->name('policy.params.destroy');
- 
+
         Route::resource('asset_categories', AssetCategoryController::class)->parameters(['asset_categories' => 'assetcategory']);
         Route::resource('vendors', VendorController::class);
         Route::resource('asset-allocations', AssetAllocationController::class)->parameters(['asset-allocations' => 'allocation']);
@@ -1165,50 +1166,110 @@ Route::post(
     });
 
 
-     /*
+    /*
 |--------------------------------------------------------------------------
 | Payroll Routes
 |--------------------------------------------------------------------------
 */
- 
+
     Route::middleware('role:admin,accounts')->group(function () {
- 
+
         // Salary Structure
         Route::resource('salary-structures', SalaryStructureController::class)
             ->except(['show']);
-            
-            
-                     
-Route::get(
-    '/employee-salaries/structure-components/{id}',
-    [EmployeeSalaryController::class, 'getSalaryStructureComponents']
-)->name('employee-salaries.structure-components');
 
- 
- 
- 
+
+
+        Route::get(
+            '/employee-salaries/structure-components/{id}',
+            [EmployeeSalaryController::class, 'getSalaryStructureComponents']
+        )->name('employee-salaries.structure-components');
+
+
+
+
         // Employee Salary
+        Route::post(
+            '/employee-salaries/preview',
+            [EmployeeSalaryController::class, 'preview']
+        )->name('employee-salaries.preview');
+
         Route::resource('employee-salaries', EmployeeSalaryController::class)
             ->except(['show']);
-            
-       
-       
- 
+
+
+
+
         // Payroll Period
+        Route::post(
+            '/payroll-periods/{payrollPeriod}/mark-processed',
+            [PayrollPeriodController::class, 'markProcessed']
+        )->name('payroll-periods.mark-processed');
+
+        Route::post(
+            '/payroll-periods/{payrollPeriod}/lock',
+            [PayrollPeriodController::class, 'lock']
+        )->name('payroll-periods.lock');
+
         Route::resource('payroll-periods', PayrollPeriodController::class)
             ->except(['show']);
- 
+
         // Payroll Run
+        Route::get(
+            '/payroll-runs/export',
+            [PayrollRunController::class, 'export']
+        )->name('payroll-runs.export');
+
+        Route::post(
+            '/payroll-runs/bulk-approve',
+            [PayrollRunController::class, 'bulkApprove']
+        )->name('payroll-runs.bulk-approve');
+
+        Route::post(
+            '/payroll-runs/bulk-mark-paid',
+            [PayrollRunController::class, 'bulkMarkPaid']
+        )->name('payroll-runs.bulk-mark-paid');
+
+        Route::post(
+            '/payroll-runs/{payrollRun}/approve',
+            [PayrollRunController::class, 'approve']
+        )->name('payroll-runs.approve');
+
+        Route::post(
+            '/payroll-runs/{payrollRun}/recalculate',
+            [PayrollRunController::class, 'recalculate']
+        )->name('payroll-runs.recalculate');
+
+        Route::post(
+            '/payroll-runs/{payrollRun}/reverse',
+            [PayrollRunController::class, 'reverse']
+        )->name('payroll-runs.reverse');
+
         Route::resource('payroll-runs', PayrollRunController::class)
             ->except(['show']);
- 
-       
- 
+
+
+
         Route::resource(
             'salary-components-list',
             SalaryComponentsListController::class
         )->except(['show']);
-         //run payrool
+
+        Route::get('/payroll-settings', [PayrollSettingsController::class, 'index'])
+            ->name('payroll-settings.index');
+        Route::post('/payroll-settings', [PayrollSettingsController::class, 'update'])
+            ->name('payroll-settings.update');
+
+        Route::resource('tds-tax-slabs', TdsTaxSlabController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::resource('professional-tax-slabs', ProfessionalTaxSlabController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        Route::resource('employee-tax-declarations', EmployeeTaxDeclarationController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+
+        //run payrool
         Route::get(
             '/payroll-periods/{payrollPeriod}/run-payroll',
             [RunPayrollController::class, 'create']
@@ -1219,27 +1280,27 @@ Route::get(
             [RunPayrollController::class, 'run']
         )->name('payroll-periods.run-payroll.run');
     });
- 
- 
- 
+
+
+
     /*
 |--------------------------------------------------------------------------
 | Salary Slip Routes
 |--------------------------------------------------------------------------
 */
- 
+
     Route::get(
         '/salary-slips',
         [SalarySlipController::class, 'index']
     )->name('salary-slips.index');
- 
+
     Route::get(
         '/salary-slips/{payrollRun}/pdf',
         [SalarySlipController::class, 'pdf']
     )->name('salary-slips.pdf');
- 
- 
- 
+
+
+
     // Salary Slip Templates - All Logged-in Users
     Route::resource(
         'salary-slip-templates',
@@ -1249,11 +1310,11 @@ Route::get(
     // |--------------------------------------------------------------------------
     // | Call Review Routes
     // |--------------------------------------------------------------------------
-    
 
-//performance employee Reports
-Route::resource('appraisal-cycles', AppraisalCycleController::class)
-    ->except(['show']);
+
+    //performance employee Reports
+    Route::resource('appraisal-cycles', AppraisalCycleController::class)
+        ->except(['show']);
 
 
     Route::resource('appraisal-cycles', AppraisalCycleController::class);
@@ -1268,14 +1329,13 @@ Route::resource('appraisal-cycles', AppraisalCycleController::class)
         [AppraisalCycleController::class, 'initiateStore']
     )->name('appraisal-cycles.initiate.store');
 
-Route::middleware(['auth'])->group(function () {
+    Route::middleware(['auth'])->group(function () {
 
-    Route::resource(
-        'user-appraisals',
-        UserAppraisalController::class
-    );
-
-});
+        Route::resource(
+            'user-appraisals',
+            UserAppraisalController::class
+        );
+    });
 
 
     Route::get(
@@ -1293,12 +1353,12 @@ Route::middleware(['auth'])->group(function () {
         '/user-appraisal-kpis/{userAppraisal}/submit',
         [UserAppraisalKpiController::class, 'submitForApproval']
     )->name('user-appraisal-kpis.submit');
-    
-    
+
+
     // Route::get('/sales-modules', [ChatboardController::class, 'salesModules'])
     // ->name('chatboard.sales-modules');
 
-  
+
     //today
 
     Route::get(
@@ -1339,53 +1399,52 @@ Route::middleware(['auth'])->group(function () {
     // HR approval
 
     Route::post(
-    'hr-appraisals/{id}/approve',
-    [UserAppraisalController::class, 'hrApprove']
-)->name('hr-appraisals.approve');
+        'hr-appraisals/{id}/approve',
+        [UserAppraisalController::class, 'hrApprove']
+    )->name('hr-appraisals.approve');
 
-Route::post(
-    'hr-appraisals/{id}/reject',
-    [UserAppraisalController::class, 'hrReject']
-)->name('hr-appraisals.reject');
+    Route::post(
+        'hr-appraisals/{id}/reject',
+        [UserAppraisalController::class, 'hrReject']
+    )->name('hr-appraisals.reject');
 
-Route::post(
-    'manager-appraisals/{id}/resubmit-to-hr',
-    [UserAppraisalController::class, 'managerResubmitToHr']
-)->name('manager-appraisals.resubmit-to-hr');
+    Route::post(
+        'manager-appraisals/{id}/resubmit-to-hr',
+        [UserAppraisalController::class, 'managerResubmitToHr']
+    )->name('manager-appraisals.resubmit-to-hr');
 
-// End HR Approval
+    // End HR Approval
 
-// resubmit manager
-Route::post(
-    'manager-appraisals/{id}/resubmit-to-hr',
-    [UserAppraisalController::class, 'managerResubmitToHr']
-)->name('manager-appraisals.resubmit-to-hr');
+    // resubmit manager
+    Route::post(
+        'manager-appraisals/{id}/resubmit-to-hr',
+        [UserAppraisalController::class, 'managerResubmitToHr']
+    )->name('manager-appraisals.resubmit-to-hr');
 
-// HR controller Route
-Route::get(
-    'hr-appraisals',
-    [HrAppraisalController::class, 'index']
-)->name('hr-appraisals.index');
-
-
-
-
-   // manager appraisal
-   
-
-Route::middleware(['auth'])->group(function () {
-
+    // HR controller Route
     Route::get(
-        '/manager-appraisals',
-        [ManagerAppraisalController::class, 'index']
-    )->name('manager-appraisals.index');
+        'hr-appraisals',
+        [HrAppraisalController::class, 'index']
+    )->name('hr-appraisals.index');
 
-    Route::get(
-        '/manager-appraisals/{userAppraisal}',
-        [ManagerAppraisalController::class, 'show']
-    )->name('manager-appraisals.show');
 
-});
+
+
+    // manager appraisal
+
+
+    Route::middleware(['auth'])->group(function () {
+
+        Route::get(
+            '/manager-appraisals',
+            [ManagerAppraisalController::class, 'index']
+        )->name('manager-appraisals.index');
+
+        Route::get(
+            '/manager-appraisals/{userAppraisal}',
+            [ManagerAppraisalController::class, 'show']
+        )->name('manager-appraisals.show');
+    });
 
 
     Route::post(
@@ -1435,7 +1494,7 @@ Route::middleware(['auth'])->group(function () {
 
 
     Route::resource('rating-master', RatingMasterController::class)
-    ->except(['show']);
+        ->except(['show']);
 
     Route::resource('kpi-templates', KpiTemplateController::class)
         ->except(['show']);
@@ -1459,145 +1518,151 @@ Route::middleware(['auth'])->group(function () {
     //         ->only(['index', 'edit', 'update']);
 
     //         //call user 
-            
+
     //      Route::resource('call-reviewer-user-access', CallReviewerUserAccessController::class );
 
-        // Settings 
-        // Route::group(['prefix' => 'settings', 'as' => 'settings.'], function () {
+    // Settings 
+    // Route::group(['prefix' => 'settings', 'as' => 'settings.'], function () {
 
-        //     Route::get('/', [SettingsController::class, 'index'])->name('index');
+    //     Route::get('/', [SettingsController::class, 'index'])->name('index');
 
-        //     Route::resource('system-settings', SystemSettingController::class)->except(['create', 'edit', 'show']);
-        // });
+    //     Route::resource('system-settings', SystemSettingController::class)->except(['create', 'edit', 'show']);
     // });
-    
-    
-    
-    
+    // });
+
+
+
+
     Route::middleware(['tenant', 'auth'])->group(function () {
-        
-        
-        
-        
-        
+
+
+
+
+
         Route::resource('branches', BranchController::class);
-        
-        
-        
-        
-
-    // Aapke existing routes yahan hain
 
 
-    // Branch Transfer Request CRUD Routes
-    Route::get('/branch-transfer-requests',
-        [BranchTransferRequestController::class, 'index']
-    )->name('branch-transfer-requests.index');
 
-    Route::get('/branch-transfer-requests/create',
-        [BranchTransferRequestController::class, 'create']
-    )->name('branch-transfer-requests.create');
 
-    Route::post('/branch-transfer-requests',
-        [BranchTransferRequestController::class, 'store']
-    )->name('branch-transfer-requests.store');
 
-    Route::get('/branch-transfer-requests/{branchTransferRequest}/edit',
-        [BranchTransferRequestController::class, 'edit']
-    )->name('branch-transfer-requests.edit');
+        // Aapke existing routes yahan hain
 
-    Route::put('/branch-transfer-requests/{branchTransferRequest}',
-        [BranchTransferRequestController::class, 'update']
-    )->name('branch-transfer-requests.update');
 
-    Route::get('/branch-transfer-requests/{branchTransferRequest}',
-        [BranchTransferRequestController::class, 'show']
-    )->name('branch-transfer-requests.show');
+        // Branch Transfer Request CRUD Routes
+        Route::get(
+            '/branch-transfer-requests',
+            [BranchTransferRequestController::class, 'index']
+        )->name('branch-transfer-requests.index');
 
-    Route::post('/branch-transfer-requests/{branchTransferRequest}/approve',
-        [BranchTransferRequestController::class, 'approve']
-    )->name('branch-transfer-requests.approve');
+        Route::get(
+            '/branch-transfer-requests/create',
+            [BranchTransferRequestController::class, 'create']
+        )->name('branch-transfer-requests.create');
 
-    Route::post('/branch-transfer-requests/{branchTransferRequest}/reject',
-        [BranchTransferRequestController::class, 'reject']
-    )->name('branch-transfer-requests.reject');
+        Route::post(
+            '/branch-transfer-requests',
+            [BranchTransferRequestController::class, 'store']
+        )->name('branch-transfer-requests.store');
 
-    Route::post('/branch-transfer-requests/{branchTransferRequest}/cancel',
-        [BranchTransferRequestController::class, 'cancel']
-    )->name('branch-transfer-requests.cancel');
+        Route::get(
+            '/branch-transfer-requests/{branchTransferRequest}/edit',
+            [BranchTransferRequestController::class, 'edit']
+        )->name('branch-transfer-requests.edit');
 
-    Route::delete('/branch-transfer-requests/{branchTransferRequest}',
-        [BranchTransferRequestController::class, 'destroy']
-    )->name('branch-transfer-requests.destroy');
+        Route::put(
+            '/branch-transfer-requests/{branchTransferRequest}',
+            [BranchTransferRequestController::class, 'update']
+        )->name('branch-transfer-requests.update');
 
-});
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+        Route::get(
+            '/branch-transfer-requests/{branchTransferRequest}',
+            [BranchTransferRequestController::class, 'show']
+        )->name('branch-transfer-requests.show');
+
+        Route::post(
+            '/branch-transfer-requests/{branchTransferRequest}/approve',
+            [BranchTransferRequestController::class, 'approve']
+        )->name('branch-transfer-requests.approve');
+
+        Route::post(
+            '/branch-transfer-requests/{branchTransferRequest}/reject',
+            [BranchTransferRequestController::class, 'reject']
+        )->name('branch-transfer-requests.reject');
+
+        Route::post(
+            '/branch-transfer-requests/{branchTransferRequest}/cancel',
+            [BranchTransferRequestController::class, 'cancel']
+        )->name('branch-transfer-requests.cancel');
+
+        Route::delete(
+            '/branch-transfer-requests/{branchTransferRequest}',
+            [BranchTransferRequestController::class, 'destroy']
+        )->name('branch-transfer-requests.destroy');
+    });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     /*
 |--------------------------------------------------------------------------
 | Call Review Routes
 |--------------------------------------------------------------------------
 */
 
-// Admin + Employee → ONLY Call Log
-Route::middleware('role:admin,employee,contractor')->group(function () {
-    Route::resource('leave-requests', LeaveRequestController::class);
+    // Admin + Employee → ONLY Call Log
+    Route::middleware('role:admin,employee,contractor')->group(function () {
+        Route::resource('leave-requests', LeaveRequestController::class);
 
-    // Call Log
-    Route::get('/reviews', [ReviewController::class, 'index'])
-        ->name('reviews.index');
+        // Call Log
+        Route::get('/reviews', [ReviewController::class, 'index'])
+            ->name('reviews.index');
+    });
 
-    
-});
+    // ONLY ADMIN
+    Route::middleware('role:admin')->group(function () {
 
+        // Export Excel
+        Route::get('/reviews/export-excel', [ReviewController::class, 'exportExcel'])
+            ->name('reviews.export.excel');
 
-// ONLY ADMIN
-Route::middleware('role:admin')->group(function () {
+        // Export PDF
+        Route::get('/reviews/export-pdf', [ReviewController::class, 'exportPdf'])
+            ->name('reviews.export.pdf');
 
-    // Export Excel
-    Route::get('/reviews/export-excel', [ReviewController::class, 'exportExcel'])
-        ->name('reviews.export.excel');
+        // History
+        Route::get('/reviews/history/{id}', [ReviewController::class, 'history'])
+            ->name('reviews.history');
 
-    // Export PDF
-    Route::get('/reviews/export-pdf', [ReviewController::class, 'exportPdf'])
-        ->name('reviews.export.pdf');
+        // Save Note
+        Route::post('/reviews/save-note', [ReviewController::class, 'saveNote'])
+            ->name('reviews.saveNote');
 
-    // History
-    Route::get('/reviews/history/{id}', [ReviewController::class, 'history'])
-        ->name('reviews.history');
+        // Call Review Settings
+        Route::resource('call-review-settings', CallReviewSettingController::class)
+            ->only(['index', 'edit', 'update']);
 
-    // Save Note
-    Route::post('/reviews/save-note', [ReviewController::class, 'saveNote'])
-        ->name('reviews.saveNote');
+        // Reviewer User Access
+        Route::resource(
+            'call-reviewer-user-access',
+            CallReviewerUserAccessController::class
+        );
 
-    // Call Review Settings
-    Route::resource('call-review-settings', CallReviewSettingController::class)
-        ->only(['index', 'edit', 'update']);
-
-    // Reviewer User Access
-    Route::resource(
-        'call-reviewer-user-access',
-        CallReviewerUserAccessController::class
-    );
-
-    // Review Call Report
-Route::get('/reviews/call_activity_report',
-    [ReviewCallReportController::class, 'index']
-)->name('reviews.call_activity_report.index');
-
-});
+        // Review Call Report
+        Route::get(
+            '/reviews/call_activity_report',
+            [ReviewCallReportController::class, 'index']
+        )->name('reviews.call_activity_report.index');
+    });
 
     /*
     |--------------------------------------------------------------------------
@@ -1613,13 +1678,13 @@ Route::get('/reviews/call_activity_report',
 
         Route::put('/tools-master', [ToolsMasterController::class, 'update'])
             ->name('tools-master.update');
-            
-            // Customer Setting Routes
-Route::get('/customer-setting', [CustomerSettingController::class, 'edit'])
-    ->name('customer-setting.edit');
 
-Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
-    ->name('customer-setting.update');
+        // Customer Setting Routes
+        Route::get('/customer-setting', [CustomerSettingController::class, 'edit'])
+            ->name('customer-setting.edit');
+
+        Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
+            ->name('customer-setting.update');
     });
 
 
@@ -1725,13 +1790,13 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
 
 
 
-    
+
     //     Route::get(
     //         '/tasks-kanban',
     //         [TaskController::class, 'kanban']
     //     )->name('tasks.kanban');
-    
-    
+
+
     //     /*
     // |--------------------------------------------------------------------------
     // | GET SINGLE TASK FOR KANBAN
@@ -1741,8 +1806,8 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
     //         '/tasks/{id}/kanban-task',
     //         [TaskController::class, 'kanbanTask']
     //     )->name('tasks.kanban.task');
-    
-    
+
+
     //     /*
     // |--------------------------------------------------------------------------
     // | ADD REMARK - MULTIPLE REMARKS ALLOWED
@@ -1752,21 +1817,21 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
     //         '/tasks/{id}/kanban-remark',
     //         [TaskController::class, 'kanbanRemark']
     //     )->name('tasks.kanban.remark');
-    
-    
+
+
     //     /*
     // |--------------------------------------------------------------------------
     // | THREE DOT - UPDATE TASK DETAILS
     // |--------------------------------------------------------------------------
     // */
-    
-    
+
+
     //     Route::post(
     //         '/tasks/{id}/kanban-update',
     //         [TaskController::class, 'kanbanUpdate']
     //     )->name('tasks.kanban.update');
-    
-    
+
+
     //     /*
     // |--------------------------------------------------------------------------
     // | DRAG & DROP STATUS
@@ -1848,18 +1913,18 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
 
 
     Route::resource('teams', TeamController::class);
-     Route::resource('designation-master', DesignationMasterController::class);
- 
- 
-    
+    Route::resource('designation-master', DesignationMasterController::class);
+
+
+
     // Destop setting
- 
+
     Route::middleware('role:admin')->group(function () {
         Route::resource('desktop-settings', DesktopSettingController::class)
             ->only(['index', 'show', 'edit', 'update']);
     });
-    
-    
+
+
     /*
 |--------------------------------------------------------------------------
 | OFFBOARDING TASK TEMPLATES
@@ -1920,9 +1985,9 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
 */
 
     Route::middleware('auth')->group(function () {
-        
+
         Route::post('/chatboard/send', [ChatboardController::class, 'send'])
-    ->name('chatboard.send');
+            ->name('chatboard.send');
         Route::get(
             'user-resignations/{id}/approval',
             [UserResignationController::class, 'approvalPage']
@@ -1938,13 +2003,13 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
             [UserResignationController::class, 'reject']
         )->name('user-resignations.reject');
     });
-    
+
     /*
     |--------------------------------------------------------------------------
     | Service Desk
     |--------------------------------------------------------------------------
     */
-    
+
     Route::middleware('role:admin,manager')->group(function () {
         Route::resource('categories', CategoryController::class);
         Route::resource('sub-categories', SubCategoryController::class);
@@ -1953,7 +2018,7 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
         Route::resource('sla-policies', SlaPolicyController::class);
         Route::resource('group-types', GroupTypeController::class);
     });
-    
+
     Route::middleware('role:admin,employee,customer,contractor')->group(function () {
         Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
         Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
@@ -1966,7 +2031,7 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
         Route::get('/tickets/attachments/{id}/download', [TicketController::class, 'downloadAttachment'])->name('tickets.attachments.download');
         Route::resource('watchers', WatcherController::class)->only(['index', 'store', 'destroy']);
     });
-        Route::prefix('mdm')->name('mdm.')->group(function () {
+    Route::prefix('mdm')->name('mdm.')->group(function () {
         Route::get('/enrollment', [MdmEnrollmentController::class, 'index'])->name('enrollment.index');
         Route::post('/enrollment/generate', [MdmEnrollmentController::class, 'generate'])->name('enrollment.generate');
         Route::get('/devices/{device}/heartbeat', [MdmEnrollmentController::class, 'getHeartbeat'])->name('devices.heartbeat');
@@ -1974,7 +2039,7 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
         Route::get('/devices/{device}/commands', [MdmEnrollmentController::class, 'getCommands'])->name('devices.commands.index');
         Route::post('/devices/{device}/commands', [MdmEnrollmentController::class, 'sendCommand'])->name('devices.commands.send');
         Route::post('/devices/{device}/commands/{command}/ack', [MdmEnrollmentController::class, 'ackCommand'])->name('devices.commands.ack');
- 
+
         // MDM Command Line & Remote Management Admin Panel
         Route::get('/commands', [DeviceCommandAdminController::class, 'index'])->name('commands.index');
         Route::post('/commands/dispatch', [DeviceCommandAdminController::class, 'dispatchCommand'])->name('commands.dispatch');
@@ -1984,7 +2049,6 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
         Route::post('/commands/{command}/ack', [DeviceCommandAdminController::class, 'ackCommand'])->name('commands.ack');
         Route::post('/commands/cli-execute', [DeviceCommandAdminController::class, 'cliExecute'])->name('commands.cli');
     });
- 
 });
 
 
@@ -2020,8 +2084,8 @@ Route::put('/customer-setting', [CustomerSettingController::class, 'update'])
 
 // Public route: Guest aur logged-in users dono message bhej sakte hain.
 
-    
-    Route::post(
+
+Route::post(
     '/chatboard/sales-modules',
     [ChatboardController::class, 'getSalesModules']
 )->name('chatboard.sales-modules');
@@ -2067,11 +2131,11 @@ Route::post('/request-demo', [FrontendController::class, 'submitRequestDemo'])->
 */
 
 
-    Route::prefix('mdm')->name('mdm.')->group(function () {
-        Route::get('/enrollment', [MdmEnrollmentController::class, 'index'])->name('enrollment.index');
-        Route::post('/enrollment/generate', [MdmEnrollmentController::class, 'generate'])->name('enrollment.generate');
-        Route::delete('/enrollment/{enrollmentToken}', [MdmEnrollmentController::class, 'destroy'])->name('enrollment.destroy');
-    });
+Route::prefix('mdm')->name('mdm.')->group(function () {
+    Route::get('/enrollment', [MdmEnrollmentController::class, 'index'])->name('enrollment.index');
+    Route::post('/enrollment/generate', [MdmEnrollmentController::class, 'generate'])->name('enrollment.generate');
+    Route::delete('/enrollment/{enrollmentToken}', [MdmEnrollmentController::class, 'destroy'])->name('enrollment.destroy');
+});
 
 Route::middleware('guest')->group(function () {
 
@@ -2111,41 +2175,41 @@ Route::middleware('guest')->group(function () {
     Route::get('/{customer_code?}', function () {
         return view('landing.index');
     })->name('home');
-    
+
     Route::get('/sitemap.xml', function () {
-    $routes = [
-        'landing.home',
-        'landing.features',
-        'landing.about',
-        'landing.blogs',
-        'landing.blog.employee-attendance',
-        'landing.contact',
-        'landing.request-demo',
-        'landing.privacy-policy',
-        'landing.terms-conditions',
-        'landing.attendance-management',
-        'landing.geo-fencing',
-        'landing.face-recognition',
-        'landing.attendance-history-reports',
-        'landing.employee-leave-management',
-        'landing.employee-working-hours',
-        'landing.employee-payroll-management',
-        'landing.employee-attendance-email-notifications',
-    ];
+        $routes = [
+            'landing.home',
+            'landing.features',
+            'landing.about',
+            'landing.blogs',
+            'landing.blog.employee-attendance',
+            'landing.contact',
+            'landing.request-demo',
+            'landing.privacy-policy',
+            'landing.terms-conditions',
+            'landing.attendance-management',
+            'landing.geo-fencing',
+            'landing.face-recognition',
+            'landing.attendance-history-reports',
+            'landing.employee-leave-management',
+            'landing.employee-working-hours',
+            'landing.employee-payroll-management',
+            'landing.employee-attendance-email-notifications',
+        ];
 
-    $xml  = '<' . '?xml version="1.0" encoding="UTF-8"?>' . "\n";
-    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        $xml  = '<' . '?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 
-    foreach ($routes as $name) {
-        $xml .= '  <url><loc>' . e(route($name)) . '</loc></url>' . "\n";
-    }
+        foreach ($routes as $name) {
+            $xml .= '  <url><loc>' . e(route($name)) . '</loc></url>' . "\n";
+        }
 
-    $xml .= '</urlset>';
+        $xml .= '</urlset>';
 
-    return response($xml, 200)
-        ->header('Content-Type', 'application/xml; charset=UTF-8');
-})->name('sitemap');
+        return response($xml, 200)
+            ->header('Content-Type', 'application/xml; charset=UTF-8');
+    })->name('sitemap');
 
-   // Public Standalone Mobile Player Web Route (No login required - token/signature secured for Mobile WebView)
+    // Public Standalone Mobile Player Web Route (No login required - token/signature secured for Mobile WebView)
     Route::get('/uniview/livestream/player/{userId}', [PulseLivestreamApiController::class, 'mobileWebPlayer'])->name('uniview.livestream.player');
 });

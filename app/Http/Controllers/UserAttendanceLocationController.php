@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\AttendanceLocation;
 use App\Models\UserAttendanceLocation;
+use App\Models\ShiftSchedule;
 use Illuminate\Http\Request;
 
 class UserAttendanceLocationController extends Controller
@@ -17,7 +18,8 @@ class UserAttendanceLocationController extends Controller
 
         $query = UserAttendanceLocation::with([
             'user',
-            'attendanceLocation'
+            'attendanceLocation',
+            'shiftSchedule'
         ]);
 
         if ($locationId) {
@@ -77,11 +79,14 @@ class UserAttendanceLocationController extends Controller
             ->orderBy('name')
             ->get();
 
+        $shifts = ShiftSchedule::orderBy('shift_schedule')->get();
+
         return view(
             'user_attendance_locations.create',
             compact(
                 'users',
-                'location'
+                'location',
+                'shifts'
             )
         );
     }
@@ -91,12 +96,14 @@ class UserAttendanceLocationController extends Controller
         $request->validate([
             'user_id' => 'required|exists:users,id',
             'attendance_location_id' => 'required|exists:attendance_locations,id',
+            'shift_schedule_id' => 'required|exists:shift_schedules,id',
             'status' => 'required|in:active,inactive',
         ]);
 
         UserAttendanceLocation::create([
             'user_id' => $request->user_id,
             'attendance_location_id' => $request->attendance_location_id,
+            'shift_schedule_id' => $request->shift_schedule_id,
             'status' => $request->status,
             'created_by' => auth()->id(),
         ]);
@@ -136,12 +143,15 @@ class UserAttendanceLocationController extends Controller
 
         $location = $userAttendanceLocation->attendanceLocation;
 
+        $shifts = ShiftSchedule::orderBy('shift_schedule')->get();
+
         return view(
             'user_attendance_locations.edit',
             compact(
                 'userAttendanceLocation',
                 'users',
-                'location'
+                'location',
+                'shifts'
             )
         );
     }
@@ -153,12 +163,14 @@ class UserAttendanceLocationController extends Controller
         $request->validate([
             'user_id' => 'required|exists:users,id',
             'attendance_location_id' => 'required|exists:attendance_locations,id',
+            'shift_schedule_id' => 'required|exists:shift_schedules,id',
             'status' => 'required|in:active,inactive',
         ]);
 
         $userAttendanceLocation->update([
             'user_id' => $request->user_id,
             'attendance_location_id' => $request->attendance_location_id,
+            'shift_schedule_id' => $request->shift_schedule_id,
             'status' => $request->status,
             'updated_by' => auth()->id(),
         ]);

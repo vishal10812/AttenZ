@@ -30,7 +30,7 @@
 
                     <div class="hero-buttons">
 
-                        <a href="#" class="primary-btn">
+                        <a href="{{ route('login', ['customer_code' => 'uni']) }}" class="primary-btn">
                             Start Managing
                             <i class="fa-solid fa-arrow-right"></i>
                         </a>
@@ -61,7 +61,7 @@
                             <div class="dashboard-body">
 
                                 <div class="welcome-box">
-                                    <h4 style="color:black">Good Morning, Admin 👋</h4>
+                                    <h4>Good Morning, Admin 👋</h4>
                                     <p>Here's what's happening with your workforce today.</p>
                                 </div>
 

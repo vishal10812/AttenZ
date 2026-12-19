@@ -2,28 +2,41 @@
 
 @section('title', 'Create Payroll Run')
 
+@push('styles')
+    <style>
+        .pr-form-hero {
+            position: relative; overflow: hidden; border-radius: 20px;
+            background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 54%, #2563eb 100%);
+            border: 1px solid rgba(147, 197, 253, 0.22);
+            padding: 22px 26px; color: #ffffff;
+            box-shadow: 0 14px 32px rgba(30, 58, 138, 0.2); margin-bottom: 18px;
+        }
+    </style>
+@endpush
+
 @section('content')
 
-    <div class="container-fluid">
+    <div class="container-fluid py-2" style="max-width: 1460px;">
 
-        {{-- Header --}}
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        {{-- Hero Header --}}
+        <div class="pr-form-hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2"
+                        style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); font-size: 12px; font-weight: 600;">
+                        <i class="fa-solid fa-money-check-dollar"></i> Monthly Payroll Processing
+                    </span>
+                    <h4 class="mb-1 fw-bold text-white">Create Payroll Run</h4>
+                    <p class="mb-0" style="color: rgba(226, 232, 240, 0.85); font-size: 13px;">
+                        Calculate and generate employee payroll for a payroll period
+                    </p>
+                </div>
 
-            <div>
-                <h4 class="mb-0">Create Payroll Run</h4>
-
-                <small class="text-muted">
-                    Create employee payroll for a payroll period
-                </small>
+                <a href="{{ route('payroll-runs.index') }}"
+                    class="btn btn-light fw-semibold px-3 py-2 rounded-3 text-primary shadow-sm">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
             </div>
-
-            <a href="{{ route('payroll-runs.index') }}" class="btn btn-secondary">
-
-                <i class="fa fa-arrow-left me-1"></i>
-                Back
-
-            </a>
-
         </div>
 
 

@@ -7,59 +7,157 @@
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
 
 <style>
+    /* Enterprise Timesheet Create UI */
+    .ts-page-wrap {
+        max-width: 1460px;
+        margin: 0 auto;
+        padding: 10px 4px 28px;
+    }
+
+    .ts-header-card {
+        background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 55%, #2563eb 100%);
+        border-radius: 18px;
+        padding: 20px 26px;
+        color: #ffffff;
+        box-shadow: 0 10px 28px rgba(30, 58, 138, 0.18);
+        margin-bottom: 18px;
+    }
+
+    .ts-header-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        color: #ffffff;
+        flex-shrink: 0;
+    }
+
+    .ts-back-btn {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 7px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.15s ease;
+    }
+
+    .ts-back-btn:hover {
+        background: rgba(255, 255, 255, 0.24);
+        color: #ffffff;
+    }
+
+    .ts-main-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+    .ts-week-toolbar {
+        background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+        border: 1px solid #dbeafe;
+        border-radius: 14px;
+        padding: 16px 20px;
+        margin-bottom: 22px;
+    }
+
+    .ts-week-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #ffffff;
+        border: 1px solid #bfdbfe;
+        border-radius: 10px;
+        padding: 7px 14px;
+        font-size: 13px;
+        color: #334155;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.06);
+    }
+
     /* Searchable NaukriMitr task dropdown */
     .task-row .select2-container {
         width: 100% !important;
     }
 
     .task-row .select2-container--default .select2-selection--single {
-        height: 38px;
-        border: 1px solid #dee2e6;
-        border-radius: 7px;
+        height: 40px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
         display: flex;
         align-items: center;
+        background: #ffffff;
     }
 
     .task-row .select2-container--default .select2-selection--single .select2-selection__rendered {
-        line-height: 36px;
+        line-height: 38px;
         padding-left: 12px;
         padding-right: 30px;
-        font-size: 14px;
-        color: #343a40;
+        font-size: 13.5px;
+        color: #1e293b;
     }
 
     .task-row .select2-container--default .select2-selection--single .select2-selection__arrow {
-        height: 36px;
+        height: 38px;
         right: 6px;
     }
 
     .task-row .select2-container--default.select2-container--focus .select2-selection--single,
     .task-row .select2-container--default.select2-container--open .select2-selection--single {
-        border-color: #86b7fe;
-        box-shadow: 0 0 0 .15rem rgba(13, 110, 253, .10);
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
     .select2-dropdown {
-        border-color: #86b7fe;
-        border-radius: 7px;
+        border-color: #93c5fd;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.10);
     }
 
     .select2-search--dropdown .select2-search__field {
         padding: 7px 10px;
-        border: 1px solid #dee2e6;
-        border-radius: 5px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
         outline: none;
     }
 
     .select2-results__option {
-        font-size: 14px;
+        font-size: 13.5px;
+    }
+
+    .task-row .form-control,
+    .task-row .form-select {
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        font-size: 13.5px;
+        color: #1e293b;
+        min-height: 40px;
+    }
+
+    .task-row .form-control:focus,
+    .task-row .form-select:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
     .working-time-label {
-        font-size: 13px;
-        font-weight: 600;
-        color: #495057;
-        margin-bottom: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #475569;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 5px;
     }
 
     .working-time-box {
@@ -76,75 +174,113 @@
 
     .time-field select {
         width: 100%;
-        height: 38px;
+        height: 40px;
         padding: 0 38px 0 12px;
-        border: 1px solid #dee2e6;
-        border-radius: 7px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
         background-color: #fff;
-        font-size: 14px;
-        font-weight: 500;
-        color: #343a40;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #1e293b;
         cursor: pointer;
     }
 
     .time-field select:focus {
-        border-color: #86b7fe;
-        box-shadow: 0 0 0 .15rem rgba(13, 110, 253, .10);
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
         outline: none;
     }
 
     .time-unit {
         position: absolute;
-        right: 28px;
+        right: 26px;
         top: 50%;
         transform: translateY(-50%);
         font-size: 11px;
         font-weight: 700;
-        color: #6c757d;
+        color: #64748b;
         pointer-events: none;
         background: #fff;
     }
 
+    /* Day Cards */
     .day-card {
-        border: 1px solid #e5e7eb !important;
-        border-radius: 8px;
+        border: 1px solid #dbe3ef !important;
+        border-left: 4px solid #2563eb !important;
+        border-radius: 14px !important;
         overflow: hidden;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
+        transition: box-shadow 0.18s ease;
+    }
+
+    .day-card:hover {
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
     }
 
     .day-card .card-header {
-        background: #f8f9fa;
-        padding: 10px 15px;
+        background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);
+        border-bottom: 1px solid #e2e8f0;
+        padding: 12px 16px !important;
+    }
+
+    .day-card .task-container {
+        background: #fbfcfe;
+        padding: 16px;
     }
 
     .task-row {
-        background: #fff;
-        border-color: #e5e7eb !important;
+        background: #ffffff;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        padding: 16px 48px 16px 16px !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
     }
 
     .remove-task {
         cursor: pointer;
         z-index: 5;
+        top: 12px !important;
+        right: 12px !important;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
     }
 
     .remove-task:hover {
-        opacity: .7;
+        background: #fee2e2;
+        opacity: 1;
+        transform: scale(1.05);
+    }
+
+    .add-task {
+        border-radius: 9px;
+        font-weight: 600;
+        padding: 6px 14px;
+        border-style: dashed;
     }
 
     .day-total {
-        font-size: 14px;
-        font-weight: 600;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #1d4ed8;
     }
 
     #weekTotal {
         font-size: 20px;
+        font-weight: 800;
     }
 
     .day-header-inline {
         display: flex;
         align-items: center;
         flex-wrap: nowrap !important;
-        gap: 18px;
-        padding: 10px 14px !important;
+        gap: 14px;
         min-width: 0;
         overflow-x: auto;
         white-space: nowrap;
@@ -154,6 +290,8 @@
         flex: 0 0 auto;
         white-space: nowrap;
         font-size: 14px;
+        font-weight: 700;
+        color: #0f172a;
     }
 
     .attendance-summary {
@@ -162,13 +300,12 @@
         justify-content: center;
         flex: 1 0 auto;
         flex-wrap: nowrap !important;
-        gap: 24px;
+        gap: 10px;
         min-width: max-content;
         margin: 0 !important;
         padding: 0 !important;
         background: transparent;
         border: 0;
-        border-radius: 0;
         white-space: nowrap;
     }
 
@@ -179,19 +316,25 @@
         gap: 6px;
         min-width: max-content;
         white-space: nowrap;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 4px 10px;
     }
 
     .attendance-summary .summary-label {
         color: #64748b;
-        font-size: 14px;
+        font-size: 12px;
+        font-weight: 500;
         display: inline;
         margin: 0;
         white-space: nowrap;
     }
 
     .attendance-summary .summary-value {
-        font-size: 15px;
+        font-size: 12.5px;
         font-weight: 700;
+        color: #0f172a;
         display: inline;
         white-space: nowrap;
     }
@@ -213,17 +356,24 @@
     .day-header-inline .day-total-wrap {
         flex: 0 0 auto;
         white-space: nowrap;
-        font-size: 14px;
+        font-size: 12.5px;
         margin-left: auto;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 8px;
+        padding: 4px 11px;
+        color: #1e40af;
     }
 
     .day-card.effort-exceeded {
         border-color: #dc3545 !important;
+        border-left-color: #dc3545 !important;
     }
 
     .attendance-summary.effort-exceeded {
         background: #fff0f0;
-        border-color: #dc3545;
+        border-radius: 8px;
+        padding: 3px 8px !important;
     }
 
     .effort-limit-message {
@@ -251,65 +401,80 @@
 
     .validation-summary {
         display: none;
-        padding: 12px;
+        padding: 12px 16px;
         margin-bottom: 16px;
         color: #842029;
-        background: #f8d7da;
-        border: 1px solid #f5c2c7;
-        border-radius: 6px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 10px;
+    }
+
+    .ts-footer-bar {
+        background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);
+        border: 1px solid #dbeafe;
+        border-radius: 14px;
+        padding: 14px 20px;
     }
 
     @media (max-width: 767.98px) {
         .day-header-inline {
-            gap: 14px;
+            gap: 10px;
         }
 
         .attendance-summary {
-            gap: 18px;
+            gap: 8px;
         }
     }
 </style>
 
-<div class="container-fluid">
+<div class="container-fluid ts-page-wrap">
 
     @include('partials.message')
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="mb-0 fw-semibold">
-            <i class="fa-solid fa-calendar-week me-2 text-primary"></i>
-            New Weekly Timesheet
-        </h4>
+    <div class="ts-header-card d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <span class="ts-header-icon">
+                <i class="fa-solid fa-calendar-week"></i>
+            </span>
+            <div>
+                <h4 class="mb-0 fw-bold text-white">New Weekly Timesheet</h4>
+                <small style="color: rgba(255,255,255,0.82);">Log daily tasks, project hours, and attendance-aligned work efforts</small>
+            </div>
+        </div>
 
-        <a href="{{ route('timesheets.index') }}"
-           class="btn btn-outline-secondary">
-            <i class="fa fa-arrow-left"></i>
+        <a href="{{ route('timesheets.index') }}" class="ts-back-btn">
+            <i class="fa fa-arrow-left"></i> Back to Timesheets
         </a>
     </div>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body">
+    <div class="card ts-main-card border-0">
+        <div class="card-body p-3 p-md-4">
 
-            <div class="mb-4">
-                <label class="form-label fw-semibold">
-                    Pick any date within the week
-                </label>
+            <div class="ts-week-toolbar d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <label class="form-label fw-semibold text-dark mb-1" style="font-size: 13px;">
+                        Pick any date within the week
+                    </label>
 
-                <div class="d-flex align-items-end gap-2 flex-wrap">
-                    <input type="date"
-                           id="weekPicker"
-                           class="form-control"
-                           style="max-width:300px;">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <input type="date"
+                               id="weekPicker"
+                               class="form-control"
+                               style="width: 220px; border-radius: 9px; border-color: #cbd5e1;">
 
-                    <button type="button"
-                            id="copyPreviousWeek"
-                            class="btn btn-outline-primary">
-                        <i class="fa fa-copy me-1"></i>
-                        Copy from previous week
-                    </button>
+                        <button type="button"
+                                id="copyPreviousWeek"
+                                class="btn btn-outline-primary fw-semibold"
+                                style="border-radius: 9px;">
+                            <i class="fa fa-copy me-1"></i>
+                            Copy from previous week
+                        </button>
+                    </div>
                 </div>
 
-                <div class="text-muted mt-2">
-                    Week: <strong id="weekRange">-</strong>
+                <div class="ts-week-pill">
+                    <i class="fa-regular fa-calendar text-primary"></i>
+                    <span>Selected Week: <strong id="weekRange" class="text-primary">-</strong></span>
                 </div>
             </div>
 
@@ -326,25 +491,25 @@
 
                 <div id="timesheetDays"></div>
 
-                <div class="mb-4">
-                    <label class="form-label fw-semibold">
-                        Overall Remarks
+                <div class="mb-4 mt-3">
+                    <label class="form-label fw-semibold text-dark">
+                        <i class="fa-regular fa-comment-dots text-primary me-1"></i> Overall Remarks
                     </label>
 
                     <textarea name="user_remarks"
                               class="form-control"
+                              style="border-radius: 11px; border-color: #cbd5e1;"
+                              placeholder="Add weekly summary or notes (optional)..."
                               rows="3">{{ old('user_remarks') }}</textarea>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center border-top pt-3 flex-wrap gap-3">
-                    <h5 class="mb-0">
-                        Week Total:
-                        <strong class="text-primary">
-                            <span id="weekTotal">00 H 00 M</span>
-                        </strong>
-                    </h5>
+                <div class="ts-footer-bar d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted fw-semibold">Week Total:</span>
+                        <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-3" id="weekTotal">00 H 00 M</span>
+                    </div>
 
-                    <button type="submit" class="btn btn-success px-4">
+                    <button type="submit" class="btn btn-success fw-semibold px-4 py-2 shadow-sm" style="border-radius: 10px;">
                         <i class="fa-solid fa-save me-1"></i>
                         Save Timesheet
                     </button>
@@ -935,7 +1100,7 @@ const isContractor = @json(auth()->user()->hasRole('contractor'));
                 <i class="fa fa-trash"></i>
             </span>
 
-            <div class="row g-2">
+            <div class="row g-3 align-items-start">
 
                 <div class="col-md-3">
                     <select name="tasks[${day}][project_id][]"
@@ -972,6 +1137,7 @@ const isContractor = @json(auth()->user()->hasRole('contractor'));
                 </div>
 
                 <div class="col-md-4">
+                    <label class="working-time-label">Customer</label>
                     <select name="tasks[${day}][customer_id][]"
                             class="form-select customer-select">
                         ${customerOptions(row.customer_id)}
@@ -979,6 +1145,7 @@ const isContractor = @json(auth()->user()->hasRole('contractor'));
                 </div>
 
                 <div class="col-md-4">
+                    <label class="working-time-label">Request ID</label>
                     <input type="text"
                            name="tasks[${day}][request_id][]"
                            class="form-control"

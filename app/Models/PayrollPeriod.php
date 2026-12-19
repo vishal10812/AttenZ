@@ -19,6 +19,7 @@ class PayrollPeriod extends Model
         'status',
         'processed_by',
         'processed_at',
+        'payroll_days_policy',
         'created_by',
         'updated_by',
     ];

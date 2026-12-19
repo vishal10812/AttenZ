@@ -2,33 +2,65 @@
 
 @section('title', 'Edit Payroll Run')
 
+@push('styles')
+    <style>
+        .pr-form-hero {
+            position: relative; overflow: hidden; border-radius: 20px;
+            background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 54%, #2563eb 100%);
+            border: 1px solid rgba(147, 197, 253, 0.22);
+            padding: 22px 26px; color: #ffffff;
+            box-shadow: 0 14px 32px rgba(30, 58, 138, 0.2); margin-bottom: 18px;
+        }
+    </style>
+@endpush
+
 @section('content')
 
-    <div class="container-fluid">
+    <div class="container-fluid py-2" style="max-width: 1460px;">
 
-        {{-- Header --}}
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        {{-- Hero Header --}}
+        <div class="pr-form-hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2"
+                        style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); font-size: 12px; font-weight: 600;">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit Payroll Run
+                    </span>
+                    <h4 class="mb-1 fw-bold text-white">Edit Payroll Run</h4>
+                    <p class="mb-0" style="color: rgba(226, 232, 240, 0.85); font-size: 13px;">
+                        Update payroll run calculations, adjustments, and approval status
+                    </p>
+                </div>
 
-            <div>
+                <div class="d-flex flex-wrap gap-2">
+                    @if ($payrollRun->status === 'approved')
+                        <form method="POST" action="{{ route('payroll-runs.reverse', $payrollRun->id) }}"
+                            onsubmit="return confirm('Reverse this approved Payroll Run back to Draft for editing?');">
+                            @csrf
+                            <button type="submit" class="btn btn-warning fw-semibold px-3 py-2 rounded-3">
+                                <i class="fa-solid fa-rotate-left me-1"></i>
+                                Reverse to Draft
+                            </button>
+                        </form>
+                    @endif
 
-                <h4 class="mb-0">
-                    Edit Payroll Run
-                </h4>
-
-                <small class="text-muted">
-                    Update payroll run details
-                </small>
-
+                    <a href="{{ route('payroll-runs.index') }}"
+                        class="btn btn-light fw-semibold px-3 py-2 rounded-3 text-primary shadow-sm">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back
+                    </a>
+                </div>
             </div>
-
-            <a href="{{ route('payroll-runs.index') }}" class="btn btn-secondary">
-
-                <i class="fa fa-arrow-left me-1"></i>
-                Back
-
-            </a>
-
         </div>
+
+        @if ($payrollRun->status === 'approved')
+            <div class="alert alert-warning">
+                This Payroll Run is <strong>Approved</strong>. Salary amounts and components are locked—reverse it to Draft to recalculate, or set status to Paid with payment details.
+            </div>
+        @elseif ($payrollRun->status === 'paid')
+            <div class="alert alert-info">
+                This Payroll Run is <strong>Paid</strong> and locked from modifications.
+            </div>
+        @endif
 
 
         {{-- Alerts --}}

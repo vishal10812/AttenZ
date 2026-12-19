@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CallReviewSetting;
+use App\Models\CalllogReviewHistory;
 use App\Models\Review;
 use App\Models\ReviewNotes;
 use App\Models\CallReviewTranscript;
@@ -190,6 +191,7 @@ class CallReviewApiController extends Controller
     // Only add user relation
     $query = Review::with([
         'userOldestNote',
+        'notes',
         'user:id,name'
     ]);
 
@@ -791,8 +793,7 @@ class CallReviewApiController extends Controller
         'requirement_type' => 'nullable|string|max:255',
         'email' => 'nullable|email',
         'review_id' => 'required|exists:reviews,id',
-        'note' => 'nullable|string|max:1000',
-        'note_id' => 'nullable|exists:review_notes,id',
+        'note' => 'required|string|max:1000',
     ]);
 
     $review = Review::findOrFail($request->review_id);
@@ -813,38 +814,16 @@ class CallReviewApiController extends Controller
         $review->update($updateData);
     }
 
-    if (!$request->filled('note_id') && !$request->filled('note')) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Note is required'
-        ], 422);
-    }
-
-    if ($request->note_id) {
-
-        // UPDATE
-        $note = ReviewNotes::where('id', $request->note_id)
-            ->where('review_id', $request->review_id)
-            ->firstOrFail();
-
-        $note->update([
-            'note' => $request->note,
-            'user_id' => $userId,
-        ]);
-
-    } else {
-
-        // CREATE
-        $note = ReviewNotes::create([
-            'review_id' => $request->review_id,
-            'note' => $request->note,
-            'user_id' => $userId,
-        ]);
-    }
+    // ✅ Always create a new note against review_id
+    $note = ReviewNotes::create([
+        'review_id' => $request->review_id,
+        'note' => $request->note,
+        'user_id' => $userId,
+    ]);
 
     return response()->json([
         'success' => true,
-        'message' => 'Note updated successfully',
+        'message' => 'Note saved successfully',
         'data' => [
             'note' => $note,
             'review' => $review
@@ -1361,5 +1340,71 @@ class CallReviewApiController extends Controller
     }
 }
 
- 
+    public function storeCalllogReviewHistory(Request $request)
+    {
+        $user = Auth::user();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+
+        $validated = $request->validate([
+            'review_id' => 'required|integer|exists:reviews,id',
+            'reviwed_by' => 'nullable|integer|exists:users,id',
+            'reviwed_at' => 'nullable|date',
+        ]);
+
+        $history = CalllogReviewHistory::create([
+            'review_id' => $validated['review_id'],
+            'reviwed_by' => $validated['reviwed_by'] ?? $user->id,
+            'reviwed_at' => isset($validated['reviwed_at'])
+                ? Carbon::parse($validated['reviwed_at'])
+                : now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Call log review history saved successfully.',
+            'data' => $history,
+        ], 201);
+    }
+
+    public function getCalllogReviewHistory(Request $request)
+    {
+        $user = Auth::user();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+
+        $query = CalllogReviewHistory::with([
+            'review:id,to_number,from_number,call_date,call_time,type,user_id',
+            'reviewedBy:id,name,email',
+        ]);
+
+        // Admin gets all records; other users get only their own
+        if (!$user->hasRole('admin')) {
+            $query->where('reviwed_by', $user->id);
+        }
+
+        if ($request->filled('review_id')) {
+            $query->where('review_id', (int) $request->review_id);
+        }
+
+        $records = $query->orderByDesc('id')->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Call log review history fetched successfully.',
+            'count' => $records->count(),
+            'data' => $records,
+        ], 200);
+    }
+
 }

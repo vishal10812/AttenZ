@@ -1,1024 +1,1144 @@
 @extends('layouts.app')
 
 @section('title', 'Dashboard | AttenZ')
+@section('breadcrumb', 'Overview')
 
 @push('styles')
 <style>
-    :root {
-        --clr-blue: #2563EB;
-        --clr-green: #16A34A;
-        --clr-red: #DC2626;
-        --clr-purple: #7C3AED;
-        --clr-amber: #F59E0B;
-        --clr-teal: #0D9488;
-        --clr-navy: #1E293B;
-        --clr-slate: #64748B;
+    /* Rich Non-White Dashboard Canvas */
+    .main-content {
+        background:
+            radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.09) 0%, transparent 36%),
+            radial-gradient(circle at 88% 14%, rgba(124, 58, 237, 0.08) 0%, transparent 34%),
+            radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.07) 0%, transparent 40%),
+            linear-gradient(180deg, #eaf0fa 0%, #eef2f9 45%, #e5ecf6 100%) !important;
     }
-    body { background: #F1F5F9; }
 
-    .banner {
-        background: linear-gradient(120deg, #1E3A8A 0%, #1E40AF 45%, #3730A3 100%);
-        border-radius: 18px;
-        color: #fff;
-        padding: 22px 28px;
+    .cmd-wrapper {
+        max-width: 1520px;
+        margin: 0 auto;
     }
-    .banner .mini-stat {
-        background: rgba(255,255,255,.08);
-        border-radius: 12px;
+
+    /* Executive Hero Banner */
+    .cmd-banner {
+        position: relative;
+        overflow: hidden;
+        border-radius: 20px;
+        background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 52%, #2563eb 100%);
+        border: 1px solid rgba(147, 197, 253, 0.22);
+        padding: 26px 30px;
+        color: #ffffff;
+        box-shadow: 0 14px 34px rgba(30, 58, 138, 0.22);
+    }
+
+    .cmd-banner::before {
+        content: "";
+        position: absolute;
+        top: -60px;
+        right: 160px;
+        width: 240px;
+        height: 240px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(96, 165, 250, 0.28) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    .cmd-banner-art {
+        position: absolute;
+        right: 16px;
+        bottom: 0;
+        width: 250px;
+        height: 128px;
+        opacity: 0.28;
+        pointer-events: none;
+    }
+
+    .cmd-role-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #ffffff;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        backdrop-filter: blur(6px);
+    }
+
+    .cmd-live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #4ade80;
+        display: inline-block;
+        box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+        animation: cmdPulse 1.8s infinite;
+    }
+
+    @keyframes cmdPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.55; transform: scale(1.18); }
+    }
+
+    .cmd-btn-primary {
+        background: #ffffff;
+        color: #1d4ed8;
+        border: 1px solid #ffffff;
+        border-radius: 10px;
         padding: 8px 18px;
-        text-align: center;
-        min-width: 90px;
-    }
-    .banner .mini-stat h4 { margin: 0; font-weight: 700; }
-    .banner .mini-stat small { opacity: .75; font-size: .7rem; letter-spacing: .5px; }
-    .banner .btn-light-o {
-        background: rgba(255,255,255,.12);
-        border: 1px solid rgba(255,255,255,.25);
-        color: #fff;
-        font-size: .85rem;
-    }
-    .banner .btn-light-o:hover { background: rgba(255,255,255,.22); color:#fff; }
-    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22C55E; display: inline-block; animation: pulse 1.5s infinite; }
-    @keyframes pulse { 0%{opacity:1} 50%{opacity:.4} 100%{opacity:1} }
-
-    .kpi-card {
-        border: none; border-radius: 16px; color: #fff; padding: 18px 20px;
-        position: relative; overflow: hidden; min-height: 110px;
-    }
-    .kpi-card .kpi-icon {
-        width: 40px; height: 40px; border-radius: 10px;
-        background: rgba(255,255,255,.18);
-        display: flex; align-items: center; justify-content: center;
-        position: absolute; top: 16px; right: 16px; font-size: 1.1rem;
-    }
-    .kpi-card h2 { font-weight: 700; margin: 4px 0 2px; }
-    .kpi-card .kpi-label { font-size: .72rem; letter-spacing: .5px; opacity: .85; text-transform: uppercase; }
-    .kpi-card .kpi-sub { font-size: .78rem; opacity: .9; margin-top: 6px; }
-    .kpi-blue   { background: linear-gradient(135deg, #2563EB, #1D4ED8); }
-    .kpi-green  { background: linear-gradient(135deg, #16A34A, #15803D); }
-    .kpi-red    { background: linear-gradient(135deg, #EF4444, #DC2626); }
-    .kpi-purple { background: linear-gradient(135deg, #8B5CF6, #7C3AED); }
-    .kpi-teal   { background: linear-gradient(135deg, #14B8A6, #0D9488); }
-    .kpi-amber  { background: linear-gradient(135deg, #FBBF24, #F59E0B); }
-
-    .panel { background: #fff; border-radius: 16px; border: 1px solid #EEF1F5; padding: 18px 20px; height: 100%; }
-    .panel-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
-    .panel-head h6 { font-weight: 700; margin-bottom: 2px; }
-    .panel-head small { color: #94A3B8; }
-    .panel-link { color: var(--clr-blue); font-size: .8rem; text-decoration: none; font-weight: 600; white-space: nowrap; }
-
-    .progress-thin { height: 6px; border-radius: 4px; background: #F1F5F9; }
-    .mover-row + .mover-row { margin-top: 14px; }
-    .rank-badge {
-        width: 26px; height: 26px; border-radius: 50%;
-        display: inline-flex; align-items: center; justify-content: center;
-        font-size: .75rem; font-weight: 700; background: #F1F5F9; color: #475569;
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        text-decoration: none;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+        transition: all 0.15s ease;
     }
 
-    .alert-item { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px dashed #EEF1F5; }
-    .alert-item:last-child { border-bottom: none; }
-    .alert-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--clr-red); margin-top: 6px; flex-shrink: 0; }
-
-    .split-tile { border-radius: 12px; padding: 14px; text-align: center; }
-    .split-high   { background: #FEF2F2; color: var(--clr-red); }
-    .split-medium { background: #FFFBEB; color: var(--clr-amber); }
-    .split-low    { background: #EFF6FF; color: var(--clr-blue); }
-
-    .role-badge {
-        display: inline-block; padding: 3px 10px; border-radius: 999px;
-        background: rgba(255,255,255,.15); font-size: .7rem; letter-spacing: .5px;
-        text-transform: uppercase; font-weight: 600;
+    .cmd-btn-primary:hover {
+        background: #eff6ff;
+        color: #1e40af;
+        transform: translateY(-1px);
     }
 
-    .recent-activity-scroll::-webkit-scrollbar {
-        width: 5px;
+    .cmd-btn-outline {
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 10px;
+        padding: 8px 18px;
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        text-decoration: none;
+        backdrop-filter: blur(6px);
+        transition: all 0.15s ease;
     }
-    .recent-activity-scroll::-webkit-scrollbar-track {
-        background: #F1F5F9;
-        border-radius: 4px;
+
+    .cmd-btn-outline:hover {
+        background: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+        transform: translateY(-1px);
     }
-    .recent-activity-scroll::-webkit-scrollbar-thumb {
-        background: #CBD5E1;
-        border-radius: 4px;
+
+    .cmd-date-glass {
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        backdrop-filter: blur(10px);
+        border-radius: 14px;
+        padding: 10px 16px;
+        color: #ffffff;
     }
-    .recent-activity-scroll::-webkit-scrollbar-thumb:hover {
-        background: #94A3B8;
+
+    /* Vibrant Gradient KPI Cards */
+    .cmd-kpi {
+        position: relative;
+        overflow: hidden;
+        border-radius: 18px;
+        padding: 20px 20px;
+        color: #ffffff;
+        height: 100%;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
-    .recent-activity-scroll {
-        scrollbar-width: thin;
-        scrollbar-color: #CBD5E1 #F1F5F9;
+
+    .cmd-kpi::after {
+        content: "";
+        position: absolute;
+        right: -22px;
+        bottom: -26px;
+        width: 105px;
+        height: 105px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.12);
+        pointer-events: none;
+    }
+
+    .cmd-kpi:hover {
+        transform: translateY(-3px);
+    }
+
+    .cmd-kpi-blue {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        box-shadow: 0 10px 24px rgba(37, 99, 235, 0.24);
+    }
+
+    .cmd-kpi-green {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        box-shadow: 0 10px 24px rgba(16, 185, 129, 0.24);
+    }
+
+    .cmd-kpi-red {
+        background: linear-gradient(135deg, #f43f5e 0%, #dc2626 100%);
+        box-shadow: 0 10px 24px rgba(239, 68, 68, 0.24);
+    }
+
+    .cmd-kpi-purple {
+        background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+        box-shadow: 0 10px 24px rgba(124, 58, 237, 0.24);
+    }
+
+    .cmd-kpi-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.20);
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+        backdrop-filter: blur(4px);
+    }
+
+    .cmd-kpi-value {
+        font-size: 30px;
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1.12;
+        margin: 3px 0 4px;
+    }
+
+    .cmd-kpi-label {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.88);
+    }
+
+    .cmd-kpi-sub {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.84);
+    }
+
+    .cmd-kpi-badge {
+        background: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+    }
+
+    /* Colored Tinted Panels */
+    .cmd-panel {
+        border-radius: 18px;
+        padding: 20px 22px;
+        height: 100%;
+        border: 1px solid rgba(203, 213, 225, 0.7);
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .cmd-panel-blue {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #f1f6ff 100%);
+        border-top: 3px solid #2563eb;
+    }
+
+    .cmd-panel-green {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #eefcf5 100%);
+        border-top: 3px solid #10b981;
+    }
+
+    .cmd-panel-red {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #fff4f5 100%);
+        border-top: 3px solid #ef4444;
+    }
+
+    .cmd-panel-sky {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #f0f9ff 100%);
+        border-top: 3px solid #0ea5e9;
+    }
+
+    .cmd-panel-violet {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #f6f2ff 100%);
+        border-top: 3px solid #8b5cf6;
+    }
+
+    .cmd-panel-dark {
+        background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-top: 3px solid #38bdf8;
+        color: #ffffff;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+    }
+
+    .cmd-panel-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .cmd-panel-dark .cmd-panel-title {
+        color: #ffffff;
+    }
+
+    .cmd-panel-sub {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .cmd-panel-dark .cmd-panel-sub {
+        color: #94a3b8;
+    }
+
+    /* Quick Actions (Dark Glass Buttons) */
+    .cmd-quick-btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 11px;
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: rgba(255, 255, 255, 0.07);
+        color: #f1f5f9;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.15s ease;
+    }
+
+    .cmd-quick-btn:hover {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        border-color: rgba(147, 197, 253, 0.45);
+        color: #ffffff;
+        transform: translateX(2px);
+    }
+
+    .cmd-quick-btn .q-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: rgba(56, 189, 248, 0.16);
+        color: #38bdf8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+
+    .cmd-quick-btn:hover .q-icon {
+        background: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+    }
+
+    /* List Rows */
+    .cmd-list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(226, 232, 240, 0.85);
+        background: rgba(255, 255, 255, 0.85);
+        text-decoration: none;
+        color: #0f172a;
+        transition: all 0.15s ease;
+    }
+
+    .cmd-list-row:hover {
+        background: #ffffff;
+        border-color: #93c5fd;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+        color: #0f172a;
+        transform: translateY(-1px);
+    }
+
+    .cmd-icon-box {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+
+    .cmd-donut-wrap {
+        position: relative;
+        width: 158px;
+        height: 158px;
+        flex-shrink: 0;
+    }
+
+    .cmd-donut-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+    }
+
+    .cmd-stat-chip {
+        padding: 6px 10px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(226, 232, 240, 0.85);
+    }
+
+    /* ==================== DARK THEME ==================== */
+    body.dashboard-dark .main-content {
+        background:
+            radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.14) 0%, transparent 36%),
+            radial-gradient(circle at 88% 14%, rgba(124, 58, 237, 0.12) 0%, transparent 34%),
+            linear-gradient(180deg, #070d1a 0%, #0b1324 50%, #080f1d 100%) !important;
+    }
+
+    body.dashboard-dark .navbar {
+        background-color: #0f172a !important;
+        border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+    }
+
+    body.dashboard-dark .navbar .text-dark,
+    body.dashboard-dark .navbar .sidebar-toggle-btn,
+    body.dashboard-dark .navbar #navbarFullscreenBtn,
+    body.dashboard-dark .navbar #dashboardThemeToggle,
+    body.dashboard-dark .navbar #dashboardThemeToggle span,
+    body.dashboard-dark .navbar #notificationDropdownBtn {
+        color: #e2e8f0 !important;
+    }
+
+    body.dashboard-dark .navbar .sidebar-toggle-btn,
+    body.dashboard-dark .navbar #navbarFullscreenBtn,
+    body.dashboard-dark .navbar #dashboardThemeToggle {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border-color: rgba(148, 163, 184, 0.22) !important;
+    }
+
+    body.dashboard-dark .navbar .text-muted {
+        color: #94a3b8 !important;
+    }
+
+    body.dashboard-dark .cmd-panel:not(.cmd-panel-dark) {
+        background: linear-gradient(180deg, #111c33 0%, #0d1629 100%) !important;
+        border-color: rgba(148, 163, 184, 0.16) !important;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    }
+
+    body.dashboard-dark .cmd-panel-title,
+    body.dashboard-dark .cmd-donut-center span,
+    body.dashboard-dark .cmd-stat-chip strong,
+    body.dashboard-dark .cmd-stat-chip span {
+        color: #f1f5f9 !important;
+    }
+
+    body.dashboard-dark .cmd-panel-sub,
+    body.dashboard-dark .cmd-donut-center small,
+    body.dashboard-dark .cmd-list-row .text-muted {
+        color: #94a3b8 !important;
+    }
+
+    body.dashboard-dark .cmd-list-row,
+    body.dashboard-dark .cmd-stat-chip {
+        background: rgba(255, 255, 255, 0.05) !important;
+        border-color: rgba(148, 163, 184, 0.14) !important;
+        color: #e2e8f0 !important;
+    }
+
+    body.dashboard-dark .cmd-list-row:hover {
+        background: rgba(37, 99, 235, 0.16) !important;
+        border-color: rgba(96, 165, 250, 0.4) !important;
+        color: #ffffff !important;
+    }
+
+    body.dashboard-dark #activityRangeSelect {
+        background-color: #0f172a;
+        color: #e2e8f0;
+        border-color: rgba(148, 163, 184, 0.28) !important;
     }
 </style>
 @endpush
 
 @section('content')
-<div class="container-fluid px-4 py-4" style="max-width:1500px;">
+@php
+    $hour = now()->hour;
+    $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+    $user = auth()->user();
+    $isAdminOrHr = in_array($primaryRole, ['admin', 'hr'], true);
+    $isManager = $primaryRole === 'manager';
+    $isEmployee = !$isAdminOrHr && !$isManager;
 
-    {{-- ===================== TOP BANNER ===================== --}}
-    <div class="banner mb-4">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    $bannerTitle = $isAdminOrHr
+        ? 'Attendance Command Center'
+        : ($isManager ? 'Team Attendance Command Center' : 'My Attendance Dashboard');
+
+    $bannerSub = $isAdminOrHr
+        ? 'Real-time workforce overview'
+        : ($isManager ? 'Real-time team overview' : 'Personal attendance overview');
+
+    $donutLabel = $isAdminOrHr ? 'Staff' : ($isManager ? 'Team' : 'Days');
+    $donutCenterValue = $isEmployee
+        ? ($dashboard['myWorkingDaysMonth'] ?? 0)
+        : ($dashboard['totalEmployees'] ?? 0);
+
+    if ($isEmployee) {
+        $empPresent = (int) ($dashboard['myAttendanceThisMonth'] ?? 0);
+        $empLeave   = (int) ($dashboard['myLeaveDaysThisMonth'] ?? 0);
+        $empAbsent  = (int) ($dashboard['myAbsentDaysThisMonth'] ?? 0);
+        $empTotal   = max($empPresent + $empLeave + $empAbsent, 1);
+        $donutPresentCount = $empPresent;
+        $donutAbsentCount  = $empAbsent;
+        $donutLeaveCount   = $empLeave;
+        $donutPresentPct   = (int) round(($empPresent / $empTotal) * 100);
+        $donutAbsentPct    = (int) round(($empAbsent / $empTotal) * 100);
+        $donutLeavePct     = max(0, 100 - $donutPresentPct - $donutAbsentPct);
+    } else {
+        $donutPresentCount = (int) ($dashboard['presentToday'] ?? 0);
+        $donutAbsentCount  = (int) ($dashboard['absentToday'] ?? 0);
+        $donutLeaveCount   = (int) ($dashboard['onLeaveToday'] ?? 0);
+        $donutPresentPct   = (int) ($dashboard['presentPct'] ?? 0);
+        $donutAbsentPct    = (int) ($dashboard['absentPct'] ?? 0);
+        $donutLeavePct     = (int) ($dashboard['onLeavePct'] ?? 0);
+    }
+
+    $upcoming = $dashboard['upcomingEvents'] ?? [];
+    $nextHoliday = $upcoming['nextHoliday'] ?? [];
+@endphp
+
+<div class="cmd-wrapper py-2">
+
+    {{-- ===================== TOP EXECUTIVE HERO BANNER ===================== --}}
+    <div class="cmd-banner mb-4">
+        <svg class="cmd-banner-art d-none d-md-block" viewBox="0 0 240 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 120C45 92 95 82 145 95C185 105 215 88 240 75V120H0Z" fill="#93c5fd"/>
+            <rect x="108" y="34" width="28" height="86" rx="4" fill="#60a5fa"/>
+            <rect x="142" y="16" width="34" height="104" rx="4" fill="#ffffff"/>
+            <rect x="182" y="44" width="26" height="76" rx="4" fill="#60a5fa"/>
+            <rect x="150" y="28" width="6" height="70" rx="2" fill="#1e3a8a"/>
+            <rect x="162" y="28" width="6" height="70" rx="2" fill="#1e3a8a"/>
+        </svg>
+
+        <div class="position-relative d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
-                <div class="d-flex align-items-center gap-2 mb-1" style="opacity:.85; font-size:.85rem;">
-                    <i class="bi bi-sun"></i> Good morning, {{ auth()->user()->name }}
-                    <span class="role-badge ms-2">{{ ucfirst($primaryRole) }}</span>
+                <div class="d-flex align-items-center gap-2 mb-1" style="font-size: 13.5px; color: rgba(255,255,255,0.88);">
+                    <span>{{ $greeting }}, <strong class="text-white">{{ $user->name }}</strong></span>
+                    <span class="cmd-role-pill">{{ strtoupper($primaryRole) }}</span>
                 </div>
 
-                @if($primaryRole === 'admin' || $primaryRole === 'hr')
-                    <h3 class="fw-bold mb-2">Attendance Command Center</h3>
-                    <div class="d-flex align-items-center gap-3" style="font-size:.8rem; opacity:.9;">
-                        <span><span class="live-dot me-1"></span>Live</span>
-                        <span><i class="bi bi-person-check me-1"></i>{{ $dashboard['presentToday'] }} checked-in</span>
-                        <span><i class="bi bi-person-x me-1"></i>{{ $dashboard['notMarked'] }} not marked</span>
-                    </div>
-                @elseif($primaryRole === 'manager')
-                    <h3 class="fw-bold mb-2">Team Attendance Dashboard</h3>
-                    <div class="d-flex align-items-center gap-3" style="font-size:.8rem; opacity:.9;">
-                        <span><span class="live-dot me-1"></span>Live</span>
-                        <span><i class="bi bi-people me-1"></i>{{ $dashboard['presentToday'] }} / {{ $dashboard['totalEmployees'] }} team checked-in</span>
-                        <span><i class="bi bi-person-x me-1"></i>{{ $dashboard['notMarked'] }} absent / not marked</span>
-                    </div>
-                @else
-                    <h3 class="fw-bold mb-2">My Attendance Dashboard</h3>
-                    <div class="d-flex align-items-center gap-3" style="font-size:.8rem; opacity:.9;">
-                        <span><span class="live-dot me-1"></span>Live</span>
+                <h2 class="fw-bold text-white mb-2" style="font-size: 25px; letter-spacing: -0.02em;">
+                    {{ $bannerTitle }}
+                </h2>
+
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3" style="font-size: 12.5px; color: rgba(255,255,255,0.88);">
+                    <span class="d-inline-flex align-items-center gap-1 fw-semibold text-white">
+                        <span class="cmd-live-dot"></span> Live
+                    </span>
+
+                    @if($isEmployee)
                         @if($dashboard['presentToday'])
-                            <span><i class="bi bi-check-circle-fill text-success me-1"></i>Checked in @if($dashboard['myFirstIn']) at {{ \Carbon\Carbon::parse($dashboard['myFirstIn'])->format('h:i A') }} @endif</span>
-                            <span><i class="bi bi-clock me-1"></i>{{ $dashboard['myHoursToday'] }} hrs worked today</span>
+                            <span>• Checked in @if($dashboard['myFirstIn']) at <strong>{{ \Carbon\Carbon::parse($dashboard['myFirstIn'])->format('h:i A') }}</strong>@endif</span>
+                            <span>• {{ $dashboard['myHoursToday'] }} hrs worked today</span>
                         @else
-                            <span><i class="bi bi-exclamation-circle-fill text-warning me-1"></i>Not checked in yet today</span>
+                            <span>• Not checked in yet today</span>
                         @endif
-                    </div>
-                @endif
-            </div>
-
-            <div class="d-flex gap-2 flex-wrap">
-                @if($primaryRole === 'admin' || $primaryRole === 'hr')
-                    <div class="mini-stat"><h4>{{ $dashboard['totalEmployees'] }}</h4><small>TOTAL EMPLOYEES</small></div>
-                    <div class="mini-stat"><h4>{{ $dashboard['presentToday'] }}</h4><small>PRESENT TODAY</small></div>
-                    <div class="mini-stat"><h4>{{ $dashboard['alertsToday'] }}</h4><small>ALERTS TODAY</small></div>
-                    <div class="mini-stat"><h4>{{ $dashboard['onLeaveToday'] }}</h4><small>ON LEAVE</small></div>
-                @elseif($primaryRole === 'manager')
-                    <div class="mini-stat"><h4>{{ $dashboard['totalEmployees'] }}</h4><small>TEAM SIZE</small></div>
-                    <div class="mini-stat"><h4>{{ $dashboard['presentToday'] }}</h4><small>PRESENT TODAY</small></div>
-                    <div class="mini-stat"><h4>{{ $dashboard['alertsToday'] }}</h4><small>TEAM ALERTS</small></div>
-                    <div class="mini-stat"><h4>{{ $dashboard['onLeaveToday'] }}</h4><small>ON LEAVE</small></div>
-                @else
-                    <div class="mini-stat"><h4>{{ $dashboard['myAttendancePct'] }}%</h4><small>ATTENDANCE</small></div>
-                    <div class="mini-stat"><h4>{{ $dashboard['presentToday'] ? 'PRESENT' : 'ABSENT' }}</h4><small>TODAY STATUS</small></div>
-                    <div class="mini-stat"><h4>{{ $dashboard['myPendingLeave'] }}</h4><small>PENDING LEAVE</small></div>
-                    <div class="mini-stat"><h4>{{ $dashboard['myOpenTickets'] }}</h4><small>MY TICKETS</small></div>
-                @endif
-            </div>
-
-            <div class="d-flex gap-2">
-                <a href="{{ route('attendance.index') }}" class="btn btn-light-o btn-sm rounded-pill px-3"><i class="bi bi-clock me-1"></i>Live Log</a>
-                @if($primaryRole === 'admin' || $primaryRole === 'hr')
-                    <a href="{{ route('reports.index') }}" class="btn btn-light btn-sm rounded-pill px-3 fw-semibold"><i class="bi bi-graph-up me-1"></i>Reports</a>
-                @elseif($primaryRole === 'manager')
-                    <a href="{{ route('leave-requests.manager') }}" class="btn btn-light btn-sm rounded-pill px-3 fw-semibold"><i class="bi bi-check2-square me-1"></i>Review Leaves</a>
-                @else
-                    <a href="{{ route('leave-requests.create') }}" class="btn btn-light btn-sm rounded-pill px-3 fw-semibold"><i class="bi bi-calendar-plus me-1"></i>Apply Leave</a>
-                @endif
-            </div>
-        </div>
-    </div>
-
-    {{-- ===================== 4 KPI CARDS ===================== --}}
-    <div class="row g-3 mb-4">
-        {{-- CARD 1 --}}
-        <div class="col-lg-3 col-md-6">
-            <div class="kpi-card kpi-blue">
-                <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
-                @if($primaryRole === 'admin' || $primaryRole === 'hr')
-                    <div class="kpi-label">Total Employees</div>
-                    <h2>{{ $dashboard['totalEmployees'] }}</h2>
-                    <div class="kpi-sub"><i class="bi bi-building"></i> {{ $dashboard['departmentCount'] }} departments &nbsp;|&nbsp; <i class="bi bi-person-badge"></i> {{ $dashboard['roleCount'] }} roles</div>
-                @elseif($primaryRole === 'manager')
-                    <div class="kpi-label">Team Members</div>
-                    <h2>{{ $dashboard['totalEmployees'] }}</h2>
-                    <div class="kpi-sub"><i class="bi bi-person-lines-fill"></i> {{ $dashboard['subordinatesCount'] }} reporting to you &nbsp;|&nbsp; 1 manager (you)</div>
-                @else
-                    <div class="kpi-label">My Attendance (Month)</div>
-                    <h2>{{ $dashboard['myAttendancePct'] }}%</h2>
-                    <div class="kpi-sub"><i class="bi bi-calendar-check"></i> {{ $dashboard['myAttendanceThisMonth'] }} days present this month</div>
-                @endif
-            </div>
-        </div>
-
-        {{-- CARD 2 --}}
-        <div class="col-lg-3 col-md-6">
-            <div class="kpi-card kpi-green">
-                <div class="kpi-icon"><i class="bi bi-person-check-fill"></i></div>
-                @if($primaryRole === 'admin' || $primaryRole === 'hr' || $primaryRole === 'manager')
-                    <div class="kpi-label">Present Today</div>
-                    <h2>{{ $dashboard['presentToday'] }}</h2>
-                    <div class="kpi-sub"><i class="bi bi-clock"></i> {{ $dashboard['onTimeToday'] }} on time &nbsp;|&nbsp; <i class="bi bi-alarm"></i> {{ $dashboard['lateToday'] }} late</div>
-                @else
-                    <div class="kpi-label">Today's Status</div>
-                    <h2>{{ $dashboard['presentToday'] ? 'Present' : 'Not Marked' }}</h2>
-                    <div class="kpi-sub">
-                        @if($dashboard['myFirstIn'])
-                            <i class="bi bi-box-arrow-in-right"></i> Punch in: {{ \Carbon\Carbon::parse($dashboard['myFirstIn'])->format('h:i A') }}
-                        @else
-                            <i class="bi bi-hourglass-split"></i> Awaiting first punch
-                        @endif
-                    </div>
-                @endif
-            </div>
-        </div>
-
-        {{-- CARD 3 --}}
-        <div class="col-lg-3 col-md-6">
-            <div class="kpi-card kpi-red">
-                <div class="kpi-icon" style="cursor: pointer;" id="dashboardKpiBell" title="View latest notifications"><i class="bi bi-bell-fill"></i></div>
-                @if($primaryRole === 'admin' || $primaryRole === 'hr')
-                    <div class="kpi-label">Alerts Today</div>
-                    <h2>{{ $dashboard['alertsToday'] }}</h2>
-                    <div class="kpi-sub"><i class="bi bi-envelope"></i> {{ $dashboard['unresolvedAlerts'] }} unresolved &nbsp;|&nbsp; <i class="bi bi-clock-history"></i> {{ $dashboard['alertsThisWeek'] }} this week</div>
-                @elseif($primaryRole === 'manager')
-                    <div class="kpi-label">Team Alerts</div>
-                    <h2>{{ $dashboard['alertsToday'] }}</h2>
-                    <div class="kpi-sub"><i class="bi bi-envelope"></i> {{ $dashboard['unresolvedAlerts'] }} unresolved &nbsp;|&nbsp; <i class="bi bi-clock-history"></i> {{ $dashboard['alertsThisWeek'] }} this week</div>
-                @else
-                    <div class="kpi-card kpi-amber p-0" style="background:none;">
-                        <div class="kpi-label">Pending Requests</div>
-                        <h2>{{ $dashboard['myPendingLeave'] + $dashboard['myPendingTimesheet'] }}</h2>
-                        <div class="kpi-sub"><i class="bi bi-airplane"></i> {{ $dashboard['myPendingLeave'] }} leaves &nbsp;|&nbsp; <i class="bi bi-clock-history"></i> {{ $dashboard['myPendingTimesheet'] }} timesheets</div>
-                    </div>
-                @endif
-            </div>
-        </div>
-
-        {{-- CARD 4 --}}
-        <div class="col-lg-3 col-md-6">
-            <div class="kpi-card kpi-purple">
-                <div class="kpi-icon"><i class="bi bi-airplane-fill"></i></div>
-                @if($primaryRole === 'admin' || $primaryRole === 'hr')
-                    <div class="kpi-label">On Leave</div>
-                    <h2>{{ $dashboard['onLeaveToday'] }}</h2>
-                    <div class="kpi-sub"><i class="bi bi-calendar-check"></i> {{ $dashboard['leaveApprovedTotal'] }} approved &nbsp;|&nbsp; <i class="bi bi-hourglass-split"></i> {{ $dashboard['leavePendingTotal'] }} pending</div>
-                @elseif($primaryRole === 'manager')
-                    <div class="kpi-label">Team On Leave</div>
-                    <h2>{{ $dashboard['onLeaveToday'] }}</h2>
-                    <div class="kpi-sub"><i class="bi bi-calendar-check"></i> {{ $dashboard['leaveApprovedTotal'] }} approved &nbsp;|&nbsp; <i class="bi bi-hourglass-split"></i> {{ $dashboard['pendingTeamLeaves']->count() }} pending approval</div>
-                @else
-                    <div class="kpi-label">My Open Tickets</div>
-                    <h2>{{ $dashboard['myOpenTickets'] }}</h2>
-                    <div class="kpi-sub"><i class="bi bi-ticket-detailed"></i> Support tickets assigned / open</div>
-                @endif
-            </div>
-        </div>
-    </div>
-
-    {{-- ===================== ATTENDANCE ACTIVITY + STATUS DONUT ===================== --}}
-    <div class="row g-3 mb-4">
-        <div class="col-lg-8">
-            <div class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h6>
-                            @if($primaryRole === 'admin' || $primaryRole === 'hr') Attendance Activity
-                            @elseif($primaryRole === 'manager') Team Attendance Activity
-                            @else My Attendance Activity
-                            @endif
-                        </h6>
-                        <small>
-                            @if($primaryRole === 'employee') Daily hours worked & check-ins · last 7 days
-                            @elseif($primaryRole === 'manager') Team check-ins & total hours · last 7 days
-                            @else Check-ins & hours worked across company · last 7 days
-                            @endif
-                        </small>
-                    </div>
-                    <a href="{{ route('attendance.index') }}" class="panel-link">All records <i class="bi bi-chevron-right"></i></a>
-                </div>
-                <canvas id="attendanceActivityChart" height="90"></canvas>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h6>
-                            @if($primaryRole === 'employee') Monthly Attendance
-                            @elseif($primaryRole === 'manager') Team Status
-                            @else Employee Status
-                            @endif
-                        </h6>
-                        <small>
-                            @if($primaryRole === 'employee') Real-time · {{ $dashboard['myAttendancePct'] }}% attendance
-                            @else Real-time · {{ $dashboard['totalEmployees'] > 0 ? round(($dashboard['presentToday'] / $dashboard['totalEmployees']) * 100) : 0 }}% present
-                            @endif
-                        </small>
-                    </div>
-                </div>
-                <div class="d-flex justify-content-center mb-3">
-                    <div style="max-width:180px;"><canvas id="employeeStatusDonut"></canvas></div>
-                </div>
-
-                @if($primaryRole === 'employee')
-                    @php
-                        $workDays = max($dashboard['myWorkingDaysMonth'], 1);
-                        $pPct = min(round(($dashboard['myAttendanceThisMonth'] / $workDays) * 100), 100);
-                        $aPct = min(round(($dashboard['myAbsentDaysThisMonth'] / $workDays) * 100), 100);
-                        $lPct = min(round(($dashboard['myLeaveDaysThisMonth'] / $workDays) * 100), 100);
-                    @endphp
-                    <div class="mb-2 d-flex justify-content-between small">
-                        <span><i class="bi bi-square-fill text-success me-1" style="font-size:.6rem;"></i>Present Days</span>
-                        <span class="fw-semibold">{{ $dashboard['myAttendanceThisMonth'] }} days ({{ $pPct }}%)</span>
-                    </div>
-                    <div class="progress progress-thin mb-3"><div class="progress-bar bg-success" style="width:{{ $pPct }}%"></div></div>
-
-                    <div class="mb-2 d-flex justify-content-between small">
-                        <span><i class="bi bi-square-fill text-danger me-1" style="font-size:.6rem;"></i>Absent Days</span>
-                        <span class="fw-semibold">{{ $dashboard['myAbsentDaysThisMonth'] }} days ({{ $aPct }}%)</span>
-                    </div>
-                    <div class="progress progress-thin mb-3"><div class="progress-bar bg-danger" style="width:{{ $aPct }}%"></div></div>
-
-                    <div class="mb-2 d-flex justify-content-between small">
-                        <span><i class="bi bi-square-fill text-warning me-1" style="font-size:.6rem;"></i>Approved Leaves</span>
-                        <span class="fw-semibold">{{ $dashboard['myLeaveDaysThisMonth'] }} days ({{ $lPct }}%)</span>
-                    </div>
-                    <div class="progress progress-thin"><div class="progress-bar bg-warning" style="width:{{ $lPct }}%"></div></div>
-                @else
-                    @php
-                        $totalStaff = max($dashboard['totalEmployees'], 1);
-                        $presentPct = round(($dashboard['presentToday'] / $totalStaff) * 100);
-                        $absentPct = round(($dashboard['absentToday'] / $totalStaff) * 100);
-                        $onLeavePct = round(($dashboard['onLeaveToday'] / $totalStaff) * 100);
-                    @endphp
-                    <div class="mb-2 d-flex justify-content-between small">
-                        <span><i class="bi bi-square-fill text-success me-1" style="font-size:.6rem;"></i>Present</span>
-                        <span class="fw-semibold">{{ $dashboard['presentToday'] }} &nbsp;{{ $presentPct }}%</span>
-                    </div>
-                    <div class="progress progress-thin mb-3"><div class="progress-bar bg-success" style="width:{{ $presentPct }}%"></div></div>
-
-                    <div class="mb-2 d-flex justify-content-between small">
-                        <span><i class="bi bi-square-fill text-danger me-1" style="font-size:.6rem;"></i>Absent</span>
-                        <span class="fw-semibold">{{ $dashboard['absentToday'] }} &nbsp;{{ $absentPct }}%</span>
-                    </div>
-                    <div class="progress progress-thin mb-3"><div class="progress-bar bg-danger" style="width:{{ $absentPct }}%"></div></div>
-
-                    <div class="mb-2 d-flex justify-content-between small">
-                        <span><i class="bi bi-square-fill text-warning me-1" style="font-size:.6rem;"></i>On Leave</span>
-                        <span class="fw-semibold">{{ $dashboard['onLeaveToday'] }} &nbsp;{{ $onLeavePct }}%</span>
-                    </div>
-                    <div class="progress progress-thin"><div class="progress-bar bg-warning" style="width:{{ $onLeavePct }}%"></div></div>
-                @endif
-            </div>
-        </div>
-    </div>
-
-    {{-- ===================== TOP PERFORMERS + ISSUES + RECENT ACTIVITY ===================== --}}
-    <div class="row g-3 mb-4">
-        {{-- TOP PERFORMERS CHART: Visible to Employee, Manager, and Admin --}}
-        <div class="col-lg-4">
-            <div class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h6><i class="bi bi-award text-warning me-1"></i> Top Performers</h6>
-                        <small>Company-wide attendance this month</small>
-                    </div>
-                </div>
-
-                @forelse($dashboard['topPerformers'] as $i => $p)
-                    <div class="mover-row">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="d-flex align-items-center gap-2">
-                                <span class="rank-badge">{{ $i + 1 }}</span>
-                                <span class="fw-semibold small">
-                                    {{ $p['name'] }}
-                                    @if(auth()->id() == $p['id'])
-                                        <span class="badge bg-primary rounded-pill ms-1" style="font-size:.65rem;">You</span>
-                                    @endif
-                                </span>
-                            </span>
-                            <span class="text-end">
-                                <div class="fw-semibold small">{{ $p['pct'] }}%</div>
-                                <div class="text-muted" style="font-size:.7rem;">{{ $p['dept'] }}</div>
-                            </span>
-                        </div>
-                        <div class="progress progress-thin"><div class="progress-bar" style="width:{{ $p['pct'] }}%; background:var(--clr-purple);"></div></div>
-                    </div>
-                @empty
-                    <p class="text-muted small mb-0">No attendance records yet this month.</p>
-                @endforelse
-            </div>
-        </div>
-
-        {{-- ATTENDANCE ISSUES BREAKDOWN --}}
-        <div class="col-lg-4">
-            <div class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h6>
-                            @if($primaryRole === 'employee') My Attendance Issues
-                            @elseif($primaryRole === 'manager') Team Issues Breakdown
-                            @else Attendance Issues Breakdown
-                            @endif
-                        </h6>
-                        <small>By type · last 7 days</small>
-                    </div>
-                </div>
-
-                @forelse($dashboard['issueTypes'] as $t)
-                    <div class="mb-2">
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span>{{ $t['name'] }}</span>
-                            <span class="fw-semibold">{{ $t['count'] }}</span>
-                        </div>
-                        <div class="progress progress-thin"><div class="progress-bar" style="width:{{ $t['pct'] }}%; background:#F59E0B;"></div></div>
-                    </div>
-                @empty
-                    <p class="text-muted small mb-0">No issues recorded.</p>
-                @endforelse
-
-                <div class="row g-2 mt-3">
-                    @if($primaryRole === 'employee')
-                        <div class="col-4"><div class="split-tile split-high"><h5 class="fw-bold mb-0">{{ $dashboard['leaveApprovedTotal'] }}</h5><small>Approved</small></div></div>
-                        <div class="col-4"><div class="split-tile split-medium"><h5 class="fw-bold mb-0">{{ $dashboard['myPendingLeave'] }}</h5><small>Pending</small></div></div>
-                        <div class="col-4"><div class="split-tile split-low"><h5 class="fw-bold mb-0">{{ $dashboard['myOpenTickets'] }}</h5><small>Tickets</small></div></div>
                     @else
-                        <div class="col-4"><div class="split-tile split-high"><h5 class="fw-bold mb-0">{{ $dashboard['leaveHigh'] }}</h5><small>High</small></div></div>
-                        <div class="col-4"><div class="split-tile split-medium"><h5 class="fw-bold mb-0">{{ $dashboard['leaveMedium'] }}</h5><small>Medium</small></div></div>
-                        <div class="col-4"><div class="split-tile split-low"><h5 class="fw-bold mb-0">{{ $dashboard['leaveLow'] }}</h5><small>Low</small></div></div>
+                        <span>• {{ $dashboard['presentToday'] }} checked-in</span>
+                        <span>• {{ $dashboard['notMarked'] }} not marked</span>
                     @endif
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    @if($isEmployee)
+                        <a href="{{ route('attendance.index') }}" class="cmd-btn-primary">
+                            <i class="fa-solid fa-fingerprint"></i> Punch In / Out
+                        </a>
+                        <a href="{{ route('leave-requests.index') }}" class="cmd-btn-outline">
+                            <i class="fa-regular fa-calendar-plus"></i> Apply Leave
+                        </a>
+                    @else
+                        <a href="{{ route('attendance-reports.punch-report.index') }}" class="cmd-btn-primary">
+                            <i class="fa-solid fa-tower-broadcast"></i> Live Log
+                        </a>
+                        <a href="{{ route('attendance-reports.reports.daily') }}" class="cmd-btn-outline">
+                            <i class="fa-solid fa-chart-column"></i> Reports
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            <div class="cmd-date-glass d-flex align-items-center gap-3">
+                <div class="cmd-icon-box" style="background: rgba(255,255,255,0.18); color: #ffffff;">
+                    <i class="fa-regular fa-calendar"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-white" style="font-size: 13.5px;">{{ now()->format('D, d M Y') }}</div>
+                    <div style="font-size: 11.5px; color: rgba(255,255,255,0.78);">{{ $bannerSub }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===================== ROW 1: 4 COLORFUL GRADIENT KPI CARDS ===================== --}}
+    <div class="row g-3 mb-4">
+        {{-- KPI 1 --}}
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="cmd-kpi cmd-kpi-blue d-flex align-items-center gap-3">
+                <div class="cmd-kpi-icon">
+                    <i class="fa-solid {{ $isEmployee ? 'fa-calendar-check' : 'fa-users' }}"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="cmd-kpi-label">
+                        {{ $isAdminOrHr ? 'Total Employees' : ($isManager ? 'Team Members' : 'Monthly Attendance') }}
+                    </div>
+                    <div class="cmd-kpi-value">
+                        {{ $isEmployee ? ($dashboard['myAttendancePct'] . '%') : $dashboard['totalEmployees'] }}
+                    </div>
+                    <div class="cmd-kpi-sub text-truncate">
+                        @if($isAdminOrHr)
+                            {{ $dashboard['departmentCount'] }} departments | {{ $dashboard['roleCount'] }} roles
+                        @elseif($isManager)
+                            {{ $dashboard['subordinatesCount'] }} direct reports | {{ $dashboard['departmentCount'] }} dept
+                        @else
+                            {{ $dashboard['myAttendanceThisMonth'] }} / {{ $dashboard['myWorkingDaysMonth'] }} working days
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
 
-        {{-- RECENT ACTIVITY FEED --}}
-        <div class="col-lg-4">
-            <div class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h6>
-                            Recent Activity
-                            <span class="badge bg-danger rounded-pill ms-1">{{ $dashboard['recentActivityTotal'] }}</span>
-                        </h6>
-                        <small>
-                            @if($primaryRole === 'admin') All records today · Live punch feed
-                            @else Present team members · Today
+        {{-- KPI 2 --}}
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="cmd-kpi cmd-kpi-green d-flex align-items-center gap-3">
+                <div class="cmd-kpi-icon">
+                    <i class="fa-solid {{ $isEmployee ? 'fa-clock' : 'fa-circle-check' }}"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <span class="cmd-kpi-label">{{ $isEmployee ? 'Hours Today' : 'Present Today' }}</span>
+                        <span class="cmd-kpi-badge">
+                            @if($isEmployee)
+                                {{ $dashboard['presentToday'] ? 'Checked In' : 'Pending' }}
+                            @else
+                                ↑ {{ $dashboard['presentPct'] ?? 0 }}%
                             @endif
-                        </small>
+                        </span>
+                    </div>
+                    <div class="cmd-kpi-value">
+                        {{ $isEmployee ? ($dashboard['myHoursToday'] . 'h') : $dashboard['presentToday'] }}
+                    </div>
+                    <div class="cmd-kpi-sub text-truncate">
+                        @if($isEmployee)
+                            {{ $dashboard['myFirstIn'] ? 'First In: ' . \Carbon\Carbon::parse($dashboard['myFirstIn'])->format('h:i A') : 'Not punched in yet' }}
+                        @else
+                            {{ $dashboard['onTimeToday'] }} on time | {{ $dashboard['lateToday'] }} late
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- KPI 3 --}}
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="cmd-kpi cmd-kpi-red d-flex align-items-center gap-3">
+                <div class="cmd-kpi-icon">
+                    <i class="fa-solid {{ $isEmployee ? 'fa-hourglass-half' : 'fa-triangle-exclamation' }}"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="cmd-kpi-label">{{ $isEmployee ? 'Pending Requests' : 'Alerts Today' }}</div>
+                    <div class="cmd-kpi-value">
+                        {{ $isEmployee ? ($dashboard['myPendingLeave'] + $dashboard['myPendingTimesheet']) : $dashboard['alertsToday'] }}
+                    </div>
+                    <div class="cmd-kpi-sub text-truncate">
+                        @if($isEmployee)
+                            {{ $dashboard['myPendingLeave'] }} leaves | {{ $dashboard['myPendingTimesheet'] }} timesheets
+                        @else
+                            {{ $dashboard['unresolvedAlerts'] }} unresolved | {{ $dashboard['alertsThisWeek'] }} this week
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- KPI 4 --}}
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="cmd-kpi cmd-kpi-purple d-flex align-items-center gap-3">
+                <div class="cmd-kpi-icon">
+                    <i class="fa-regular fa-calendar-minus"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="cmd-kpi-label">{{ $isEmployee ? 'Leave Days (Month)' : 'On Leave' }}</div>
+                    <div class="cmd-kpi-value">
+                        {{ $isEmployee ? $dashboard['myLeaveDaysThisMonth'] : $dashboard['onLeaveToday'] }}
+                    </div>
+                    <div class="cmd-kpi-sub text-truncate">
+                        @if($isEmployee)
+                            {{ $dashboard['myAbsentDaysThisMonth'] }} absent | {{ $dashboard['myOpenTickets'] }} open tickets
+                        @else
+                            {{ $dashboard['leaveApprovedTotal'] }} approved | {{ $dashboard['leavePendingTotal'] }} pending
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===================== ROW 2: ACTIVITY CHART + STATUS DONUT + QUICK ACTIONS ===================== --}}
+    <div class="row g-3 mb-4">
+        {{-- Attendance Activity --}}
+        <div class="col-12 col-lg-5">
+            <div class="cmd-panel cmd-panel-blue d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h6 class="cmd-panel-title">
+                            <i class="fa-solid fa-chart-line text-primary me-1"></i> Attendance Activity
+                        </h6>
+                        <div class="cmd-panel-sub" id="activityRangeSub">
+                            {{ $isEmployee ? 'Your check-ins & worked hours' : 'Check-ins & hours worked' }} · Last 7 days
+                        </div>
+                    </div>
+                    <select id="activityRangeSelect" class="form-select form-select-sm w-auto rounded-3 border-primary-subtle" style="font-size: 12px;">
+                        <option value="7" selected>Last 7 Days</option>
+                        <option value="14">Last 14 Days</option>
+                        <option value="30">Last 30 Days</option>
+                    </select>
+                </div>
+
+                <div class="flex-grow-1" style="min-height: 210px;">
+                    <canvas id="attendanceActivityChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        {{-- Employee Status Donut --}}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="cmd-panel cmd-panel-green d-flex flex-column">
+                <div class="mb-3">
+                    <h6 class="cmd-panel-title">
+                        <i class="fa-regular fa-user text-success me-1"></i>
+                        {{ $isEmployee ? 'Monthly Attendance Split' : 'Employee Status' }}
+                    </h6>
+                    <div class="cmd-panel-sub">
+                        {{ $isEmployee ? ($dashboard['myAttendancePct'] . '% attendance this month') : ('Real-time · ' . $donutPresentPct . '% present') }}
                     </div>
                 </div>
 
-                <div class="recent-activity-scroll" style="max-height: 330px; overflow-y: auto; padding-right: 6px;">
-                    @forelse($dashboard['recentActivity'] as $r)
-                        <div class="alert-item">
-                            <span class="alert-dot" style="background: {{ $r['type'] === 'checked_in' ? 'var(--clr-green)' : 'var(--clr-red)' }};"></span>
-                            <div class="w-100">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="small fw-semibold">
-                                        {{ $r['emp'] }}
-                                        <span class="{{ $r['type'] === 'checked_in' ? 'text-success' : 'text-danger' }} fw-normal">({{ $r['type'] }})</span>
-                                        @if(!empty($r['tag']))
-                                            <span class="badge bg-light text-dark border ms-1" style="font-size:.65rem;">{{ $r['tag'] }}</span>
-                                        @endif
-                                    </span>
-                                    @if(!empty($r['raw_time']))
-                                        <span class="text-muted" style="font-size:.7rem;">{{ $r['raw_time'] }}</span>
+                <div class="d-flex align-items-center justify-content-between gap-3 flex-grow-1 my-auto">
+                    <div class="cmd-donut-wrap">
+                        <canvas id="employeeStatusDonut"></canvas>
+                        <div class="cmd-donut-center">
+                            <span class="fw-bold text-dark" style="font-size: 24px; line-height: 1.1;">{{ $donutCenterValue }}</span>
+                            <small class="text-muted fw-semibold" style="font-size: 11.5px;">{{ $donutLabel }}</small>
+                        </div>
+                    </div>
+
+                    <div class="flex-grow-1 d-flex flex-column gap-2" style="font-size: 12.5px;">
+                        <div class="cmd-stat-chip d-flex align-items-center justify-content-between">
+                            <span class="d-inline-flex align-items-center gap-2 text-dark fw-medium">
+                                <span class="rounded-circle d-inline-block" style="width:9px; height:9px; background:#10b981;"></span>
+                                Present ({{ $donutPresentCount }})
+                            </span>
+                            <strong class="text-success">{{ $donutPresentPct }}%</strong>
+                        </div>
+                        <div class="cmd-stat-chip d-flex align-items-center justify-content-between">
+                            <span class="d-inline-flex align-items-center gap-2 text-dark fw-medium">
+                                <span class="rounded-circle d-inline-block" style="width:9px; height:9px; background:#ef4444;"></span>
+                                Absent ({{ $donutAbsentCount }})
+                            </span>
+                            <strong class="text-danger">{{ $donutAbsentPct }}%</strong>
+                        </div>
+                        <div class="cmd-stat-chip d-flex align-items-center justify-content-between">
+                            <span class="d-inline-flex align-items-center gap-2 text-dark fw-medium">
+                                <span class="rounded-circle d-inline-block" style="width:9px; height:9px; background:#8b5cf6;"></span>
+                                On Leave ({{ $donutLeaveCount }})
+                            </span>
+                            <strong style="color:#7c3aed;">{{ $donutLeavePct }}%</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Quick Actions (Dark Executive Card) --}}
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="cmd-panel cmd-panel-dark">
+                <div class="mb-3">
+                    <h6 class="cmd-panel-title">
+                        <i class="fa-solid fa-bolt text-info me-1"></i> Quick Actions
+                    </h6>
+                    <div class="cmd-panel-sub">Role shortcuts</div>
+                </div>
+
+                <div class="d-flex flex-column gap-2">
+                    @if($isAdminOrHr)
+                        <a href="{{ route('users.index') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-solid fa-user-plus"></i></span> Add Employee
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                        <a href="{{ route('shift-schedule.index') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-regular fa-calendar-plus"></i></span> Create Shift
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                        <a href="{{ route('payroll-periods.index') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span> Generate Payroll
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                        <a href="{{ route('attendance-reports.reports.daily') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-solid fa-chart-line"></i></span> Attendance Report
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                    @elseif($isManager)
+                        <a href="{{ route('leave-requests.manager') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-solid fa-user-check"></i></span> Approve Leaves
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                        <a href="{{ route('manager.attendance.requests') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-solid fa-pen-to-square"></i></span> Regularize Requests
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                        <a href="{{ route('timesheet-approvals.index') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-regular fa-clock"></i></span> Approve Timesheets
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                        <a href="{{ route('attendance-reports.reports.daily') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-solid fa-chart-line"></i></span> Team Report
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                    @else
+                        <a href="{{ route('attendance.index') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-solid fa-fingerprint"></i></span> Punch In / Out
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                        <a href="{{ route('leave-requests.index') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-regular fa-calendar-plus"></i></span> Apply Leave
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                        <a href="{{ route('timesheets.index') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-regular fa-clock"></i></span> My Timesheets
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                        <a href="{{ route('holidays.index') }}" class="cmd-quick-btn">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="q-icon"><i class="fa-solid fa-umbrella-beach"></i></span> Holiday Calendar
+                            </span>
+                            <i class="fa-solid fa-chevron-right opacity-50" style="font-size:11px;"></i>
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===================== ROW 3: PENDING APPROVALS + RECENT ACTIVITIES + UPCOMING EVENTS ===================== --}}
+    <div class="row g-3">
+        {{-- Pending Approvals (Role-Wise) --}}
+        <div class="col-12 col-lg-4">
+            <div class="cmd-panel cmd-panel-red">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="cmd-panel-title">
+                        <i class="fa-solid fa-hourglass-half text-danger me-1"></i>
+                        {{ $isEmployee ? 'My Pending Items' : 'Pending Approvals' }}
+                    </h6>
+                    <span class="badge rounded-pill bg-danger px-2.5">{{ $dashboard['pendingApprovalsTotal'] ?? 0 }}</span>
+                </div>
+
+                <div class="d-flex flex-column gap-2">
+                    @foreach(($dashboard['pendingApprovals'] ?? []) as $item)
+                        <a href="{{ $item['route'] }}" class="cmd-list-row">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="cmd-icon-box" style="background: {{ $item['bg'] }}; color: {{ $item['color'] }};">
+                                    <i class="{{ $item['icon'] }}"></i>
+                                </span>
+                                <span class="fw-semibold" style="font-size: 13px;">{{ $item['label'] }}</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge rounded-pill {{ $item['count'] > 0 ? 'bg-danger-subtle text-danger' : 'bg-secondary-subtle text-secondary' }}"
+                                    style="font-size: 11.5px;">
+                                    {{ $item['count'] }}
+                                </span>
+                                <i class="fa-solid fa-chevron-right text-muted" style="font-size: 11px;"></i>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- Recent Activities --}}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="cmd-panel cmd-panel-sky">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="cmd-panel-title">
+                        <i class="fa-solid fa-wave-square text-info me-1"></i> Recent Activities
+                    </h6>
+                    <a href="{{ $isEmployee ? route('attendance.index') : route('attendance-reports.punch-report.index') }}"
+                        class="text-decoration-none fw-semibold text-primary" style="font-size: 12px;">
+                        View All
+                    </a>
+                </div>
+
+                <div class="d-flex flex-column gap-2" style="max-height: 215px; overflow-y: auto;">
+                    @forelse(array_slice($dashboard['recentActivity'] ?? [], 0, 6) as $act)
+                        @php
+                            $isCheckIn = ($act['type'] ?? '') === 'checked_in';
+                            $pillClass = $isCheckIn ? 'bg-success-subtle text-success' : 'bg-primary-subtle text-primary';
+                            $pillText  = $isCheckIn ? 'Check-in' : 'Check-out';
+                            $titleText = $isCheckIn ? 'Employee check-in' : 'Employee check-out';
+                        @endphp
+                        <div class="cmd-list-row">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <span class="cmd-icon-box bg-primary-subtle text-primary">
+                                    <i class="fa-regular fa-user"></i>
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-truncate" style="font-size: 13px;">{{ $titleText }}</div>
+                                    <div class="text-muted text-truncate" style="font-size: 11.5px;">
+                                        {{ $act['emp'] ?? 'Employee' }} · {{ $act['raw_time'] ?: ($act['time'] ?? '') }}
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="badge rounded-pill {{ $pillClass }} flex-shrink-0" style="font-size: 11px;">
+                                {{ $pillText }}
+                            </span>
+                        </div>
+                    @empty
+                        <div class="text-center py-4 text-muted small">
+                            <i class="fa-regular fa-clock fs-4 mb-2 d-block opacity-50"></i>
+                            No recent punch activity recorded today.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
+        {{-- Upcoming Events --}}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="cmd-panel cmd-panel-violet">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="cmd-panel-title">
+                        <i class="fa-regular fa-calendar-days me-1" style="color:#7c3aed;"></i> Upcoming Events
+                    </h6>
+                    <a href="{{ route('holidays.index') }}" class="text-decoration-none fw-semibold text-primary"
+                        style="font-size: 12px;">
+                        View All
+                    </a>
+                </div>
+
+                <div class="d-flex flex-column gap-2">
+                    <div class="cmd-list-row">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="cmd-icon-box" style="background: #fdf2f8; color: #db2777;">
+                                <i class="fa-solid fa-cake-candles"></i>
+                            </span>
+                            <div>
+                                <div class="fw-semibold" style="font-size: 13px;">Birthdays</div>
+                                <div class="text-muted" style="font-size: 11.5px;">
+                                    {{ $upcoming['birthdaysThisWeek'] ?? 0 }} employees this week
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cmd-list-row">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="cmd-icon-box bg-primary-subtle text-primary">
+                                <i class="fa-solid fa-award"></i>
+                            </span>
+                            <div>
+                                <div class="fw-semibold" style="font-size: 13px;">Work Anniversaries</div>
+                                <div class="text-muted" style="font-size: 11.5px;">
+                                    {{ $upcoming['anniversariesThisWeek'] ?? 0 }} employees this week
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cmd-list-row">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="cmd-icon-box bg-danger-subtle text-danger">
+                                <i class="fa-solid fa-umbrella-beach"></i>
+                            </span>
+                            <div>
+                                <div class="fw-semibold" style="font-size: 13px;">Holidays</div>
+                                <div class="text-muted" style="font-size: 11.5px;">
+                                    @if(!empty($nextHoliday['name']))
+                                        Next: {{ $nextHoliday['name'] }} · {{ $nextHoliday['date'] }}
+                                    @else
+                                        No upcoming holidays scheduled
                                     @endif
                                 </div>
-                                <div class="text-muted" style="font-size:.72rem;">{{ $r['time'] }}</div>
                             </div>
                         </div>
-                    @empty
-                        <p class="text-muted small mb-0">
-                            @if($primaryRole === 'admin') No punch records recorded today.
-                            @else No team members present yet today.
-                            @endif
-                        </p>
-                    @endforelse
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-
-    {{-- ===================== DAILY ATTENDANCE + LEAVE SPLIT + DEPT/TEAM ATTENDANCE ===================== --}}
-    <div class="row g-3 mb-4">
-        <div class="col-lg-4">
-            <div class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h6>
-                            @if($primaryRole === 'employee') My Daily Attendance
-                            @elseif($primaryRole === 'manager') Team Daily Attendance
-                            @else Daily Attendance
-                            @endif
-                        </h6>
-                        <small>Present & absent · last 7 days</small>
-                    </div>
-                    <a href="{{ route('attendance.index') }}" class="panel-link">Records <i class="bi bi-chevron-right"></i></a>
-                </div>
-                <canvas id="dailyAttendanceChart" height="180"></canvas>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="panel text-center">
-                <div class="panel-head text-start">
-                    <div>
-                        <h6>
-                            @if($primaryRole === 'employee') My Leaves Split
-                            @else Leave Priority Split
-                            @endif
-                        </h6>
-                        <small>
-                            @if($primaryRole === 'employee') Approved vs Pending leaves
-                            @else Pending requests by urgency
-                            @endif
-                        </small>
-                    </div>
-                </div>
-                <div style="max-width:200px; margin:0 auto;"><canvas id="leavePriorityDonut"></canvas></div>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="panel text-center">
-                <div class="panel-head text-start">
-                    <div>
-                        <h6>
-                            @if($primaryRole === 'admin' || $primaryRole === 'hr') Department Attendance
-                            @elseif($primaryRole === 'manager') Team Members Attendance
-                            @else Monthly Summary
-                            @endif
-                        </h6>
-                        <small>
-                            @if($primaryRole === 'admin' || $primaryRole === 'hr') % present per department today
-                            @elseif($primaryRole === 'manager') % attendance per member this month
-                            @else Attendance percentage overview
-                            @endif
-                        </small>
-                    </div>
-                </div>
-                <div style="max-width:200px; margin:0 auto;"><canvas id="deptAttendanceDonut"></canvas></div>
-            </div>
-        </div>
-    </div>
-
-    {{-- ===================== ISSUES ANALYSIS + HOURS WORKED + ROLE PANEL ===================== --}}
-    <div class="row g-3 mb-2">
-        <div class="col-lg-4">
-            <div class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h6>Attendance Issues Analysis</h6>
-                        <small>By count · last 7 days</small>
-                    </div>
-                </div>
-                <canvas id="issuesBar" height="200"></canvas>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="panel">
-                <div class="panel-head">
-                    <div>
-                        <h6>
-                            @if($primaryRole === 'employee') My Hours Worked
-                            @elseif($primaryRole === 'manager') Team Hours Worked
-                            @else Top Employees — Hours Chart
-                            @endif
-                        </h6>
-                        <small>
-                            @if($primaryRole === 'employee') Past 6 days · hours
-                            @else Today · hours worked
-                            @endif
-                        </small>
-                    </div>
-                </div>
-                <canvas id="hoursWorkedBar" height="200"></canvas>
-            </div>
-        </div>
-
-        {{-- 3RD PANEL: ROLE SPECIFIC --}}
-        <div class="col-lg-4">
-            @if($primaryRole === 'admin' || $primaryRole === 'hr')
-                {{-- Admin / HR: Biometric Device Health --}}
-                <div class="panel" style="background: var(--clr-navy); color:#fff;">
-                    <div class="panel-head">
-                        <div><h6 style="color:#fff;">Biometric Device Health</h6><small style="color:#94A3B8;">Overview</small></div>
-                    </div>
-
-                    <div class="d-flex align-items-center gap-3 rounded-3 p-3 mb-2" style="background: rgba(255,255,255,.06);">
-                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:40px;height:40px;background:rgba(255,255,255,.12);">
-                            <i class="bi bi-fingerprint"></i>
-                        </div>
-                        <div><h4 class="fw-bold mb-0">{{ $dashboard['totalDevices'] }}</h4><small style="color:#94A3B8;">Total Devices</small></div>
-                    </div>
-
-                    <div class="d-flex align-items-center gap-3 rounded-3 p-3 mb-2" style="background: rgba(22,163,74,.18);">
-                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:40px;height:40px;background:rgba(34,197,94,.25);">
-                            <i class="bi bi-wifi text-success"></i>
-                        </div>
-                        <div>
-                            <h4 class="fw-bold mb-0">{{ $dashboard['activeDevices'] }} <small class="fs-6 fw-normal" style="color:#86EFAC;">{{ $dashboard['activePct'] }}%</small></h4>
-                            <small style="color:#BBF7D0;">Active · Online Now</small>
-                        </div>
-                    </div>
-
-                    <div class="d-flex align-items-center gap-3 rounded-3 p-3" style="background: rgba(220,38,38,.18);">
-                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:40px;height:40px;background:rgba(239,68,68,.25);">
-                            <i class="bi bi-wifi-off text-danger"></i>
-                        </div>
-                        <div><h4 class="fw-bold mb-0">{{ $dashboard['offlineDevices'] }}</h4><small style="color:#FCA5A5;">Offline Today</small></div>
-                    </div>
-                </div>
-
-            @elseif($primaryRole === 'manager')
-                {{-- Manager: Pending Team Approvals --}}
-                <div class="panel">
-                    <div class="panel-head">
-                        <div>
-                            <h6>Pending Team Approvals</h6>
-                            <small>Subordinates' requests</small>
-                        </div>
-                        <a href="{{ route('leave-requests.manager') }}" class="panel-link">Review all <i class="bi bi-chevron-right"></i></a>
-                    </div>
-
-                    @forelse($dashboard['pendingTeamLeaves'] as $lr)
-                        <div class="alert-item">
-                            <span class="alert-dot" style="background: var(--clr-amber);"></span>
-                            <div class="w-100">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="small fw-semibold">{{ $lr->user->name ?? 'Team Member' }}</span>
-                                    <span class="badge bg-warning text-dark" style="font-size:.68rem;">{{ ucfirst($lr->status) }}</span>
-                                </div>
-                                <div class="text-muted" style="font-size:.72rem;">
-                                    {{ \Carbon\Carbon::parse($lr->start_date)->format('d M') }} - {{ \Carbon\Carbon::parse($lr->end_date)->format('d M') }} ({{ $lr->duration ?? 'Full Day' }})
-                                </div>
-                            </div>
-                        </div>
-                    @empty
-                        <p class="text-muted small mb-0">No pending leave requests from your team. 🎉</p>
-                    @endforelse
-
-                    @if($dashboard['pendingTeamTimesheets'] > 0)
-                        <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
-                            <span class="small text-muted"><i class="bi bi-clock-history me-1"></i>Pending Timesheets</span>
-                            <span class="badge bg-primary rounded-pill">{{ $dashboard['pendingTeamTimesheets'] }} to review</span>
-                        </div>
-                    @endif
-                </div>
-
-            @else
-                {{-- Employee: My Recent Requests & Tasks --}}
-                <div class="panel">
-                    <div class="panel-head">
-                        <div>
-                            <h6>My Recent Requests</h6>
-                            <small>Leave submissions & tickets</small>
-                        </div>
-                        <a href="{{ route('leave-requests.index') }}" class="panel-link">View all <i class="bi bi-chevron-right"></i></a>
-                    </div>
-
-                    @forelse($dashboard['myRecentLeaves'] as $lr)
-                        <div class="alert-item">
-                            <span class="alert-dot" style="background: {{ $lr->status === 'approved' ? 'var(--clr-green)' : ($lr->status === 'rejected' ? 'var(--clr-red)' : 'var(--clr-amber)') }};"></span>
-                            <div class="w-100">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="small fw-semibold">{{ \Carbon\Carbon::parse($lr->start_date)->format('d M') }} - {{ \Carbon\Carbon::parse($lr->end_date)->format('d M') }}</span>
-                                    <span class="badge {{ $lr->status === 'approved' ? 'bg-success' : ($lr->status === 'rejected' ? 'bg-danger' : 'bg-warning text-dark') }}" style="font-size:.68rem;">
-                                        {{ ucfirst($lr->status) }}
-                                    </span>
-                                </div>
-                                <div class="text-muted" style="font-size:.72rem;">{{ $lr->duration ?? 'Leave Request' }} · {{ $lr->created_at ? $lr->created_at->diffForHumans() : '' }}</div>
-                            </div>
-                        </div>
-                    @empty
-                        <p class="text-muted small mb-0">No recent leave requests submitted.</p>
-                    @endforelse
-
-                    <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
-                        <span class="small text-muted"><i class="bi bi-ticket-detailed me-1"></i>Open Support Tickets</span>
-                        <span class="badge bg-secondary rounded-pill">{{ $dashboard['myOpenTickets'] }} active</span>
-                    </div>
-                </div>
-            @endif
         </div>
     </div>
 
 </div>
+@endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-    const palette = {
-        blue:'#2563EB', green:'#16A34A', red:'#DC2626', purple:'#7C3AED',
-        amber:'#F59E0B', teal:'#0D9488', slate:'#94A3B8', navy:'#1E293B'
-    };
-    Chart.defaults.font.family = "inherit";
-    Chart.defaults.color = '#64748B';
+document.addEventListener('DOMContentLoaded', function() {
+    const activityCtx = document.getElementById('attendanceActivityChart');
+    let activityChart = null;
 
-    function safeRenderChart(canvasId, hasData, builder) {
-        const canvas = document.getElementById(canvasId);
-        if (!canvas) return;
+    if (activityCtx) {
+        const ctx2d = activityCtx.getContext('2d');
+        const blueGrad = ctx2d.createLinearGradient(0, 0, 0, 210);
+        blueGrad.addColorStop(0, 'rgba(37, 99, 235, 0.28)');
+        blueGrad.addColorStop(1, 'rgba(37, 99, 235, 0.0)');
 
-        if (!hasData) {
-            const msg = document.createElement('div');
-            msg.className = 'text-muted small text-center py-4';
-            msg.textContent = 'No data yet';
-            canvas.replaceWith(msg);
-            return;
-        }
+        const greenGrad = ctx2d.createLinearGradient(0, 0, 0, 210);
+        greenGrad.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
+        greenGrad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
 
-        try {
-            builder();
-        } catch (err) {
-            console.error(`[Dashboard] Chart "${canvasId}" failed to render:`, err);
-            const msg = document.createElement('div');
-            msg.className = 'text-danger small text-center py-4';
-            msg.textContent = 'Chart failed to load — check console (F12)';
-            canvas.replaceWith(msg);
-        }
-    }
-
-    // 1. Attendance Activity - Area Chart
-    safeRenderChart('attendanceActivityChart', @json(count($dashboard['activityLabels']) > 0), () => {
-        new Chart(document.getElementById('attendanceActivityChart'), {
+        activityChart = new Chart(activityCtx, {
             type: 'line',
             data: {
-                labels: @json($dashboard['activityLabels']),
+                labels: @json($dashboard['activityLabels'] ?? []),
                 datasets: [
                     {
-                        label: 'Hours Worked',
-                        data: @json($dashboard['activityHours']),
-                        borderColor: palette.blue,
-                        backgroundColor: 'rgba(37,99,235,0.10)',
-                        fill: true, tension: 0.4, pointRadius: 2, borderWidth: 2
+                        label: 'Check-Ins',
+                        data: @json($dashboard['activityCheckins'] ?? []),
+                        borderColor: '#10b981',
+                        backgroundColor: greenGrad,
+                        borderWidth: 2.5,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 3.5,
+                        pointBackgroundColor: '#10b981'
                     },
                     {
-                        label: 'Check-ins',
-                        data: @json($dashboard['activityCheckins']),
-                        borderColor: palette.green,
-                        backgroundColor: 'rgba(22,163,74,0.10)',
-                        fill: true, tension: 0.4, pointRadius: 2, borderWidth: 2
+                        label: 'Hours Worked',
+                        data: @json($dashboard['activityHours'] ?? []),
+                        borderColor: '#2563eb',
+                        backgroundColor: blueGrad,
+                        borderWidth: 2.5,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 3.5,
+                        pointBackgroundColor: '#2563eb'
                     }
                 ]
             },
             options: {
                 responsive: true,
-                interaction: { mode: 'index', intersect: false },
-                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } },
-                scales: { y: { grid: { color:'#F1F5F9' } }, x: { grid: { display:false } } }
-            }
-        });
-    });
-
-    // 2. Employee / Personal Status Donut
-    @if($primaryRole === 'employee')
-        safeRenderChart('employeeStatusDonut', true, () => {
-            new Chart(document.getElementById('employeeStatusDonut'), {
-                type: 'doughnut',
-                data: {
-                    labels: ['Present Days','Absent Days','Leave Days'],
-                    datasets: [{
-                        data: [{{ $dashboard['myAttendanceThisMonth'] }}, {{ $dashboard['myAbsentDaysThisMonth'] }}, {{ $dashboard['myLeaveDaysThisMonth'] }}],
-                        backgroundColor: [palette.green, palette.red, palette.amber],
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true, cutout: '72%',
-                    plugins: { legend: { display: false } }
-                },
-                plugins: [{
-                    id: 'centerText',
-                    afterDraw(chart) {
-                        const {ctx, chartArea:{width,height,left,top}} = chart;
-                        ctx.save();
-                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                        ctx.font = '700 20px sans-serif'; ctx.fillStyle = '#1E293B';
-                        ctx.fillText('{{ $dashboard['myAttendancePct'] }}%', left + width/2, top + height/2 - 8);
-                        ctx.font = '600 10px sans-serif'; ctx.fillStyle = '#94A3B8';
-                        ctx.fillText('MONTH', left + width/2, top + height/2 + 12);
-                        ctx.restore();
-                    }
-                }]
-            });
-        });
-    @else
-        safeRenderChart('employeeStatusDonut', @json(($dashboard['totalEmployees'] ?? 0) > 0), () => {
-            new Chart(document.getElementById('employeeStatusDonut'), {
-                type: 'doughnut',
-                data: {
-                    labels: ['Present','Absent','On Leave'],
-                    datasets: [{
-                        data: [{{ $dashboard['presentToday'] }}, {{ $dashboard['absentToday'] }}, {{ $dashboard['onLeaveToday'] }}],
-                        backgroundColor: [palette.green, palette.red, palette.amber],
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true, cutout: '72%',
-                    plugins: { legend: { display: false } }
-                },
-                plugins: [{
-                    id: 'centerText',
-                    afterDraw(chart) {
-                        const {ctx, chartArea:{width,height,left,top}} = chart;
-                        ctx.save();
-                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                        ctx.font = '700 22px sans-serif'; ctx.fillStyle = '#1E293B';
-                        ctx.fillText('{{ $dashboard['totalEmployees'] }}', left + width/2, top + height/2 - 8);
-                        ctx.font = '600 10px sans-serif'; ctx.fillStyle = '#94A3B8';
-                        ctx.fillText('{{ $primaryRole === "manager" ? "TEAM" : "STAFF" }}', left + width/2, top + height/2 + 12);
-                        ctx.restore();
-                    }
-                }]
-            });
-        });
-    @endif
-
-    // 3. Daily Attendance Bar
-    safeRenderChart('dailyAttendanceChart', @json(count($dashboard['dailyLabels']) > 0), () => {
-        new Chart(document.getElementById('dailyAttendanceChart'), {
-            type: 'bar',
-            data: {
-                labels: @json($dashboard['dailyLabels']),
-                datasets: [
-                    { label: 'Present', data: @json($dashboard['dailyPresent']), backgroundColor: '#60A5FA', borderRadius: 4 },
-                    { label: 'Absent', data: @json($dashboard['dailyAbsent']), backgroundColor: '#1D4ED8', borderRadius: 4 }
-                ]
-            },
-            options: {
-                responsive: true,
-                plugins: { legend: { position:'bottom', labels:{boxWidth:10, usePointStyle:true} } },
-                scales: { y: { grid:{color:'#F1F5F9'} }, x: { grid:{display:false} } }
-            }
-        });
-    });
-
-    // 4. Leave Priority / Status Donut
-    @if($primaryRole === 'employee')
-        safeRenderChart('leavePriorityDonut', @json(($dashboard['leaveApprovedTotal'] + $dashboard['leavePendingTotal']) > 0), () => {
-            new Chart(document.getElementById('leavePriorityDonut'), {
-                type: 'doughnut',
-                data: {
-                    labels: ['Approved','Pending'],
-                    datasets: [{
-                        data: [{{ $dashboard['leaveApprovedTotal'] }}, {{ $dashboard['leavePendingTotal'] }}],
-                        backgroundColor: [palette.green, palette.amber],
-                        borderWidth: 0
-                    }]
-                },
-                options: { responsive:true, cutout:'72%', plugins:{legend:{position:'bottom', labels:{boxWidth:10,usePointStyle:true}}} },
-                plugins: [{
-                    id:'centerText2',
-                    afterDraw(chart){
-                        const {ctx, chartArea:{width,height,left,top}} = chart;
-                        ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
-                        ctx.font='700 22px sans-serif'; ctx.fillStyle='#1E293B';
-                        ctx.fillText('{{ $dashboard['leaveApprovedTotal'] + $dashboard['leavePendingTotal'] }}', left+width/2, top+height/2-8);
-                        ctx.font='600 9px sans-serif'; ctx.fillStyle='#94A3B8';
-                        ctx.fillText('LEAVES', left+width/2, top+height/2+10);
-                        ctx.restore();
-                    }
-                }]
-            });
-        });
-    @else
-        safeRenderChart('leavePriorityDonut', @json(($dashboard['leaveHigh'] + $dashboard['leaveMedium'] + $dashboard['leaveLow']) > 0), () => {
-            new Chart(document.getElementById('leavePriorityDonut'), {
-                type: 'doughnut',
-                data: {
-                    labels: ['High','Medium','Low'],
-                    datasets: [{
-                        data:[{{ $dashboard['leaveHigh'] }}, {{ $dashboard['leaveMedium'] }}, {{ $dashboard['leaveLow'] }}],
-                        backgroundColor:[palette.red, palette.amber, palette.blue],
-                        borderWidth:0
-                    }]
-                },
-                options: { responsive:true, cutout:'72%', plugins:{legend:{position:'bottom', labels:{boxWidth:10,usePointStyle:true}}} },
-                plugins: [{
-                    id:'centerText2',
-                    afterDraw(chart){
-                        const {ctx, chartArea:{width,height,left,top}} = chart;
-                        ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
-                        ctx.font='700 22px sans-serif'; ctx.fillStyle='#1E293B';
-                        ctx.fillText('{{ $dashboard['leaveHigh'] + $dashboard['leaveMedium'] + $dashboard['leaveLow'] }}', left+width/2, top+height/2-8);
-                        ctx.font='600 9px sans-serif'; ctx.fillStyle='#94A3B8';
-                        ctx.fillText('TOTAL', left+width/2, top+height/2+10);
-                        ctx.restore();
-                    }
-                }]
-            });
-        });
-    @endif
-
-    // 5. Department / Team Attendance Donut
-    @if(count($dashboard['deptAttendance']) > 0)
-        safeRenderChart('deptAttendanceDonut', true, () => {
-            new Chart(document.getElementById('deptAttendanceDonut'), {
-                type: 'doughnut',
-                data: {
-                    labels: @json(collect($dashboard['deptAttendance'])->pluck('name')),
-                    datasets: [{
-                        data: @json(collect($dashboard['deptAttendance'])->pluck('pct')),
-                        backgroundColor: [palette.green, palette.blue, palette.purple, palette.amber, palette.teal, palette.red],
-                        borderWidth: 0
-                    }]
-                },
-                options: { responsive:true, cutout:'72%', plugins:{legend:{position:'bottom', labels:{boxWidth:10,usePointStyle:true, font:{size:9}}}} }
-            });
-        });
-    @else
-        safeRenderChart('deptAttendanceDonut', true, () => {
-            new Chart(document.getElementById('deptAttendanceDonut'), {
-                type: 'doughnut',
-                data: {
-                    labels: ['Present %', 'Remaining'],
-                    datasets: [{
-                        data: [{{ $dashboard['myAttendancePct'] }}, {{ max(100 - $dashboard['myAttendancePct'], 0) }}],
-                        backgroundColor: [palette.green, '#E2E8F0'],
-                        borderWidth: 0
-                    }]
-                },
-                options: { responsive:true, cutout:'72%', plugins:{legend:{display:false}} },
-                plugins: [{
-                    id:'centerTextDept',
-                    afterDraw(chart){
-                        const {ctx, chartArea:{width,height,left,top}} = chart;
-                        ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
-                        ctx.font='700 22px sans-serif'; ctx.fillStyle='#1E293B';
-                        ctx.fillText('{{ $dashboard['myAttendancePct'] }}%', left+width/2, top+height/2-8);
-                        ctx.font='600 9px sans-serif'; ctx.fillStyle='#94A3B8';
-                        ctx.fillText('ATTENDANCE', left+width/2, top+height/2+10);
-                        ctx.restore();
-                    }
-                }]
-            });
-        });
-    @endif
-
-    // 6. Attendance Issues Analysis Bar
-    safeRenderChart('issuesBar', @json(count($dashboard['issueTypes']) > 0), () => {
-        new Chart(document.getElementById('issuesBar'), {
-            type: 'bar',
-            data: {
-                labels: @json(collect($dashboard['issueTypes'])->pluck('name')),
-                datasets: [{
-                    data: @json(collect($dashboard['issueTypes'])->pluck('count')),
-                    backgroundColor: [palette.amber, '#FB923C', palette.blue, palette.red, '#F472B6'],
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: { legend: { display:false } },
-                scales: { y: { grid:{color:'#F1F5F9'} }, x: { grid:{display:false}, ticks:{font:{size:9}} } }
-            }
-        });
-    });
-
-    // 7. Hours Worked - Horizontal Bar
-    safeRenderChart('hoursWorkedBar', @json(count($dashboard['hoursWorked']) > 0), () => {
-        new Chart(document.getElementById('hoursWorkedBar'), {
-            type: 'bar',
-            data: {
-                labels: @json(collect($dashboard['hoursWorked'])->pluck('name')),
-                datasets: [{
-                    data: @json(collect($dashboard['hoursWorked'])->pluck('hours')),
-                    backgroundColor: palette.purple,
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
+                maintainAspectRatio: false,
                 plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        callbacks: {
-                            label: function(ctx) {
-                                return ' ' + ctx.parsed.x + ' hrs worked';
-                            }
-                        }
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, boxWidth: 8, font: { size: 12 } }
                     }
                 },
                 scales: {
-                    x: {
+                    y: {
                         beginAtZero: true,
-                        min: 0,
-                        grid: { color: '#F1F5F9' },
-                        ticks: {
-                            callback: function(val) { return val + ' h'; }
-                        }
+                        grid: { color: 'rgba(148, 163, 184, 0.16)' },
+                        ticks: { font: { size: 11 }, color: '#64748b' }
                     },
-                    y: { grid: { display: false } }
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 }, color: '#64748b' }
+                    }
                 }
             }
         });
-    });
+    }
 
-    // KPI Card 3 Bell Icon Click -> Open Notification Dropdown
-    document.getElementById('dashboardKpiBell')?.addEventListener('click', function(e) {
-        e.preventDefault();
-        const dropdownBtn = document.getElementById('notificationDropdownBtn');
-        if (dropdownBtn) {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            bootstrap.Dropdown.getOrCreateInstance(dropdownBtn).toggle();
-        }
+    const rangeSelect = document.getElementById('activityRangeSelect');
+    const rangeSub = document.getElementById('activityRangeSub');
+    if (rangeSelect && activityChart) {
+        rangeSelect.addEventListener('change', function() {
+            const days = this.value;
+            fetch(`{{ route('dashboard.data') }}?days=${encodeURIComponent(days)}`, {
+                headers: { 'Accept': 'application/json' }
+            })
+            .then(r => r.json())
+            .then(res => {
+                activityChart.data.labels = res.labels || [];
+                activityChart.data.datasets[0].data = res.checkins || [];
+                activityChart.data.datasets[1].data = res.hours || [];
+                activityChart.update();
+                if (rangeSub) {
+                    rangeSub.textContent = `Check-ins & hours worked · Last ${days} days`;
+                }
+            })
+            .catch(err => console.error('Activity chart fetch error:', err));
+        });
+    }
+
+    const donutCtx = document.getElementById('employeeStatusDonut');
+    if (donutCtx) {
+        new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Present', 'Absent', 'On Leave'],
+                datasets: [{
+                    data: [{{ $donutPresentCount }}, {{ $donutAbsentCount }}, {{ $donutLeaveCount }}],
+                    backgroundColor: ['#10b981', '#ef4444', '#8b5cf6'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '72%',
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+
+    // Sync Chart.js colors with Global Light / Dark Theme
+    function syncDashboardChartTheme(theme) {
+        if (!activityChart) return;
+        const isDark = theme === 'dark';
+        const tickColor = isDark ? '#94a3b8' : '#64748b';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.16)';
+        activityChart.options.scales.y.ticks.color = tickColor;
+        activityChart.options.scales.x.ticks.color = tickColor;
+        activityChart.options.scales.y.grid.color = gridColor;
+        activityChart.options.plugins.legend.labels.color = tickColor;
+        activityChart.update();
+    }
+
+    syncDashboardChartTheme(localStorage.getItem('attenz_dashboard_theme') || 'light');
+    window.addEventListener('attenz:theme-changed', function(e) {
+        syncDashboardChartTheme(e.detail?.theme || 'light');
     });
+});
 </script>
 @endpush
-@endsection

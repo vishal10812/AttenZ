@@ -36,6 +36,8 @@ class TenantService
     {
         $token = config('api.token');
 
+
+
         if (empty($token)) {
             logger()->error('Tools API token is not configured (API_TOKEN missing in .env).');
 
@@ -181,6 +183,9 @@ class TenantService
 
         $response = curl_exec($curl);
 
+
+
+
         // Capture error and HTTP status BEFORE closing cURL
         $httpStatus = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 
@@ -215,19 +220,19 @@ class TenantService
                 'client_code' => $clientCode,
                 'http_status' => $httpStatus,
             ]);
-            
-             logger()->error('Invalid Client Code - Hit Details', [
-        'user_id' => auth()->id(),
-        'client_code' => $clientCode,
-        'http_status' => $httpStatus,
-        'ip_address' => request()->ip(),
-        'user_agent' => request()->userAgent(),
-        'device_platform' => request()->header('sec-ch-ua-platform'),
-        'device_mobile' => request()->header('sec-ch-ua-mobile'),
-        'request_url' => request()->fullUrl(),
-        'request_method' => request()->method(),
-        'timestamp' => now()->toDateTimeString(),
-    ]);
+
+            logger()->error('Invalid Client Code - Hit Details', [
+                'user_id' => auth()->id(),
+                'client_code' => $clientCode,
+                'http_status' => $httpStatus,
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'device_platform' => request()->header('sec-ch-ua-platform'),
+                'device_mobile' => request()->header('sec-ch-ua-mobile'),
+                'request_url' => request()->fullUrl(),
+                'request_method' => request()->method(),
+                'timestamp' => now()->toDateTimeString(),
+            ]);
             throw new \Exception('Invalid Client Code.');
         }
 

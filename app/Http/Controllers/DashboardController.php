@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\Expense;
 use App\Models\AdvanceRequest;
 use App\Models\Ticket;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -60,6 +61,42 @@ class DashboardController extends Controller
         }
 
         return view('dashboard.index', $data);
+    }
+
+    /**
+     * AJAX endpoint for Attendance Activity range switcher (7 / 14 / 30 days),
+     * strictly scoped by the logged-in user's role.
+     */
+    public function getDashboardData(Request $request)
+    {
+        $user = Auth::user();
+        $today = Carbon::today();
+        $scope = $this->determineScope($user);
+        $scopedUserIds = $scope['scopedUserIds'];
+
+        $days = (int) $request->integer('days', 7);
+        if (!in_array($days, [7, 14, 30], true)) {
+            $days = 7;
+        }
+
+        $labels = [];
+        $checkins = [];
+        $hours = [];
+
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $day = $today->copy()->subDays($i);
+            $labels[] = $days <= 7 ? $day->format('D') : $day->format('d M');
+            $checkins[] = $this->presentCount($day, $scopedUserIds);
+            $hours[] = $this->totalHoursWorked($day, $scopedUserIds);
+        }
+
+        return response()->json([
+            'days'     => $days,
+            'role'     => $scope['role'],
+            'labels'   => $labels,
+            'checkins' => $checkins,
+            'hours'    => $hours,
+        ]);
     }
 
     /**
@@ -342,7 +379,7 @@ class DashboardController extends Controller
 
         for ($i = 6; $i >= 0; $i--) {
             $day = $today->copy()->subDays($i);
-            $activityLabels[] = $day->format('m-d');
+            $activityLabels[] = $day->format('D');
             $activityCheckins[] = $this->presentCount($day, $scopedUserIds);
             $activityHours[] = $this->totalHoursWorked($day, $scopedUserIds);
         }
@@ -720,6 +757,33 @@ class DashboardController extends Controller
         }
         $activePct = $totalDevices > 0 ? round(($activeDevices / $totalDevices) * 100) : 0;
 
+        // ---- 12. Status Percentages (Donut) -----------------------------------
+        $statusDenominator = max($totalEmployees, 1);
+        $presentPct = (int) round(($presentToday / $statusDenominator) * 100);
+        $onLeavePct = (int) round(($onLeaveToday / $statusDenominator) * 100);
+        $absentPct  = max(0, 100 - $presentPct - $onLeavePct);
+        if ($totalEmployees === 0) {
+            $presentPct = $absentPct = $onLeavePct = 0;
+        }
+
+        // ---- 13. Role-Wise Pending Approvals ----------------------------------
+        $pendingApprovals = $this->buildRolePendingApprovals(
+            $primaryRole,
+            $user,
+            $scopedUserIds,
+            $subordinateIds,
+            $leavePendingTotal,
+            $pendingTeamLeaves->count(),
+            $pendingTeamTimesheets,
+            $myPendingLeave,
+            $myPendingTimesheet,
+            $myOpenTickets
+        );
+        $pendingApprovalsTotal = collect($pendingApprovals)->sum('count');
+
+        // ---- 14. Upcoming Events (Birthdays, Anniversaries, Next Holiday) -----
+        $upcomingEvents = $this->getUpcomingEvents($today, $scopedUserIds);
+
         return [
             'totalEmployees'      => $totalEmployees,
             'departmentCount'     => $departmentCount,
@@ -780,6 +844,224 @@ class DashboardController extends Controller
             'activeDevices'       => $activeDevices,
             'offlineDevices'      => $offlineDevices,
             'activePct'           => $activePct,
+
+            // Command center additions
+            'presentPct'            => $presentPct,
+            'absentPct'             => $absentPct,
+            'onLeavePct'            => $onLeavePct,
+            'pendingApprovals'      => $pendingApprovals,
+            'pendingApprovalsTotal' => $pendingApprovalsTotal,
+            'upcomingEvents'        => $upcomingEvents,
+        ];
+    }
+
+    /**
+     * Role-wise pending approvals list for the dashboard panel.
+     */
+    private function buildRolePendingApprovals(
+        string $primaryRole,
+        $user,
+        ?Collection $scopedUserIds,
+        ?Collection $subordinateIds,
+        int $leavePendingTotal,
+        int $teamLeavePendingCount,
+        int $pendingTeamTimesheets,
+        int $myPendingLeave,
+        int $myPendingTimesheet,
+        int $myOpenTickets
+    ): array {
+        if ($primaryRole === 'admin' || $primaryRole === 'hr') {
+            $deviceApprovals = $this->safeCount(function () {
+                if (Schema::hasTable('biometric_users')) {
+                    return DB::table('biometric_users')->whereNull('user_id')->count();
+                }
+                if (Schema::hasTable('attendance_requests')) {
+                    return DB::table('attendance_requests')->whereIn('status', ['pending', 'submitted'])->count();
+                }
+                return 0;
+            }, 'approvals.device');
+
+            $faceApprovals = $this->safeCount(function () {
+                if (Schema::hasTable('face_requests')) {
+                    return DB::table('face_requests')->whereIn('status', ['pending', 'submitted'])->count();
+                }
+                return 0;
+            }, 'approvals.face');
+
+            return [
+                [
+                    'label' => 'Device Approvals',
+                    'count' => $deviceApprovals,
+                    'route' => route('biometric.index'),
+                    'icon'  => 'fa-solid fa-tablet-screen-button',
+                    'bg'    => '#eff6ff',
+                    'color' => '#2563eb',
+                ],
+                [
+                    'label' => 'Face Approvals',
+                    'count' => $faceApprovals,
+                    'route' => route('face-request.index'),
+                    'icon'  => 'fa-regular fa-face-smile',
+                    'bg'    => '#f5f3ff',
+                    'color' => '#7c3aed',
+                ],
+                [
+                    'label' => 'Leave Requests',
+                    'count' => $leavePendingTotal,
+                    'route' => route('leave-requests.manager'),
+                    'icon'  => 'fa-regular fa-calendar-xmark',
+                    'bg'    => '#fdf2f8',
+                    'color' => '#db2777',
+                ],
+            ];
+        }
+
+        if ($primaryRole === 'manager') {
+            $regularizePending = $this->safeCount(function () use ($subordinateIds) {
+                if (!$subordinateIds || $subordinateIds->isEmpty()) {
+                    return 0;
+                }
+                if (Schema::hasTable('attendance_requests')) {
+                    return DB::table('attendance_requests')
+                        ->whereIn('user_id', $subordinateIds)
+                        ->whereIn('status', ['pending', 'submitted'])
+                        ->count();
+                }
+                return 0;
+            }, 'approvals.managerRegularize');
+
+            return [
+                [
+                    'label' => 'Team Leave Requests',
+                    'count' => $teamLeavePendingCount,
+                    'route' => route('leave-requests.manager'),
+                    'icon'  => 'fa-regular fa-calendar-xmark',
+                    'bg'    => '#fdf2f8',
+                    'color' => '#db2777',
+                ],
+                [
+                    'label' => 'Team Timesheets',
+                    'count' => $pendingTeamTimesheets,
+                    'route' => route('timesheet-approvals.index'),
+                    'icon'  => 'fa-regular fa-clock',
+                    'bg'    => '#eff6ff',
+                    'color' => '#2563eb',
+                ],
+                [
+                    'label' => 'Regularize Requests',
+                    'count' => $regularizePending,
+                    'route' => route('manager.attendance.requests'),
+                    'icon'  => 'fa-solid fa-pen-to-square',
+                    'bg'    => '#f5f3ff',
+                    'color' => '#7c3aed',
+                ],
+            ];
+        }
+
+        // Employee
+        return [
+            [
+                'label' => 'My Pending Leaves',
+                'count' => $myPendingLeave,
+                'route' => route('leave-requests.index'),
+                'icon'  => 'fa-regular fa-calendar-xmark',
+                'bg'    => '#fdf2f8',
+                'color' => '#db2777',
+            ],
+            [
+                'label' => 'My Pending Timesheets',
+                'count' => $myPendingTimesheet,
+                'route' => route('timesheets.index'),
+                'icon'  => 'fa-regular fa-clock',
+                'bg'    => '#eff6ff',
+                'color' => '#2563eb',
+            ],
+            [
+                'label' => 'My Open Tickets',
+                'count' => $myOpenTickets,
+                'route' => route('dashboard.index'),
+                'icon'  => 'fa-solid fa-ticket',
+                'bg'    => '#f5f3ff',
+                'color' => '#7c3aed',
+            ],
+        ];
+    }
+
+    /**
+     * Dynamically fetches upcoming birthdays, work anniversaries, and next holiday.
+     */
+    private function getUpcomingEvents(Carbon $today, ?Collection $scopedUserIds): array
+    {
+        $dobCol = $this->resolveColumn('users', ['dob', 'date_of_birth', 'birth_date']);
+        $dojCol = $this->resolveColumn('users', ['joining_date', 'date_of_joining', 'doj']);
+
+        $weekDates = collect();
+        for ($i = 0; $i < 7; $i++) {
+            $weekDates->push($today->copy()->addDays($i)->format('m-d'));
+        }
+
+        $birthdays = 0;
+        if ($dobCol) {
+            $birthdays = $this->safeCount(function () use ($dobCol, $weekDates, $scopedUserIds) {
+                $q = User::whereNotNull($dobCol);
+                if ($scopedUserIds !== null) {
+                    $q->whereIn('id', $scopedUserIds);
+                }
+                return $q->pluck($dobCol)->filter(function ($d) use ($weekDates) {
+                    try {
+                        return $weekDates->contains(Carbon::parse($d)->format('m-d'));
+                    } catch (\Throwable $e) {
+                        return false;
+                    }
+                })->count();
+            }, 'events.birthdays');
+        }
+
+        $anniversaries = 0;
+        if ($dojCol) {
+            $anniversaries = $this->safeCount(function () use ($dojCol, $weekDates, $today, $scopedUserIds) {
+                $q = User::whereNotNull($dojCol);
+                if ($scopedUserIds !== null) {
+                    $q->whereIn('id', $scopedUserIds);
+                }
+                return $q->pluck($dojCol)->filter(function ($d) use ($weekDates, $today) {
+                    try {
+                        $parsed = Carbon::parse($d);
+                        return $parsed->year < $today->year && $weekDates->contains($parsed->format('m-d'));
+                    } catch (\Throwable $e) {
+                        return false;
+                    }
+                })->count();
+            }, 'events.anniversaries');
+        }
+
+        $nextHoliday = $this->safeArray(function () use ($today) {
+            if (!Schema::hasTable('holidays')) {
+                return [];
+            }
+            $dateCol = $this->resolveColumn('holidays', ['date', 'holiday_date', 'from_date']);
+            $nameCol = $this->resolveColumn('holidays', ['name', 'title', 'holiday_name']);
+            if (!$dateCol || !$nameCol) {
+                return [];
+            }
+            $row = DB::table('holidays')
+                ->whereDate($dateCol, '>=', $today)
+                ->orderBy($dateCol)
+                ->first();
+
+            if (!$row) {
+                return [];
+            }
+            return [
+                'name' => $row->{$nameCol},
+                'date' => Carbon::parse($row->{$dateCol})->format('d M Y'),
+            ];
+        }, 'events.nextHoliday');
+
+        return [
+            'birthdaysThisWeek'     => $birthdays,
+            'anniversariesThisWeek' => $anniversaries,
+            'nextHoliday'           => $nextHoliday,
         ];
     }
 }

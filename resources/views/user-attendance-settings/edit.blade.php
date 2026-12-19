@@ -5,22 +5,29 @@
 
 @section('content')
 
-<div class="container-fluid">
+<div class="container-fluid py-2" style="max-width: 1100px;">
 
-    <div class="card">
-
-        <div class="card-header d-flex justify-content-between align-items-center">
-
-            <h4 class="mb-0">Edit User Attendance Setting</h4>
-
-            <a href="{{ route('user-attendance-settings.index') }}"
-               class="btn btn-secondary btn-sm">
-                <i class="fas fa-arrow-left"></i> Back
-            </a>
-
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 p-4 rounded-4 text-white"
+        style="background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 55%, #2563eb 100%); box-shadow: 0 10px 28px rgba(30, 58, 138, 0.18);">
+        <div class="d-flex align-items-center gap-3">
+            <span class="rounded-3 d-inline-flex align-items-center justify-content-center"
+                style="width: 44px; height: 44px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.24); font-size: 18px;">
+                <i class="fas fa-user-gear"></i>
+            </span>
+            <div>
+                <h4 class="mb-0 fw-bold text-white">Edit User Attendance Setting</h4>
+                <small style="color: rgba(255,255,255,0.82);">Update custom attendance parameter override for an employee</small>
+            </div>
         </div>
 
-        <div class="card-body">
+        <a href="{{ route('user-attendance-settings.index') }}"
+           class="btn btn-light btn-sm fw-semibold px-3 py-2 rounded-3">
+            <i class="fas fa-arrow-left me-1"></i> Back
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden" style="border-top: 3px solid #2563eb !important;">
+        <div class="card-body p-4">
 
             <form action="{{ route('user-attendance-settings.update', $setting->id) }}"
                   method="POST">
@@ -37,7 +44,7 @@
                             Select Employee <span class="text-danger">*</span>
                         </label>
 
-                        <select name="user_id" class="form-select" required>
+                        <select name="user_id" id="user_id_select" class="form-select searchable-employee" required>
 
                             <option value="">Select Employee</option>
 
@@ -272,5 +279,37 @@
 
 })();
 </script>
+
+@push('styles')
+<style>
+    .select2-container--default .select2-selection--single {
+        height: 38px;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px;
+        padding-left: 12px;
+        color: #212529;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px;
+    }
+</style>
+@endpush
+
+@push('scripts')
+<script>
+    $(document).ready(function () {
+        $('#user_id_select').select2({
+            placeholder: 'Select Employee',
+            allowClear: true,
+            width: '100%'
+        });
+    });
+</script>
+@endpush
 
 @endsection

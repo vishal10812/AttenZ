@@ -84,35 +84,54 @@ class DayShiftScheduleController extends Controller
 
         $validated = $request->validate([
             'shift_schedule_id' => 'required|exists:shift_schedules,id',
-            'day' => [
-                'required',
-                \Illuminate\Validation\Rule::unique('day_shift_schedules')
-                    ->where(function ($query) use ($request) {
-                        return $query->where(
-                            'shift_schedule_id',
-                            $request->shift_schedule_id
-                        );
-                    }),
-            ],
+            'days' => 'required|array|min:1',
+            'days.*' => 'required|string|in:All Days,Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday',
             'start_time' => 'required',
             'end_time' => 'required',
             'grace_minutes' => 'required|numeric|min:0',
         ], [
+            'days.required' => 'Please select at least one day.',
+            'days.min' => 'Please select at least one day.',
             '*.required' => 'This field is required.',
-            'day.unique' => 'This day already exists for the selected shift schedule.',
         ]);
 
 
-        $validated['created_by'] = Auth::id();
-        $validated['updated_by'] = Auth::id();
+        $createdCount = 0;
+        $selectedDays = in_array('All Days', $validated['days'], true)
+            ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+            : $validated['days'];
 
-        DayShiftSchedule::create($validated);
+        foreach (array_unique($selectedDays) as $day) {
+            $existing = DayShiftSchedule::where('shift_schedule_id', $validated['shift_schedule_id'])
+                ->where('day', $day)
+                ->exists();
+
+            if ($existing) {
+                continue;
+            }
+
+            DayShiftSchedule::create([
+                'shift_schedule_id' => $validated['shift_schedule_id'],
+                'day' => $day,
+                'start_time' => $validated['start_time'],
+                'end_time' => $validated['end_time'],
+                'grace_minutes' => $validated['grace_minutes'],
+                'created_by' => Auth::id(),
+                'updated_by' => Auth::id(),
+            ]);
+
+            $createdCount++;
+        }
+
+        $message = $createdCount > 0
+            ? $createdCount . ' day shift schedule(s) created successfully.'
+            : 'The selected day(s) already exist for this shift schedule.';
 
         return redirect()
             ->route('day-shift-schedule.index', [
                 'shift_schedule_id' => $validated['shift_schedule_id']
             ])
-            ->with('success', 'Day Shift Schedule created successfully.');
+            ->with($createdCount > 0 ? 'success' : 'warning', $message);
     }
 
     /**
@@ -150,6 +169,78 @@ class DayShiftScheduleController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        if (!auth()->user()->hasRole(['admin'])) {
+            abort(403, 'Unauthorized');
+        }
+
+        $dayshift = DayShiftSchedule::findOrFail($id);
+
+        if ($request->has('days')) {
+            $validated = $request->validate([
+                'shift_schedule_id' => 'required|exists:shift_schedules,id',
+                'days' => 'required|array|min:1',
+                'days.*' => 'required|string|in:All Days,Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday',
+                'start_time' => 'required',
+                'end_time' => 'required',
+                'grace_minutes' => 'required|numeric|min:0',
+            ], [
+                'days.required' => 'Please select at least one day.',
+                'days.min' => 'Please select at least one day.',
+                '*.required' => 'This field is required.',
+            ]);
+
+            $selectedDays = in_array('All Days', $validated['days'], true)
+                ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+                : array_values(array_unique($validated['days']));
+
+            $payload = [
+                'start_time' => $validated['start_time'],
+                'end_time' => $validated['end_time'],
+                'grace_minutes' => $validated['grace_minutes'],
+                'updated_by' => Auth::id(),
+            ];
+
+            // If the original day is kept, update it in place; otherwise rename it to the first selected day if free
+            if (in_array($dayshift->day, $selectedDays, true)) {
+                $dayshift->update($payload);
+            } else {
+                $firstDay = $selectedDays[0];
+                $collision = DayShiftSchedule::where('shift_schedule_id', $validated['shift_schedule_id'])
+                    ->where('day', $firstDay)
+                    ->where('id', '!=', $dayshift->id)
+                    ->first();
+
+                if ($collision) {
+                    $collision->update($payload);
+                } else {
+                    $dayshift->update(array_merge($payload, ['day' => $firstDay]));
+                }
+            }
+
+            // Create or update all other selected days for this shift schedule
+            foreach ($selectedDays as $day) {
+                $existing = DayShiftSchedule::where('shift_schedule_id', $validated['shift_schedule_id'])
+                    ->where('day', $day)
+                    ->first();
+
+                if ($existing) {
+                    $existing->update($payload);
+                } else {
+                    DayShiftSchedule::create(array_merge($payload, [
+                        'shift_schedule_id' => $validated['shift_schedule_id'],
+                        'day' => $day,
+                        'created_by' => Auth::id(),
+                    ]));
+                }
+            }
+
+            return redirect()
+                ->route('day-shift-schedule.index', [
+                    'shift_schedule_id' => $validated['shift_schedule_id']
+                ])
+                ->with('success', count($selectedDays) . ' day shift schedule(s) updated successfully.');
+        }
+
         $validated = $request->validate([
             'shift_schedule_id' => 'required|exists:shift_schedules,id',
             'day' => [
@@ -171,8 +262,6 @@ class DayShiftScheduleController extends Controller
             'day.unique' => 'This day already exists for the selected shift schedule.',
             '*.required' => 'This field is required.',
         ]);
-
-        $dayshift = DayShiftSchedule::findOrFail($id);
 
         $validated['updated_by'] = Auth::id();
 

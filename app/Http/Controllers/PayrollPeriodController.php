@@ -2,17 +2,26 @@
  
 namespace App\Http\Controllers;
  
+use App\Models\PayrollAuditLog;
 use App\Models\PayrollPeriod;
+use App\Models\PayrollRun;
+use App\Services\PayrollTenantSchemaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
- 
+use Illuminate\Support\Facades\Schema;
+
 class PayrollPeriodController extends Controller
 {
+    public function __construct(protected PayrollTenantSchemaService $schemaService)
+    {
+    }
+
     /**
      * Display Payroll Period list.
      */
     public function index(Request $request)
     {
+        $this->schemaService->ensureUpgraded();
         $user = Auth::user();
  
         if (!$user->hasRole(['admin', 'accounts'])) {
@@ -46,6 +55,7 @@ class PayrollPeriodController extends Controller
         }
  
         $payrollPeriods = $query
+            ->with('processedBy')
             ->orderByDesc('payroll_year')
             ->orderByDesc('payroll_month')
             ->paginate(20)
@@ -237,14 +247,21 @@ class PayrollPeriodController extends Controller
                 ]);
         }
  
-        $payrollPeriod->update([
+        $updateData = [
             'payroll_month' => $validated['payroll_month'],
             'payroll_year' => $validated['payroll_year'],
             'period_start' => $validated['period_start'],
             'period_end' => $validated['period_end'],
             'status' => $validated['status'],
             'updated_by' => $user->id,
-        ]);
+        ];
+
+        if (in_array($validated['status'], ['processed', 'locked'], true) && !$payrollPeriod->processed_at) {
+            $updateData['processed_by'] = $user->id;
+            $updateData['processed_at'] = now();
+        }
+
+        $payrollPeriod->update($updateData);
  
         return redirect()
             ->route('payroll-periods.index')
@@ -286,5 +303,86 @@ class PayrollPeriodController extends Controller
                 'success',
                 'Payroll Period deleted successfully.'
             );
+    }
+
+    /**
+     * Mark Payroll Period as Processed once all runs are approved/paid.
+     */
+    public function markProcessed(PayrollPeriod $payrollPeriod)
+    {
+        $user = Auth::user();
+        if (!$user->hasRole(['admin', 'accounts'])) {
+            abort(403, 'Unauthorized Access');
+        }
+
+        if ($payrollPeriod->status === 'locked') {
+            return back()->with('error', 'Locked Payroll Period cannot be modified.');
+        }
+
+        $totalRuns = PayrollRun::where('payroll_period_id', $payrollPeriod->id)->count();
+        if ($totalRuns === 0) {
+            return back()->with('error', 'Cannot mark Processed: no payroll runs exist for this period.');
+        }
+
+        $draftRuns = PayrollRun::where('payroll_period_id', $payrollPeriod->id)->where('status', 'draft')->count();
+        if ($draftRuns > 0) {
+            return back()->with('error', "Cannot mark Processed: {$draftRuns} Draft payroll run(s) still pending approval.");
+        }
+
+        $payrollPeriod->update([
+            'status' => 'processed',
+            'processed_by' => $user->id,
+            'processed_at' => now(),
+            'updated_by' => $user->id,
+        ]);
+
+        if (Schema::hasTable('payroll_audit_logs')) {
+            PayrollAuditLog::create([
+                'entity_type' => 'payroll_period',
+                'entity_id' => $payrollPeriod->id,
+                'action' => 'marked_processed',
+                'new_values' => ['status' => 'processed'],
+                'performed_by' => $user->id,
+                'created_at' => now(),
+            ]);
+        }
+
+        return back()->with('success', 'Payroll Period marked as Processed.');
+    }
+
+    /**
+     * Lock Payroll Period permanently against further payroll runs or edits.
+     */
+    public function lock(PayrollPeriod $payrollPeriod)
+    {
+        $user = Auth::user();
+        if (!$user->hasRole(['admin', 'accounts'])) {
+            abort(403, 'Unauthorized Access');
+        }
+
+        $draftRuns = PayrollRun::where('payroll_period_id', $payrollPeriod->id)->where('status', 'draft')->count();
+        if ($draftRuns > 0) {
+            return back()->with('error', "Cannot lock period: {$draftRuns} Draft payroll run(s) still pending approval.");
+        }
+
+        $payrollPeriod->update([
+            'status' => 'locked',
+            'processed_by' => $payrollPeriod->processed_by ?: $user->id,
+            'processed_at' => $payrollPeriod->processed_at ?: now(),
+            'updated_by' => $user->id,
+        ]);
+
+        if (Schema::hasTable('payroll_audit_logs')) {
+            PayrollAuditLog::create([
+                'entity_type' => 'payroll_period',
+                'entity_id' => $payrollPeriod->id,
+                'action' => 'locked',
+                'new_values' => ['status' => 'locked'],
+                'performed_by' => $user->id,
+                'created_at' => now(),
+            ]);
+        }
+
+        return back()->with('success', 'Payroll Period locked successfully.');
     }
 }

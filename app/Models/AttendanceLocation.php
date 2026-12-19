@@ -13,7 +13,6 @@ class AttendanceLocation extends Model
         'longitude',
         'radius',
         'is_active',
-        'shift_schedule_id',
         'created_by',
         'updated_by',
     ];
@@ -26,14 +25,6 @@ class AttendanceLocation extends Model
     public function userLocations()
     {
         return $this->hasMany(UserAttendanceLocation::class);
-    }
-
-    public function shiftSchedule()
-    {
-        return $this->belongsTo(
-            ShiftSchedule::class,
-            'shift_schedule_id'
-        );
     }
 
     public function users()

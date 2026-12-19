@@ -2,30 +2,53 @@
 
 @section('title', 'Payroll Period')
 
+@push('styles')
+    <style>
+        .pp-wrap { max-width: 1480px; margin: 0 auto; }
+        .pp-hero {
+            position: relative; overflow: hidden; border-radius: 20px;
+            background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 54%, #2563eb 100%);
+            border: 1px solid rgba(147, 197, 253, 0.22);
+            padding: 24px 28px; color: #ffffff;
+            box-shadow: 0 14px 32px rgba(30, 58, 138, 0.2); margin-bottom: 18px;
+        }
+        .pp-card {
+            border-radius: 18px !important; border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.04) !important; overflow: hidden;
+        }
+        .pp-card thead th {
+            background: #f8fafc !important; color: #475569; font-size: 11px;
+            font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+            padding: 13px 16px; border-bottom: 1px solid #e2e8f0;
+        }
+        .pp-card tbody td { padding: 12px 16px; font-size: 13.5px; vertical-align: middle; }
+        body.dashboard-dark .pp-card thead th { background: #0b1324 !important; color: #94a3b8 !important; }
+    </style>
+@endpush
+
 @section('content')
 
-    <div class="container-fluid">
+    <div class="container-fluid pp-wrap py-2">
 
-        {{-- Header --}}
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        {{-- Executive Hero Banner --}}
+        <div class="pp-hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2"
+                        style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); font-size: 12px; font-weight: 600;">
+                        <i class="fa-solid fa-calendar-range"></i> Payroll Cycles
+                    </span>
+                    <h3 class="mb-1 fw-bold text-white">Payroll Periods</h3>
+                    <p class="mb-0" style="color: rgba(226, 232, 240, 0.85); font-size: 13.5px;">
+                        Manage payroll months, cut-off dates, and processing periods
+                    </p>
+                </div>
 
-            <div>
-                <h4 class="mb-0">
-                    Payroll Period
-                </h4>
-
-                <small class="text-muted">
-                    Manage payroll months and processing periods
-                </small>
+                <a href="{{ route('payroll-periods.create') }}"
+                    class="btn btn-light fw-bold px-4 py-2 rounded-3 shadow-sm text-primary">
+                    <i class="fa-solid fa-plus me-1"></i> Add Payroll Period
+                </a>
             </div>
-
-            <a href="{{ route('payroll-periods.create') }}" class="btn btn-primary">
-
-                <i class="fa fa-plus me-1"></i>
-                Add Payroll Period
-
-            </a>
-
         </div>
 
 
@@ -56,7 +79,7 @@
 
 
         {{-- Filters --}}
-        <div class="card mb-3">
+        <div class="card pp-card mb-3">
 
             <div class="card-body">
 
@@ -327,11 +350,33 @@
                                         <div class="d-flex gap-1">
 
                                             {{-- Payroll Run --}}
-                                            <a href="{{ route('payroll-periods.run-payroll.create', $period) }}"
-                                                class="btn btn-sm btn-success">
-                                                <i class="fas fa-play me-1"></i>
-                                                Payroll Run
-                                            </a>
+                                            @if (!in_array($period->status, ['processed', 'locked'], true))
+                                                <a href="{{ route('payroll-periods.run-payroll.create', $period) }}"
+                                                    class="btn btn-sm btn-success">
+                                                    <i class="fas fa-play me-1"></i>
+                                                    Payroll Run
+                                                </a>
+                                            @endif
+
+                                            @if (in_array($period->status, ['draft', 'processing'], true))
+                                                <form method="POST" action="{{ route('payroll-periods.mark-processed', $period) }}"
+                                                    onsubmit="return confirm('Mark this Payroll Period as Processed?');">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Mark Processed">
+                                                        <i class="fa fa-check-circle"></i>
+                                                    </button>
+                                                </form>
+                                            @endif
+
+                                            @if ($period->status === 'processed')
+                                                <form method="POST" action="{{ route('payroll-periods.lock', $period) }}"
+                                                    onsubmit="return confirm('Lock this Payroll Period? Locked periods cannot be edited.');">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-dark" title="Lock Period">
+                                                        <i class="fa fa-lock"></i>
+                                                    </button>
+                                                </form>
+                                            @endif
 
                                             {{-- Edit --}}
                                             <a href="{{ route('payroll-periods.edit', $period) }}"

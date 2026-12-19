@@ -3,30 +3,49 @@
 namespace App\Http\Controllers;
 
 use App\Models\AttendanceLocation;
-use App\Models\ShiftSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AttendanceLocationController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $locations = AttendanceLocation::with('shiftSchedule')
-            ->latest()
-            ->paginate(20);
+        $query = AttendanceLocation::query();
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('location_name', 'like', "%{$search}%")
+                    ->orWhere('type', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('type') && in_array($request->type, ['office', 'home'], true)) {
+            $query->where('type', $request->type);
+        }
+
+        if ($request->filled('status') && in_array($request->status, ['active', 'inactive'], true)) {
+            $query->where('is_active', $request->status === 'active' ? 1 : 0);
+        }
+
+        $locations = $query->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        $totalLocations = AttendanceLocation::count();
+        $activeCount = AttendanceLocation::where('is_active', 1)->count();
+        $officeCount = AttendanceLocation::where('type', 'office')->count();
+        $homeCount = AttendanceLocation::where('type', 'home')->count();
 
         return view(
             'attendance_locations.index',
-            compact('locations')
+            compact('locations', 'totalLocations', 'activeCount', 'officeCount', 'homeCount')
         );
     }
 
     public function create()
     {
-        $shiftSchedules = ShiftSchedule::get();
-
-
-        return view('attendance_locations.create', compact('shiftSchedules'));
+        return view('attendance_locations.create');
     }
 
     public function store(Request $request)
@@ -34,7 +53,6 @@ class AttendanceLocationController extends Controller
         $request->validate([
             'location_name' => 'required|max:255',
             'type' => 'required|in:office,home',
-            'shift_schedule_id' => 'required|exists:shift_schedules,id',
             'latitude' => 'required|numeric',
             'longitude' => 'required|numeric',
             'radius' => 'required|integer|min:1',
@@ -48,7 +66,6 @@ class AttendanceLocationController extends Controller
             'longitude' => $request->longitude,
             'radius' => $request->radius,
             'is_active' => $request->has('is_active'),
-            'shift_schedule_id' => $request->shift_schedule_id,
             'created_by' => Auth::id(),
             'updated_by' => Auth::id(),
         ]);
@@ -61,16 +78,9 @@ class AttendanceLocationController extends Controller
 
     public function edit(AttendanceLocation $attendanceLocation)
     {
-        $shiftSchedules = ShiftSchedule::all();
-
-        // dd($shiftSchedules);
-
         return view(
             'attendance_locations.edit',
-            compact(
-                'attendanceLocation',
-                'shiftSchedules',
-            )
+            compact('attendanceLocation')
         );
     }
 
@@ -79,7 +89,6 @@ class AttendanceLocationController extends Controller
         $request->validate([
             'location_name' => 'required|max:255',
             'type' => 'required|in:office,home',
-            'shift_schedule_id' => 'required|exists:shift_schedules,id',
             'latitude' => 'required|numeric',
             'longitude' => 'required|numeric',
             'radius' => 'required|integer|min:1',
@@ -93,7 +102,6 @@ class AttendanceLocationController extends Controller
             'longitude' => $request->longitude,
             'radius' => $request->radius,
             'is_active' => $request->has('is_active'),
-            'shift_schedule_id' => $request->shift_schedule_id,
             'updated_by' => Auth::id(),
         ]);
 

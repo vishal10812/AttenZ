@@ -2,30 +2,56 @@
 
 @section('title', 'Add Salary Structure')
 
+@push('styles')
+    <style>
+        .ss-form-hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 54%, #2563eb 100%);
+            border: 1px solid rgba(147, 197, 253, 0.22);
+            padding: 22px 26px;
+            color: #ffffff;
+            box-shadow: 0 14px 32px rgba(30, 58, 138, 0.2);
+            margin-bottom: 18px;
+        }
+        .ss-form-card {
+            border-radius: 18px !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.04) !important;
+            overflow: hidden;
+        }
+    </style>
+@endpush
+
 @section('content')
 
-    <div class="container-fluid">
+    <div class="container-fluid py-2" style="max-width: 1260px;">
 
-        {{-- Header --}}
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        {{-- Hero Header --}}
+        <div class="ss-form-hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2"
+                        style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); font-size: 12px; font-weight: 600;">
+                        <i class="fa-solid fa-sitemap"></i> Salary Structure Builder
+                    </span>
+                    <h4 class="mb-1 fw-bold text-white">Add Salary Structure</h4>
+                    <p class="mb-0" style="color: rgba(226, 232, 240, 0.85); font-size: 13px;">
+                        Create a reusable salary blueprint and attach earning/deduction components
+                    </p>
+                </div>
 
-            <div>
-                <h4 class="mb-0">Add Salary Structure</h4>
-                <small class="text-muted">
-                    Create New Salary Structure
-                </small>
+                <a href="{{ route('salary-structures.index') }}"
+                    class="btn btn-light fw-semibold px-3 py-2 rounded-3 text-primary shadow-sm">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
             </div>
-
-            <a href="{{ route('salary-structures.index') }}" class="btn btn-secondary">
-                <i class="fa fa-arrow-left me-1"></i>
-                Back
-            </a>
-
         </div>
 
         {{-- Validation Errors --}}
         @if ($errors->any())
-            <div class="alert alert-danger">
+            <div class="alert alert-danger rounded-3 shadow-sm">
                 <ul class="mb-0">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -35,11 +61,11 @@
         @endif
 
         {{-- Form --}}
-        <div class="card">
+        <div class="card ss-form-card">
 
-            <div class="card-header">
-                <h5 class="mb-0">
-                    Salary Structure Details
+            <div class="card-header bg-white py-3 px-4">
+                <h5 class="mb-0 fw-bold text-dark">
+                    <i class="fa-solid fa-sliders text-primary me-2"></i>Salary Structure Details
                 </h5>
             </div>
 
@@ -149,17 +175,10 @@
 
                                     <thead>
                                         <tr>
-                                            <th style="width: 50%;">
-                                                Component
-                                            </th>
-
-                                            <th style="width: 30%;">
-                                                Amount
-                                            </th>
-
-                                            <th style="width: 20%;">
-                                                Action
-                                            </th>
+                                            <th style="width: 88%;">Component</th>
+                                            <th class="d-none">Calc Type</th>
+                                            <th class="d-none">Pct (%)</th>
+                                            <th style="width: 12%;" class="text-center">Action</th>
                                         </tr>
                                     </thead>
 
@@ -172,6 +191,9 @@
                                                 $oldComponents = [
                                                     [
                                                         'component_id' => '',
+                                                        'calculation_type' => 'fixed',
+                                                        'percentage_of' => '',
+                                                        'percentage_value' => '0',
                                                         'amount' => '0.00',
                                                     ],
                                                 ];
@@ -193,10 +215,10 @@
 
                                                         @foreach ($components as $salaryComponent)
                                                             <option value="{{ $salaryComponent->id }}"
+                                                                data-calc-type="{{ $salaryComponent->calculation_type }}"
+                                                                data-default-val="{{ $salaryComponent->default_value ?? 0 }}"
                                                                 {{ (string) ($component['component_id'] ?? '') === (string) $salaryComponent->id ? 'selected' : '' }}>
-
                                                                 {{ $salaryComponent->component_name }}
-
                                                             </option>
                                                         @endforeach
 
@@ -204,25 +226,28 @@
 
                                                 </td>
 
-
-                                                {{-- Amount --}}
-                                                <td>
-
-                                                    <input type="number" name="components[{{ $index }}][amount]"
-                                                        class="form-control component-amount"
-                                                        value="{{ $component['amount'] ?? '0.00' }}" min="0"
-                                                        step="0.01" placeholder="Enter amount">
-
+                                                <td class="d-none">
+                                                    <select name="components[{{ $index }}][calculation_type]" class="form-select component-calc-type">
+                                                        @php $ct = $component['calculation_type'] ?? 'fixed'; @endphp
+                                                        <option value="fixed" {{ $ct === 'fixed' ? 'selected' : '' }}>Fixed</option>
+                                                        <option value="percentage" {{ $ct === 'percentage' ? 'selected' : '' }}>Percentage</option>
+                                                        <option value="balancing" {{ $ct === 'balancing' ? 'selected' : '' }}>Balancing</option>
+                                                        <option value="statutory" {{ $ct === 'statutory' ? 'selected' : '' }}>Statutory</option>
+                                                    </select>
                                                 </td>
 
+                                                <td class="d-none">
+                                                    <input type="number" name="components[{{ $index }}][percentage_value]"
+                                                        class="form-control component-pct-val"
+                                                        value="{{ $component['percentage_value'] ?? '0' }}" min="0" step="0.01">
+                                                </td>
 
                                                 {{-- Remove --}}
                                                 <td>
 
                                                     <button type="button" class="btn btn-danger btn-sm remove-component">
 
-                                                        <i class="fa fa-trash me-1"></i>
-                                                        Remove
+                                                        <i class="fa fa-trash"></i>
 
                                                     </button>
 
@@ -287,7 +312,9 @@
                     </option>
 
                     @foreach ($components as $salaryComponent)
-                        <option value="{{ $salaryComponent->id }}">
+                        <option value="{{ $salaryComponent->id }}"
+                            data-calc-type="{{ $salaryComponent->calculation_type }}"
+                            data-default-val="{{ $salaryComponent->default_value ?? 0 }}">
                             {{ $salaryComponent->component_name }}
                         </option>
                     @endforeach
@@ -297,22 +324,25 @@
             </td>
 
 
-            {{-- Amount --}}
-            <td>
-
-                <input type="number" class="form-control component-amount" value="0.00" min="0" step="0.01"
-                    placeholder="Enter amount">
-
+            <td class="d-none">
+                <select class="form-select component-calc-type">
+                    <option value="fixed">Fixed</option>
+                    <option value="percentage">Percentage</option>
+                    <option value="balancing">Balancing</option>
+                    <option value="statutory">Statutory</option>
+                </select>
             </td>
 
+            <td class="d-none">
+                <input type="number" class="form-control component-pct-val" value="0" min="0" step="0.01">
+            </td>
 
             {{-- Remove --}}
             <td>
 
                 <button type="button" class="btn btn-danger btn-sm remove-component">
 
-                    <i class="fa fa-trash me-1"></i>
-                    Remove
+                    <i class="fa fa-trash"></i>
 
                 </button>
 
@@ -350,22 +380,60 @@
                 const row = clone.querySelector('.component-row');
 
                 const select = row.querySelector('.component-select');
-
-                const amount = row.querySelector('.component-amount');
-
+                const calcType = row.querySelector('.component-calc-type');
+                const pctVal = row.querySelector('.component-pct-val');
 
                 // Set Laravel input names
-                select.name =
-                    'components[' + componentIndex + '][component_id]';
-
-                amount.name =
-                    'components[' + componentIndex + '][amount]';
+                select.name = 'components[' + componentIndex + '][component_id]';
+                calcType.name = 'components[' + componentIndex + '][calculation_type]';
+                pctVal.name = 'components[' + componentIndex + '][percentage_value]';
 
 
                 container.appendChild(clone);
 
                 componentIndex++;
 
+            });
+
+            // Auto-fill Calc Type & Pct (%) when selecting a Component
+            function syncRowDefaults(row, forceDefaults) {
+                const compSelect = row.querySelector('.component-select');
+                const calcSelect = row.querySelector('.component-calc-type');
+                const pctInput = row.querySelector('.component-pct-val');
+                if (!compSelect || !calcSelect || !pctInput) return;
+
+                if (forceDefaults) {
+                    const opt = compSelect.options[compSelect.selectedIndex];
+                    const defCalc = opt?.getAttribute('data-calc-type');
+                    const defVal = opt?.getAttribute('data-default-val');
+                    if (defCalc) {
+                        calcSelect.value = defCalc;
+                    }
+                    if (defVal !== null && defVal !== undefined) {
+                        pctInput.value = parseFloat(defVal || 0).toFixed(2);
+                    }
+                }
+
+                const ct = calcSelect.value;
+                pctInput.readOnly = false;
+                pctInput.classList.remove('bg-light');
+                if (forceDefaults && ct === 'balancing') {
+                    pctInput.value = '0.00';
+                }
+            }
+
+            container.addEventListener('change', function(e) {
+                const row = e.target.closest('.component-row');
+                if (!row) return;
+                if (e.target.classList.contains('component-select')) {
+                    syncRowDefaults(row, true);
+                } else if (e.target.classList.contains('component-calc-type')) {
+                    syncRowDefaults(row, false);
+                }
+            });
+
+            container.querySelectorAll('.component-row').forEach(function(row) {
+                syncRowDefaults(row, false);
             });
 
 

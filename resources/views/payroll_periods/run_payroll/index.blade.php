@@ -191,15 +191,29 @@
                                 <div class="employee-list" id="employeeList">
 
                                     @forelse($employees as $employee)
+                                        @php
+                                            $empSalary = ($activeSalariesByEmployee ?? collect())->get($employee->id);
+                                            $empRun = ($existingRunsByEmployee ?? collect())->get($employee->id);
+                                        @endphp
                                         <div class="employee-item"
                                             data-name="{{ strtolower($employee->name ?? '') }}">
 
                                             <input type="checkbox" class="form-check-input employee-checkbox"
                                                 name="employee_ids[]" value="{{ $employee->id }}"
-                                                id="employee_{{ $employee->id }}" checked>
+                                                id="employee_{{ $employee->id }}"
+                                                {{ (!$empRun && $empSalary) ? 'checked' : '' }}>
 
-                                            <label for="employee_{{ $employee->id }}" class="employee-label">
-                                                {{ $employee->name }}
+                                            <label for="employee_{{ $employee->id }}" class="employee-label d-flex justify-content-between align-items-center w-100">
+                                                <span>{{ $employee->name }}</span>
+                                                <span class="ms-2 small">
+                                                    @if ($empRun)
+                                                        <span class="badge bg-success">Generated</span>
+                                                    @elseif ($empSalary)
+                                                        <span class="badge bg-light text-dark border">₹{{ number_format((float) $empSalary->ctc_monthly, 0) }}</span>
+                                                    @else
+                                                        <span class="badge bg-warning text-dark">No Salary</span>
+                                                    @endif
+                                                </span>
                                             </label>
 
                                         </div>
@@ -248,99 +262,131 @@
          EMPLOYEE SALARY / PAYROLL RECORDS
     ================================================================= --}}
 
-        @if ($employeeSalaries->isNotEmpty())
+        @if ($payrollRuns->isNotEmpty())
+            @php
+                $draftRunIds = $payrollRuns->where('status', 'draft')->pluck('id')->all();
+            @endphp
+            <div class="row g-3 mb-3">
+                <div class="col-md-2 col-sm-6">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body py-2 px-3">
+                            <small class="text-muted d-block">Generated Runs</small>
+                            <h5 class="mb-0 fw-bold">{{ $payrollRuns->count() }}</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body py-2 px-3">
+                            <small class="text-muted d-block">Monthly CTC</small>
+                            <h5 class="mb-0 fw-bold">₹{{ number_format((float) $payrollRuns->sum('ctc_monthly'), 2) }}</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body py-2 px-3">
+                            <small class="text-muted d-block">Gross Earnings</small>
+                            <h5 class="mb-0 fw-bold text-primary">₹{{ number_format((float) $payrollRuns->sum('gross_earnings'), 2) }}</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body py-2 px-3">
+                            <small class="text-muted d-block">Employer Cost</small>
+                            <h5 class="mb-0 fw-bold text-info">₹{{ number_format((float) $payrollRuns->sum('employer_contributions_total'), 2) }}</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body py-2 px-3">
+                            <small class="text-muted d-block">Deductions</small>
+                            <h5 class="mb-0 fw-bold text-danger">₹{{ number_format((float) $payrollRuns->sum('total_deductions'), 2) }}</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <div class="card border-0 shadow-sm h-100 bg-success bg-opacity-10">
+                        <div class="card-body py-2 px-3">
+                            <small class="text-muted d-block">Net Take-Home</small>
+                            <h5 class="mb-0 fw-bold text-success">₹{{ number_format((float) $payrollRuns->sum('net_salary'), 2) }}</h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="card">
 
-                <div class="card-header">
-
-                    <h5 class="mb-0">
-                        Employee Salary Details
-                    </h5>
-
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h5 class="mb-0">Generated Payroll Runs (Draft / Review)</h5>
+                    <div class="d-flex gap-2">
+                        @if (!empty($draftRunIds))
+                            <form method="POST" action="{{ route('payroll-runs.bulk-approve') }}"
+                                onsubmit="return confirm('Approve all {{ count($draftRunIds) }} Draft payroll run(s) for this period?');">
+                                @csrf
+                                @foreach ($draftRunIds as $draftId)
+                                    <input type="hidden" name="run_ids[]" value="{{ $draftId }}">
+                                @endforeach
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="fa fa-check-double me-1"></i> Approve All Drafts ({{ count($draftRunIds) }})
+                                </button>
+                            </form>
+                        @endif
+                        <a href="{{ route('payroll-runs.index', ['payroll_period_id' => $payrollPeriod->id]) }}" class="btn btn-sm btn-outline-primary">
+                            Manage in Payroll Runs
+                        </a>
+                    </div>
                 </div>
-
 
                 <div class="card-body p-0">
-
                     <div class="table-responsive">
-
                         <table class="table table-bordered table-hover align-middle mb-0">
-
-                            <thead>
-
+                            <thead class="table-light">
                                 <tr>
-
-                                    <th>
-                                        Employee
-                                    </th>
-
-                                    <th>
-                                        Salary Structure
-                                    </th>
-
-                                    <th class="text-end">
-                                        Monthly CTC
-                                    </th>
-
-                                    <th class="text-end">
-                                        Annual CTC
-                                    </th>
-
-                                    <th class="text-end">
-                                        Gross Salary
-                                    </th>
-
+                                    <th>Employee</th>
+                                    <th class="text-end">Working / Paid / LOP</th>
+                                    <th class="text-end">Monthly CTC</th>
+                                    <th class="text-end">Gross Earnings</th>
+                                    <th class="text-end">Employer Cost</th>
+                                    <th class="text-end">Deductions</th>
+                                    <th class="text-end">Net Take-Home</th>
+                                    <th>Status</th>
                                 </tr>
-
                             </thead>
-
-
                             <tbody>
-
-                                @foreach ($employeeSalaries as $salary)
+                                @foreach ($payrollRuns as $run)
                                     <tr>
-
                                         <td>
-                                            {{ $salary->employee?->name ?? 'N/A' }}
+                                            {{ $run->employee?->name ?? 'N/A' }}
+                                            @if (!$run->ctc_reconciled)
+                                                <span class="badge bg-danger ms-1">Mismatch</span>
+                                            @endif
                                         </td>
-
-
+                                        <td class="text-end">
+                                            {{ number_format((float) $run->working_days, 1) }} /
+                                            {{ number_format((float) $run->paid_days, 1) }} /
+                                            <span class="{{ (float) $run->lop_days > 0 ? 'text-danger fw-bold' : '' }}">
+                                                {{ number_format((float) $run->lop_days, 1) }}
+                                            </span>
+                                        </td>
+                                        <td class="text-end">₹{{ number_format((float) $run->ctc_monthly, 2) }}</td>
+                                        <td class="text-end">₹{{ number_format((float) $run->gross_earnings, 2) }}</td>
+                                        <td class="text-end">₹{{ number_format((float) $run->employer_contributions_total, 2) }}</td>
+                                        <td class="text-end text-danger">₹{{ number_format((float) $run->total_deductions, 2) }}</td>
+                                        <td class="text-end fw-bold text-success">₹{{ number_format((float) $run->net_salary, 2) }}</td>
                                         <td>
-                                            {{ $salary->salaryStructure?->structure_name ?? 'N/A' }}
+                                            <span class="badge bg-{{ $run->status === 'paid' ? 'primary' : ($run->status === 'approved' ? 'success' : 'secondary') }}">
+                                                {{ ucfirst($run->status) }}
+                                            </span>
                                         </td>
-
-
-                                        <td class="text-end">
-
-                                            ₹{{ number_format((float) $salary->ctc_monthly, 2) }}
-
-                                        </td>
-
-
-                                        <td class="text-end">
-
-                                            ₹{{ number_format((float) $salary->ctc_annual, 2) }}
-
-                                        </td>
-
-
-                                        <td class="text-end">
-
-                                            ₹{{ number_format((float) $salary->gross_salary, 2) }}
-
-                                        </td>
-
                                     </tr>
                                 @endforeach
-
                             </tbody>
-
                         </table>
-
                     </div>
-
                 </div>
-
             </div>
         @endif
 

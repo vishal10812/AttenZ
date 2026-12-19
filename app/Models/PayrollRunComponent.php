@@ -14,6 +14,8 @@ class PayrollRunComponent extends Model
     protected $fillable = [
         'payroll_run_id',
         'component_id',
+        'component_type',
+        'monthly_amount',
         'amount',
         'formula_remark',
         'created_by',
@@ -21,6 +23,7 @@ class PayrollRunComponent extends Model
     ];
 
     protected $casts = [
+        'monthly_amount' => 'decimal:2',
         'amount' => 'decimal:2',
     ];
 

@@ -10,6 +10,8 @@ class SalarySlipTemplateController extends Controller
 {
     public function index()
     {
+        $this->authorizeAdminOrAccounts();
+
         $templates = SalarySlipTemplate::latest()->paginate(20);
 
         return view(
@@ -20,37 +22,24 @@ class SalarySlipTemplateController extends Controller
 
     public function create()
     {
+        $this->authorizeAdminOrAccounts();
+
         return view('salary_slip_templates.create');
     }
 
     public function store(Request $request)
     {
+        $this->authorizeAdminOrAccounts();
+
         $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'html_content' => [
-                'required',
-            ],
-            'is_default' => [
-                'nullable',
-                'boolean',
-            ],
-            'is_active' => [
-                'nullable',
-                'boolean',
-            ],
+            'name' => ['required', 'string', 'max:255'],
+            'html_content' => ['required'],
+            'is_default' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         if ($request->boolean('is_default')) {
-            SalarySlipTemplate::where(
-                'is_default',
-                true
-            )->update([
-                'is_default' => false,
-            ]);
+            SalarySlipTemplate::where('is_default', true)->update(['is_default' => false]);
         }
 
         SalarySlipTemplate::create([
@@ -64,51 +53,32 @@ class SalarySlipTemplateController extends Controller
 
         return redirect()
             ->route('salary-slip-templates.index')
-            ->with(
-                'success',
-                'Salary slip template created successfully.'
-            );
+            ->with('success', 'Salary slip template created successfully.');
     }
 
     public function edit(SalarySlipTemplate $salarySlipTemplate)
     {
+        $this->authorizeAdminOrAccounts();
+
         return view(
             'salary_slip_templates.edit',
             compact('salarySlipTemplate')
         );
     }
 
-    public function update(
-        Request $request,
-        SalarySlipTemplate $salarySlipTemplate
-    ) {
+    public function update(Request $request, SalarySlipTemplate $salarySlipTemplate)
+    {
+        $this->authorizeAdminOrAccounts();
+
         $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'html_content' => [
-                'required',
-            ],
-            'is_default' => [
-                'nullable',
-                'boolean',
-            ],
-            'is_active' => [
-                'nullable',
-                'boolean',
-            ],
+            'name' => ['required', 'string', 'max:255'],
+            'html_content' => ['required'],
+            'is_default' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         if ($request->boolean('is_default')) {
-            SalarySlipTemplate::where(
-                'id',
-                '!=',
-                $salarySlipTemplate->id
-            )->update([
-                'is_default' => false,
-            ]);
+            SalarySlipTemplate::where('id', '!=', $salarySlipTemplate->id)->update(['is_default' => false]);
         }
 
         $salarySlipTemplate->update([
@@ -121,22 +91,25 @@ class SalarySlipTemplateController extends Controller
 
         return redirect()
             ->route('salary-slip-templates.index')
-            ->with(
-                'success',
-                'Salary slip template updated successfully.'
-            );
+            ->with('success', 'Salary slip template updated successfully.');
     }
 
-    public function destroy(
-        SalarySlipTemplate $salarySlipTemplate
-    ) {
+    public function destroy(SalarySlipTemplate $salarySlipTemplate)
+    {
+        $this->authorizeAdminOrAccounts();
+
         $salarySlipTemplate->delete();
 
         return redirect()
             ->route('salary-slip-templates.index')
-            ->with(
-                'success',
-                'Salary slip template deleted successfully.'
-            );
+            ->with('success', 'Salary slip template deleted successfully.');
+    }
+
+    private function authorizeAdminOrAccounts(): void
+    {
+        $user = Auth::user();
+        if (!$user || !$user->hasRole(['admin', 'accounts'])) {
+            abort(403, 'Unauthorized Access');
+        }
     }
 }

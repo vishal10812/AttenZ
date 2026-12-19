@@ -31,10 +31,10 @@ class HolidayController extends Controller
         }
 
         $request->validate([
-            'holiday_year' => 'required',
+            'holiday_year' => 'required|integer',
             'holiday_date' => 'required|date',
-            'description' => 'required',
-            'holiday_type' => 'required'
+            'description' => 'required|string|max:255',
+            'holiday_type' => 'required|in:National,State,Others'
         ]);
 
         Holiday::create([
@@ -67,10 +67,10 @@ class HolidayController extends Controller
         }
 
         $request->validate([
-            'holiday_year' => 'required',
+            'holiday_year' => 'required|integer',
             'holiday_date' => 'required|date',
-            'description' => 'required',
-            'holiday_type' => 'required'
+            'description' => 'required|string|max:255',
+            'holiday_type' => 'required|in:National,State,Others'
         ]);
 
         $holiday = Holiday::findOrFail($id);

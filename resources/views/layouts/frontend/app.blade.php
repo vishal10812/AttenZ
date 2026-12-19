@@ -397,41 +397,42 @@ src="https://www.facebook.com/tr?id=1757217488824580&ev=PageView&noscript=1"/>
             }
 
             .dashboard-card {
-                background: rgba(255, 255, 255, .08);
-                border: 1px solid rgba(255, 255, 255, .15);
-                border-radius: 20px;
-                padding: 15px;
+                background: rgba(15, 23, 42, 0.65);
+                border: 1px solid rgba(96, 165, 250, 0.25);
+                border-radius: 22px;
+                padding: 14px;
                 backdrop-filter: blur(20px);
-                box-shadow: 0 30px 80px rgba(0, 0, 0, .3);
-                transform: perspective(1000px) rotateY(-5deg) rotateX(2deg);
+                box-shadow: 0 30px 70px rgba(2, 6, 23, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
             }
 
             .dashboard-inner {
-                background: #f8fafc;
-                border-radius: 13px;
+                background: linear-gradient(165deg, #0b162c 0%, #0f1f3d 100%);
+                border: 1px solid rgba(148, 163, 184, 0.14);
+                border-radius: 16px;
                 overflow: hidden;
             }
 
             .dashboard-top {
-                padding: 15px 18px;
-                background: white;
-                border-bottom: 1px solid #e2e8f0;
+                padding: 14px 18px;
+                background: rgba(255, 255, 255, 0.04);
+                border-bottom: 1px solid rgba(148, 163, 184, 0.14);
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
             }
 
             .dash-brand {
-                font-size: 14px;
+                font-size: 13px;
                 font-weight: 800;
-                color:black;
+                letter-spacing: 0.06em;
+                color: #38bdf8;
             }
 
             .dash-user {
                 width: 32px;
                 height: 32px;
                 border-radius: 50%;
-                background: linear-gradient(135deg, #38bdf8, #6366f1);
+                background: linear-gradient(135deg, #0ea5e9, #2563eb);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -444,16 +445,18 @@ src="https://www.facebook.com/tr?id=1757217488824580&ev=PageView&noscript=1"/>
             }
 
             .welcome-box {
-                margin-bottom: 18px;
+                margin-bottom: 16px;
             }
 
             .welcome-box h4 {
-                font-size: 18px;
-                margin-bottom: 5px;
+                font-size: 17px;
+                font-weight: 700;
+                color: #ffffff;
+                margin-bottom: 4px;
             }
 
             .welcome-box p {
-                color: #64748b;
+                color: #94a3b8;
                 font-size: 12px;
             }
 
@@ -461,42 +464,47 @@ src="https://www.facebook.com/tr?id=1757217488824580&ev=PageView&noscript=1"/>
                 display: grid;
                 grid-template-columns: repeat(3, 1fr);
                 gap: 12px;
-                margin-bottom: 18px;
+                margin-bottom: 16px;
             }
 
             .mini-stat {
-                background: white;
-                border: 1px solid #e2e8f0;
-                padding: 15px;
-                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(148, 163, 184, 0.16);
+                padding: 14px;
+                border-radius: 12px;
             }
 
             .mini-stat i {
-                color: #2563eb;
-                margin-bottom: 10px;
+                color: #38bdf8;
+                margin-bottom: 8px;
+                font-size: 14px;
             }
 
             .mini-stat h5 {
                 font-size: 20px;
+                font-weight: 800;
+                color: #ffffff;
                 margin-bottom: 3px;
             }
 
             .mini-stat span {
-                color: #64748b;
-                font-size: 10px;
+                color: #94a3b8;
+                font-size: 10.5px;
+                font-weight: 500;
             }
 
             .chart-box {
-                background: white;
-                border: 1px solid #e2e8f0;
-                border-radius: 10px;
-                padding: 18px;
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid rgba(148, 163, 184, 0.16);
+                border-radius: 12px;
+                padding: 16px 18px;
             }
 
             .chart-title {
                 font-size: 12px;
                 font-weight: 700;
-                margin-bottom: 20px;
+                color: #e2e8f0;
+                margin-bottom: 18px;
             }
 
             .bars {
@@ -543,14 +551,16 @@ src="https://www.facebook.com/tr?id=1757217488824580&ev=PageView&noscript=1"/>
 
             .floating-card {
                 position: absolute;
-                background: rgba(255, 255, 255, .95);
-                color: #0f172a;
-                border-radius: 12px;
-                padding: 13px 16px;
-                box-shadow: 0 15px 40px rgba(0, 0, 0, .25);
+                background: rgba(11, 22, 44, 0.92);
+                border: 1px solid rgba(56, 189, 248, 0.35);
+                backdrop-filter: blur(12px);
+                color: #f8fafc;
+                border-radius: 14px;
+                padding: 11px 15px;
+                box-shadow: 0 16px 36px rgba(2, 6, 23, 0.45);
                 display: flex;
                 align-items: center;
-                gap: 12px;
+                gap: 11px;
                 font-size: 12px;
                 font-weight: 700;
             }

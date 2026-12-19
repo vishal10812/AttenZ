@@ -7,19 +7,23 @@
     <div class="col-md-3 mb-3">
         <label class="form-label">Employee Photo</label>
 
-        <div class="border rounded d-flex align-items-center justify-content-center position-relative"
-            style="width:180px;height:180px;cursor:pointer;background:#f8f9fa;overflow:hidden;"
+        <div class="pi-photo-box d-flex align-items-center justify-content-center position-relative"
             onclick="document.getElementById('employee_photo').click();">
 
             @if (!empty($personalInfo->employee_photo))
                 <img id="photoPreview" src="{{ asset('storage/' . $personalInfo->employee_photo) }}"
-                    style="width:100%;height:100%;object-fit:cover;">
+                    style="width:100%;height:100%;object-fit:cover;"
+                    onerror="this.style.display='none'; document.getElementById('uploadText').style.display='block';">
+                <div id="uploadText" class="text-center text-muted" style="display:none;">
+                    <i class="fa fa-camera fa-2x text-primary mb-2"></i><br>
+                    <span class="small fw-semibold">Click to Upload</span>
+                </div>
             @else
                 <img id="photoPreview" src="" style="display:none;width:100%;height:100%;object-fit:cover;">
 
                 <div id="uploadText" class="text-center text-muted">
-                    <i class="fa fa-camera fa-3x"></i><br>
-                    Click to Upload
+                    <i class="fa fa-camera fa-2x text-primary mb-2"></i><br>
+                    <span class="small fw-semibold">Click to Upload</span>
                 </div>
             @endif
         </div>

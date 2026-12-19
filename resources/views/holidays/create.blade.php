@@ -1,73 +1,45 @@
 @extends('layouts.app')
 
+@section('title', 'Add Holiday')
+
 @section('content')
-    <div class="container">
-
-        <h2>Add Holiday</h2>
-
-        <form action="{{ route('holidays.store') }}" method="POST">
-            @csrf
-
-            <div class="row">
-
-                <!-- Year -->
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Year</label>
-                    <input type="number" name="holiday_year" class="form-control" value="{{ old('holiday_year') }}" required>
+    <div class="container-fluid py-2" style="max-width: 1000px;">
+        <div class="card border shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-white py-3 px-4 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white"
+                        style="width: 38px; height: 38px; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);">
+                        <i class="fa-solid fa-calendar-plus"></i>
+                    </span>
+                    <div>
+                        <h5 class="mb-0 fw-bold text-dark">Add Holiday</h5>
+                        <small class="text-muted">Create a National, State, or Other holiday entry</small>
+                    </div>
                 </div>
 
-                <!-- Date -->
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Date</label>
-                    <input type="date" name="holiday_date" id="holiday_date" class="form-control"
-                        value="{{ old('holiday_date') }}" required>
-
-                    <small id="day_name" class="text-primary fw-bold mt-1 d-block"></small>
-                </div>
-
-                <script>
-                    document.getElementById('holiday_date').addEventListener('change', function() {
-                        const date = new Date(this.value);
-
-                        if (!isNaN(date)) {
-                            const day = date.toLocaleDateString('en-US', {
-                                weekday: 'long'
-                            });
-
-                            document.getElementById('day_name').textContent = day;
-                        } else {
-                            document.getElementById('day_name').textContent = '';
-                        }
-                    });
-                </script>
-
-                <!-- Description -->
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Description</label>
-                    <input type="text" name="description" class="form-control" value="{{ old('description') }}" required>
-                </div>
-
-
-
-                <!-- Holiday Type -->
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Holiday Type</label>
-
-                    <select name="holiday_type" class="form-control" required>
-                        <option value="">Select Type</option>
-                        <option value="National">National</option>
-                        <option value="Festival">Festival</option>
-                        <option value="Optional">Optional</option>
-                    </select>
-                </div>
-
+                <a href="{{ route('holidays.index') }}"
+                    class="btn btn-light border btn-sm fw-semibold px-3 rounded-3">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
             </div>
 
-            <button class="btn btn-success">
-                Save
-            </button>
+            <form action="{{ route('holidays.store') }}" method="POST">
+                @csrf
 
-        </form>
+                <div class="card-body p-4">
+                    @include('holidays.form')
+                </div>
 
+                <div class="card-footer bg-light py-3 px-4 d-flex align-items-center justify-content-end gap-2">
+                    <a href="{{ route('holidays.index') }}"
+                        class="btn btn-light border fw-semibold px-3 rounded-3">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-success fw-semibold px-4 rounded-3">
+                        <i class="fa-solid fa-check me-1"></i> Save Holiday
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 @endsection

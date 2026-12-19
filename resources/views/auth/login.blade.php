@@ -90,13 +90,11 @@
 
             color: #fff;
 
-            background:
+            background: linear-gradient(135deg, #071026 0%, #0f214d 32%, #15367a 65%, #0c2c66 85%, #081533 100%);
 
-                radial-gradient(circle at 15% 15%, rgba(76, 123, 255, .28), transparent 30%),
+            background-size: 240% 240%;
 
-                radial-gradient(circle at 90% 85%, rgba(58, 101, 238, .22), transparent 28%),
-
-                linear-gradient(145deg, #0d1730 0%, #13244a 55%, #1a3470 100%);
+            animation: panelGradientShift 18s ease-in-out infinite;
 
         }
 
@@ -126,22 +124,374 @@
 
             position: absolute;
 
-            width: 410px;
+            width: 440px;
 
-            height: 410px;
+            height: 440px;
 
-            right: -190px;
+            right: -175px;
 
-            top: 9%;
+            top: 8%;
 
-            border: 1px solid rgba(255,255,255,.12);
+            background: conic-gradient(from 0deg, transparent 0deg, rgba(56, 189, 248, .15) 45deg, transparent 95deg);
+
+            border: 1.5px solid rgba(56, 189, 248, .28);
+
+            border-top-color: rgba(147, 197, 253, .65);
 
             border-radius: 50%;
 
-            box-shadow: 0 0 0 38px rgba(255,255,255,.025), 0 0 0 78px rgba(255,255,255,.02);
+            box-shadow: 0 0 28px rgba(56, 189, 248, .18), inset 0 0 28px rgba(37, 99, 235, .14);
 
             pointer-events: none;
 
+            animation: orbSpin 12s linear infinite;
+
+        }
+
+        .orb-dot {
+
+            position: absolute;
+
+            width: 8px;
+
+            height: 8px;
+
+            border-radius: 50%;
+
+            background: #7dd3fc;
+
+            box-shadow: 0 0 14px 3px rgba(56, 189, 248, .9);
+
+        }
+
+        .orb-dot.d1 { top: -4px; left: 50%; transform: translateX(-50%); }
+        .orb-dot.d2 { bottom: -4px; left: 50%; transform: translateX(-50%); background: #60a5fa; }
+
+        .orb::before,
+        .orb::after {
+
+            content: "";
+
+            position: absolute;
+
+            border-radius: 50%;
+
+            pointer-events: none;
+
+        }
+
+        .orb::before {
+
+            inset: 38px;
+
+            border: 1.5px dashed rgba(125, 211, 252, .38);
+
+            animation: orbSpinReverse 16s linear infinite;
+
+        }
+
+        .orb::after {
+
+            inset: -48px;
+
+            border: 1.5px dashed rgba(96, 165, 250, .25);
+
+            border-left-color: rgba(56, 189, 248, .55);
+
+            animation: orbSpin 28s linear infinite;
+
+        }
+
+        /* 3 Animated Glowing Light Orbs */
+        .bg-glow-orb {
+
+            position: absolute;
+
+            border-radius: 50%;
+
+            filter: blur(52px);
+
+            pointer-events: none;
+
+            z-index: 0;
+
+        }
+
+        .bg-glow-orb.orb-1 {
+
+            width: 300px;
+
+            height: 300px;
+
+            left: -60px;
+
+            top: -40px;
+
+            background: radial-gradient(circle, rgba(56, 189, 248, .42) 0%, rgba(37, 99, 235, .12) 65%, transparent 100%);
+
+            animation: orbFloat1 18s ease-in-out infinite;
+
+        }
+
+        .bg-glow-orb.orb-2 {
+
+            width: 340px;
+
+            height: 340px;
+
+            right: -70px;
+
+            bottom: 12%;
+
+            background: radial-gradient(circle, rgba(59, 130, 246, .45) 0%, rgba(29, 78, 216, .14) 65%, transparent 100%);
+
+            animation: orbFloat2 22s ease-in-out infinite;
+
+        }
+
+        .bg-glow-orb.orb-3 {
+
+            width: 240px;
+
+            height: 240px;
+
+            left: 32%;
+
+            top: 38%;
+
+            background: radial-gradient(circle, rgba(34, 211, 238, .28) 0%, rgba(37, 99, 235, .08) 70%, transparent 100%);
+
+            animation: orbFloat3 20s ease-in-out infinite;
+
+        }
+
+        /* Secondary rotating ring on bottom-left */
+        .bg-ring-left {
+
+            position: absolute;
+
+            width: 320px;
+
+            height: 320px;
+
+            left: -130px;
+
+            bottom: -100px;
+
+            border: 1.5px solid rgba(56, 189, 248, .24);
+
+            border-right-color: rgba(147, 197, 253, .6);
+
+            border-radius: 50%;
+
+            box-shadow: 0 0 24px rgba(56, 189, 248, .16);
+
+            pointer-events: none;
+
+            animation: orbSpinReverse 24s linear infinite;
+
+        }
+
+        /* Rotating dotted globe behind headline */
+        .bg-globe {
+
+            position: absolute;
+
+            left: -30px;
+
+            top: 16%;
+
+            width: 390px;
+
+            height: 390px;
+
+            opacity: .28;
+
+            pointer-events: none;
+
+            z-index: 0;
+
+            animation: orbSpin 30s linear infinite;
+
+        }
+
+        /* Seamless Glowing Blue & Cyan Light Waves moving left to right */
+        .bg-waves {
+
+            position: absolute;
+
+            left: 0;
+
+            bottom: 8%;
+
+            width: 200%;
+
+            height: 340px;
+
+            pointer-events: none;
+
+            z-index: 0;
+
+            filter: drop-shadow(0 0 16px rgba(56, 189, 248, .55));
+
+        }
+
+        /* Animated Constellation / Network Lines */
+        .bg-network {
+
+            position: absolute;
+
+            inset: 0;
+
+            width: 100%;
+
+            height: 100%;
+
+            opacity: .52;
+
+            pointer-events: none;
+
+            z-index: 0;
+
+        }
+
+        .net-line {
+
+            stroke-dasharray: 8 10;
+
+            animation: netDashFlow 16s linear infinite;
+
+        }
+
+        .net-node {
+
+            animation: netNodePulse 3.6s ease-in-out infinite;
+
+        }
+
+        .net-node.n2 { animation-delay: -1.2s; }
+        .net-node.n3 { animation-delay: -2.4s; }
+
+        @keyframes netDashFlow {
+            to { stroke-dashoffset: -180; }
+        }
+
+        @keyframes netNodePulse {
+            0%, 100% { r: 2.8; opacity: .55; }
+            50%      { r: 4.8; opacity: 1; }
+        }
+
+        .bg-wave-1 {
+
+            animation: waveFlowRight 16s linear infinite;
+
+        }
+
+        .bg-wave-2 {
+
+            opacity: .75;
+
+            animation: waveFlowRight 23s linear infinite;
+
+        }
+
+        .bg-wave-3 {
+
+            opacity: .55;
+
+            animation: waveFlowLeft 20s linear infinite;
+
+        }
+
+        /* Clearly visible Floating Particles */
+        .bg-particles {
+
+            position: absolute;
+
+            inset: 0;
+
+            overflow: hidden;
+
+            pointer-events: none;
+
+            z-index: 0;
+
+        }
+
+        .bg-particle {
+
+            position: absolute;
+
+            border-radius: 50%;
+
+            background: radial-gradient(circle, #e0f2fe 0%, #38bdf8 60%, transparent 100%);
+
+            box-shadow: 0 0 12px rgba(56, 189, 248, .85);
+
+            animation: floatParticleRise 16s ease-in-out infinite;
+
+        }
+
+        .bg-particle.p1  { width: 4px; height: 4px; left: 10%; top: 82%; animation-duration: 15s; animation-delay: 0s; }
+        .bg-particle.p2  { width: 6px; height: 6px; left: 20%; top: 68%; animation-duration: 19s; animation-delay: -3s; }
+        .bg-particle.p3  { width: 3px; height: 3px; left: 32%; top: 88%; animation-duration: 14s; animation-delay: -6s; }
+        .bg-particle.p4  { width: 5px; height: 5px; left: 45%; top: 74%; animation-duration: 18s; animation-delay: -2s; }
+        .bg-particle.p5  { width: 6px; height: 6px; left: 58%; top: 86%; animation-duration: 22s; animation-delay: -5s; }
+        .bg-particle.p6  { width: 3px; height: 3px; left: 72%; top: 72%; animation-duration: 16s; animation-delay: -8s; }
+        .bg-particle.p7  { width: 5px; height: 5px; left: 16%; top: 44%; animation-duration: 20s; animation-delay: -4s; }
+        .bg-particle.p8  { width: 4px; height: 4px; left: 38%; top: 34%; animation-duration: 17s; animation-delay: -9s; }
+        .bg-particle.p9  { width: 6px; height: 6px; left: 66%; top: 38%; animation-duration: 23s; animation-delay: -7s; }
+        .bg-particle.p10 { width: 4px; height: 4px; left: 84%; top: 52%; animation-duration: 18s; animation-delay: -1s; }
+        .bg-particle.p11 { width: 5px; height: 5px; left: 26%; top: 55%; animation-duration: 21s; animation-delay: -11s; }
+        .bg-particle.p12 { width: 3px; height: 3px; left: 52%; top: 50%; animation-duration: 15s; animation-delay: -13s; }
+
+        @keyframes panelGradientShift {
+            0%   { background-position: 0% 25%; }
+            50%  { background-position: 100% 75%; }
+            100% { background-position: 0% 25%; }
+        }
+
+        @keyframes orbSpin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+
+        @keyframes orbSpinReverse {
+            from { transform: rotate(360deg); }
+            to   { transform: rotate(0deg); }
+        }
+
+        @keyframes orbFloat1 {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .85; }
+            50%      { transform: translate3d(90px, 70px, 0) scale(1.18); opacity: 1; }
+        }
+
+        @keyframes orbFloat2 {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .8; }
+            50%      { transform: translate3d(-85px, -65px, 0) scale(1.15); opacity: 1; }
+        }
+
+        @keyframes orbFloat3 {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(0.95); opacity: .65; }
+            50%      { transform: translate3d(-55px, 50px, 0) scale(1.2); opacity: .95; }
+        }
+
+        @keyframes waveFlowRight {
+            0%   { transform: translateX(-50%); }
+            100% { transform: translateX(0%); }
+        }
+
+        @keyframes waveFlowLeft {
+            0%   { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+
+        @keyframes floatParticleRise {
+            0%   { transform: translate3d(0, 20px, 0) scale(0.7); opacity: 0; }
+            25%  { opacity: .95; }
+            50%  { transform: translate3d(26px, -65px, 0) scale(1.2); opacity: .85; }
+            75%  { opacity: .6; }
+            100% { transform: translate3d(-16px, -145px, 0) scale(0.8); opacity: 0; }
         }
 
         .brand-inner { position: relative; z-index: 1; width: 100%; max-width: 590px; }
@@ -528,7 +878,11 @@
 
         @media (prefers-reduced-motion: reduce) {
 
-            *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important;
+            }
 
         }
 
@@ -550,7 +904,92 @@
 
     <aside class="brand-panel" aria-label="AttenZ workspace information">
 
-        <div class="orb"></div>
+        <div class="bg-glow-orb orb-1" aria-hidden="true"></div>
+        <div class="bg-glow-orb orb-2" aria-hidden="true"></div>
+        <div class="bg-glow-orb orb-3" aria-hidden="true"></div>
+        <div class="orb" aria-hidden="true">
+            <span class="orb-dot d1"></span>
+            <span class="orb-dot d2"></span>
+        </div>
+        <div class="bg-ring-left" aria-hidden="true"></div>
+
+        {{-- Animated Constellation / Connected Network --}}
+        <svg class="bg-network" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+            <line class="net-line" x1="80" y1="140" x2="290" y2="90" stroke="rgba(125,211,252,0.28)" stroke-width="1"/>
+            <line class="net-line" x1="290" y1="90" x2="540" y2="170" stroke="rgba(96,165,250,0.32)" stroke-width="1"/>
+            <line class="net-line" x1="540" y1="170" x2="710" y2="110" stroke="rgba(125,211,252,0.28)" stroke-width="1"/>
+            <line class="net-line" x1="290" y1="90" x2="430" y2="310" stroke="rgba(96,165,250,0.24)" stroke-width="1"/>
+            <line class="net-line" x1="540" y1="170" x2="430" y2="310" stroke="rgba(56,189,248,0.28)" stroke-width="1"/>
+            <line class="net-line" x1="430" y1="310" x2="660" y2="430" stroke="rgba(125,211,252,0.25)" stroke-width="1"/>
+            <line class="net-line" x1="120" y1="620" x2="360" y2="540" stroke="rgba(96,165,250,0.26)" stroke-width="1"/>
+            <line class="net-line" x1="360" y1="540" x2="610" y2="660" stroke="rgba(56,189,248,0.28)" stroke-width="1"/>
+            <circle class="net-node" cx="80" cy="140" r="3" fill="#7dd3fc"/>
+            <circle class="net-node n2" cx="290" cy="90" r="3.5" fill="#60a5fa"/>
+            <circle class="net-node n3" cx="540" cy="170" r="3.5" fill="#38bdf8"/>
+            <circle class="net-node" cx="710" cy="110" r="3" fill="#93c5fd"/>
+            <circle class="net-node n2" cx="430" cy="310" r="3.5" fill="#7dd3fc"/>
+            <circle class="net-node n3" cx="660" cy="430" r="3" fill="#60a5fa"/>
+            <circle class="net-node" cx="120" cy="620" r="3" fill="#38bdf8"/>
+            <circle class="net-node n2" cx="360" cy="540" r="3.5" fill="#7dd3fc"/>
+            <circle class="net-node n3" cx="610" cy="660" r="3" fill="#93c5fd"/>
+        </svg>
+
+        {{-- Rotating Dotted Globe behind headline --}}
+        <svg class="bg-globe" viewBox="0 0 320 320" fill="none" aria-hidden="true">
+            <circle cx="160" cy="160" r="136" stroke="rgba(125,211,252,0.55)" stroke-width="1.3" stroke-dasharray="3 7"/>
+            <circle cx="160" cy="160" r="102" stroke="rgba(147,197,253,0.4)" stroke-width="1" stroke-dasharray="2 6"/>
+            <ellipse cx="160" cy="160" rx="136" ry="54" stroke="rgba(125,211,252,0.42)" stroke-width="1" stroke-dasharray="3 6"/>
+            <ellipse cx="160" cy="160" rx="54" ry="136" stroke="rgba(125,211,252,0.42)" stroke-width="1" stroke-dasharray="3 6"/>
+            <ellipse cx="160" cy="160" rx="102" ry="136" stroke="rgba(96,165,250,0.28)" stroke-width="1" stroke-dasharray="2 7"/>
+            <circle cx="160" cy="24" r="3.5" fill="#7dd3fc"/>
+            <circle cx="296" cy="160" r="3" fill="#60a5fa"/>
+            <circle cx="64" cy="256" r="3" fill="#93c5fd"/>
+        </svg>
+
+        {{-- Floating Particles --}}
+        <div class="bg-particles" aria-hidden="true">
+            <span class="bg-particle p1"></span>
+            <span class="bg-particle p2"></span>
+            <span class="bg-particle p3"></span>
+            <span class="bg-particle p4"></span>
+            <span class="bg-particle p5"></span>
+            <span class="bg-particle p6"></span>
+            <span class="bg-particle p7"></span>
+            <span class="bg-particle p8"></span>
+            <span class="bg-particle p9"></span>
+            <span class="bg-particle p10"></span>
+            <span class="bg-particle p11"></span>
+            <span class="bg-particle p12"></span>
+        </div>
+
+        {{-- Seamless Glowing Blue & Cyan Light Waves (2-cycle 2880px path) --}}
+        <svg class="bg-waves" viewBox="0 0 2880 240" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <defs>
+                <linearGradient id="waveGlow1" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.10"/>
+                    <stop offset="25%" stop-color="#60a5fa" stop-opacity="0.45"/>
+                    <stop offset="50%" stop-color="#22d3ee" stop-opacity="0.22"/>
+                    <stop offset="75%" stop-color="#60a5fa" stop-opacity="0.45"/>
+                    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.10"/>
+                </linearGradient>
+                <linearGradient id="waveGlow2" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#2563eb" stop-opacity="0.08"/>
+                    <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.36"/>
+                    <stop offset="100%" stop-color="#2563eb" stop-opacity="0.08"/>
+                </linearGradient>
+            </defs>
+            <g class="bg-wave-1">
+                <path d="M0,130 C360,55 720,205 1080,130 C1260,92 1350,92 1440,130 C1800,55 2160,205 2520,130 C2700,92 2790,92 2880,130 L2880,240 L0,240 Z" fill="url(#waveGlow1)"/>
+                <path d="M0,130 C360,55 720,205 1080,130 C1260,92 1350,92 1440,130 C1800,55 2160,205 2520,130 C2700,92 2790,92 2880,130" stroke="rgba(125,211,252,0.72)" stroke-width="2"/>
+            </g>
+            <g class="bg-wave-2">
+                <path d="M0,165 C360,215 720,95 1080,165 C1260,200 1350,200 1440,165 C1800,215 2160,95 2520,165 C2700,200 2790,200 2880,165 L2880,240 L0,240 Z" fill="url(#waveGlow2)"/>
+                <path d="M0,165 C360,215 720,95 1080,165 C1260,200 1350,200 1440,165 C1800,215 2160,95 2520,165 C2700,200 2790,200 2880,165" stroke="rgba(96,165,250,0.55)" stroke-width="1.5"/>
+            </g>
+            <g class="bg-wave-3">
+                <path d="M0,190 C360,145 720,225 1080,190 C1260,172 1350,172 1440,190 C1800,145 2160,225 2520,190 C2700,172 2790,172 2880,190" stroke="rgba(34,211,238,0.45)" stroke-width="1.4"/>
+            </g>
+        </svg>
 
         <div class="brand-inner">
 

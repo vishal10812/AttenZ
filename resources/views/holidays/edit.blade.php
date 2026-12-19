@@ -1,44 +1,46 @@
 @extends('layouts.app')
 
+@section('title', 'Edit Holiday')
+
 @section('content')
-    <div class="container">
+    <div class="container-fluid py-2" style="max-width: 1000px;">
+        <div class="card border shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-white py-3 px-4 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white"
+                        style="width: 38px; height: 38px; background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </span>
+                    <div>
+                        <h5 class="mb-0 fw-bold text-dark">Edit Holiday</h5>
+                        <small class="text-muted">Update holiday date, description &amp; type</small>
+                    </div>
+                </div>
 
-        <h2>Edit Holiday</h2>
-
-        <form action="{{ route('holidays.update', $holiday->id) }}" method="POST">
-
-            @csrf
-            @method('PUT')
-
-            <div class="mb-3">
-                <label>Holiday Year</label>
-
-                <input type="number" name="holiday_year" value="{{ $holiday->holiday_year }}" class="form-control">
+                <a href="{{ route('holidays.index') }}"
+                    class="btn btn-light border btn-sm fw-semibold px-3 rounded-3">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
             </div>
 
-            <div class="mb-3">
-                <label>Holiday Date</label>
+            <form action="{{ route('holidays.update', $holiday->id) }}" method="POST">
+                @csrf
+                @method('PUT')
 
-                <input type="date" name="holiday_date" value="{{ $holiday->holiday_date }}" class="form-control">
-            </div>
+                <div class="card-body p-4">
+                    @include('holidays.form')
+                </div>
 
-            <div class="mb-3">
-                <label>Description</label>
-
-                <input type="text" name="description" value="{{ $holiday->description }}" class="form-control">
-            </div>
-
-            <div class="mb-3">
-                <label>Holiday Type</label>
-
-                <input type="text" name="holiday_type" value="{{ $holiday->holiday_type }}" class="form-control">
-            </div>
-
-            <button class="btn btn-primary">
-                Update
-            </button>
-
-        </form>
-
+                <div class="card-footer bg-light py-3 px-4 d-flex align-items-center justify-content-end gap-2">
+                    <a href="{{ route('holidays.index') }}"
+                        class="btn btn-light border fw-semibold px-3 rounded-3">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4 rounded-3">
+                        <i class="fa-solid fa-check me-1"></i> Update Holiday
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 @endsection

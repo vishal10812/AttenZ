@@ -2,30 +2,52 @@
 
 @section('title', 'Salary Slip Templates')
 
+@push('styles')
+    <style>
+        .sst-wrap { max-width: 1480px; margin: 0 auto; }
+        .sst-hero {
+            position: relative; overflow: hidden; border-radius: 20px;
+            background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 54%, #2563eb 100%);
+            border: 1px solid rgba(147, 197, 253, 0.22);
+            padding: 24px 28px; color: #ffffff;
+            box-shadow: 0 14px 32px rgba(30, 58, 138, 0.2); margin-bottom: 18px;
+        }
+        .sst-card {
+            border-radius: 18px !important; border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.04) !important; overflow: hidden;
+        }
+        .sst-card thead th {
+            background: #f8fafc !important; color: #475569; font-size: 11px;
+            font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+            padding: 13px 16px; border-bottom: 1px solid #e2e8f0;
+        }
+        body.dashboard-dark .sst-card thead th { background: #0b1324 !important; color: #94a3b8 !important; }
+    </style>
+@endpush
+
 @section('content')
 
-    <div class="container-fluid">
+    <div class="container-fluid sst-wrap py-2">
 
-        {{-- Header --}}
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        {{-- Executive Hero Banner --}}
+        <div class="sst-hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2"
+                        style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); font-size: 12px; font-weight: 600;">
+                        <i class="fa-solid fa-file-lines"></i> Payslip Designer
+                    </span>
+                    <h3 class="mb-1 fw-bold text-white">Salary Slip Templates</h3>
+                    <p class="mb-0" style="color: rgba(226, 232, 240, 0.85); font-size: 13.5px;">
+                        Customize and manage payslip layouts, branding, and default templates
+                    </p>
+                </div>
 
-            <div>
-                <h4 class="mb-0">
-                    Salary Slip Templates
-                </h4>
-
-                <small class="text-muted">
-                    Manage salary slip templates
-                </small>
+                <a href="{{ route('salary-slip-templates.create') }}"
+                    class="btn btn-light fw-bold px-4 py-2 rounded-3 shadow-sm text-primary">
+                    <i class="fa-solid fa-plus me-1"></i> Add Template
+                </a>
             </div>
-
-            <a href="{{ route('salary-slip-templates.create') }}" class="btn btn-primary">
-
-                <i class="fa fa-plus"></i>
-                Add Template
-
-            </a>
-
         </div>
 
 
@@ -38,7 +60,7 @@
 
 
         {{-- Templates Table --}}
-        <div class="card">
+        <div class="card sst-card">
 
             <div class="card-body">
 

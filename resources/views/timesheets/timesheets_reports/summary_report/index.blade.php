@@ -2,59 +2,280 @@
 
 @push('styles')
     <style>
+        .tsr-wrap {
+            max-width: 1560px;
+            margin: 0 auto;
+        }
+
+        .tsr-hero {
+            background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 55%, #2563eb 100%);
+            color: #ffffff;
+            border-radius: 18px;
+            padding: 20px 26px;
+            margin-bottom: 18px;
+            box-shadow: 0 12px 30px rgba(30, 58, 138, 0.22);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tsr-hero::before {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 70%);
+            top: -110px;
+            right: -60px;
+            pointer-events: none;
+        }
+
+        .tsr-header-bar {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .tsr-title-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .tsr-title-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.26);
+            backdrop-filter: blur(8px);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .tsr-hero-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #bfdbfe;
+            margin-bottom: 2px;
+        }
+
+        .tsr-card {
+            background: #ffffff;
+            border: 1px solid #dbe3ef;
+            border-top: 3px solid #2563eb;
+            border-radius: 16px;
+            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05);
+            overflow: visible;
+        }
+
+        .tsr-card-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid #eef2f6;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tsr-card-body {
+            padding: 18px 20px;
+        }
+
+        .filter-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .compact-input,
+        .compact-btn,
+        .tsr-dropdown-btn {
+            height: 40px;
+            font-size: 13.5px;
+            border-radius: 10px !important;
+            border: 1px solid #cbd5e1 !important;
+            background-color: #ffffff;
+            color: #0f172a;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .compact-input:focus,
+        .compact-btn:focus,
+        .tsr-dropdown-btn:focus {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+
+        .tsr-dropdown-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            font-weight: 500;
+        }
+
+        .tsr-dropdown-btn:hover {
+            background-color: #f8fafc;
+            border-color: #94a3b8 !important;
+            color: #0f172a;
+        }
+
         .select2-container {
             width: 100% !important;
+            z-index: 9999 !important;
         }
 
         .select2-container .select2-selection--single {
-            height: 38px !important;
-            border: 1px solid #dee2e6;
-            border-radius: 0.375rem;
+            height: 40px !important;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
         }
 
         .select2-container--default .select2-selection--single .select2-selection__rendered {
-            line-height: 38px !important;
+            line-height: 40px !important;
             padding-left: 12px !important;
-            font-size: 14px;
+            font-size: 13.5px;
         }
 
         .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 38px !important;
+            height: 40px !important;
         }
 
-        .select2-container {
-            z-index: 9999 !important;
-        }
-
-        .select2-dropdown {
-            z-index: 9999 !important;
-        }
-
+        .select2-dropdown,
         .dropdown-menu {
             z-index: 9999 !important;
         }
 
-        .filter-label {
+        .filter-list {
+            max-height: 270px;
+            overflow-y: auto;
+            border-radius: 12px !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12) !important;
+        }
+
+        .filter-list .form-check {
+            margin-bottom: 6px;
+        }
+
+        .filter-list label {
+            cursor: pointer;
             font-size: 13px;
-            font-weight: 500;
-            margin-bottom: 5px;
         }
 
-        .compact-input,
-        .compact-btn {
-            height: 38px;
-            font-size: 14px;
+        .tsr-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-top: 18px;
         }
 
-        .report-table th,
-        .report-table td {
+        .tsr-kpi-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 18px;
+            border-radius: 14px;
+            background: #ffffff;
+            border: 1px solid #dbe3ef;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .tsr-kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+        }
+
+        .tsr-kpi-icon {
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+        }
+
+        .tsr-table-card {
+            background: #ffffff;
+            border: 1px solid #dbe3ef;
+            border-top: 3px solid #2563eb;
+            border-radius: 16px;
+            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05);
+            overflow: hidden;
+            margin-top: 18px;
+        }
+
+        .tsr-table-scroll {
+            max-height: 62vh;
+            overflow: auto;
+        }
+
+        .report-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #f8fafc !important;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 13px 14px;
+            border-bottom: 1px solid #e2e8f0;
             white-space: nowrap;
-            vertical-align: middle;
-            font-size: 13px;
         }
 
-        .report-table th {
-            font-weight: 600;
+        .report-table tbody td {
+            padding: 11px 14px;
+            font-size: 13px;
+            vertical-align: middle;
+            white-space: nowrap;
+            border-color: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .report-table tbody tr:hover {
+            background-color: #f8fbff;
+        }
+
+        .tsr-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .tsr-remarks-cell {
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .pagination {
@@ -64,23 +285,81 @@
         .pagination .page-link {
             font-size: 13px;
             padding: 6px 11px;
+            border-radius: 8px;
+            margin: 0 2px;
         }
 
         .report-pagination {
-            padding: 12px 15px;
+            padding: 12px 18px;
+            background: #ffffff;
+            border-top: 1px solid #eef2f6;
         }
 
-        .filter-list {
-            max-height: 250px;
-            overflow-y: auto;
+        .tsr-empty-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            background: #eff6ff;
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
         }
 
-        .filter-list .form-check {
-            margin-bottom: 5px;
+        /* Dark Theme Support */
+        body.dashboard-dark .tsr-card,
+        body.dashboard-dark .tsr-table-card,
+        body.dashboard-dark .tsr-kpi-card {
+            background: #111c33 !important;
+            border-color: rgba(148, 163, 184, 0.18) !important;
+            color: #e2e8f0 !important;
         }
 
-        .filter-list label {
-            cursor: pointer;
+        body.dashboard-dark .tsr-card .text-dark,
+        body.dashboard-dark .tsr-kpi-card .text-dark,
+        body.dashboard-dark .tsr-table-card .text-dark {
+            color: #f1f5f9 !important;
+        }
+
+        body.dashboard-dark .tsr-card .text-muted,
+        body.dashboard-dark .tsr-kpi-card .text-muted,
+        body.dashboard-dark .tsr-table-card .text-muted {
+            color: #94a3b8 !important;
+        }
+
+        body.dashboard-dark .tsr-card-header,
+        body.dashboard-dark .report-pagination {
+            background: #0d1629 !important;
+            border-color: rgba(148, 163, 184, 0.16) !important;
+        }
+
+        body.dashboard-dark .tsr-dropdown-btn,
+        body.dashboard-dark .compact-input,
+        body.dashboard-dark .compact-btn {
+            background-color: #0b1324 !important;
+            border-color: rgba(148, 163, 184, 0.25) !important;
+            color: #e2e8f0 !important;
+        }
+
+        body.dashboard-dark .report-table thead th {
+            background: #0b1324 !important;
+            color: #94a3b8 !important;
+            border-color: rgba(148, 163, 184, 0.16) !important;
+        }
+
+        body.dashboard-dark .report-table tbody td {
+            color: #e2e8f0 !important;
+            border-color: rgba(148, 163, 184, 0.12) !important;
+        }
+
+        body.dashboard-dark .report-table tbody tr:hover {
+            background-color: rgba(37, 99, 235, 0.08) !important;
+        }
+
+        body.dashboard-dark .tsr-empty-icon {
+            background: rgba(37, 99, 235, 0.18);
+            color: #60a5fa;
         }
     </style>
 @endpush
@@ -91,29 +370,51 @@
 
 @section('content')
 
-    <div class="container-fluid">
+    <div class="container-fluid tsr-wrap py-2">
 
         {{-- ========================================================= --}}
         {{-- HEADER --}}
         {{-- ========================================================= --}}
 
-        <div class="card shadow-sm border-0">
+        <div class="tsr-hero">
+            <div class="tsr-header-bar">
+                <div class="tsr-title-group">
+                    <span class="tsr-title-icon">
+                        <i class="fa-solid fa-chart-column"></i>
+                    </span>
+                    <div>
+                        <div class="tsr-hero-badge">
+                            <i class="fa-solid fa-clock me-1"></i> Analytics &amp; Reporting
+                        </div>
+                        <h4 class="mb-0 fw-bold text-white">Timesheet Summary Report</h4>
+                        <p class="mb-0" style="font-size: 12.5px; color: rgba(255,255,255,0.82);">
+                            Filter, review, and export employee timesheet entries across projects &amp; customers
+                        </p>
+                    </div>
+                </div>
 
-            <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap">
+                <div class="d-flex align-items-center gap-2">
+                    @if (request()->has('search'))
+                        <a href="{{ route('timesheet.summary-export', request()->query()) }}"
+                            class="btn btn-light text-success btn-sm fw-bold px-3 py-2 rounded-3 shadow-sm">
+                            <i class="fa-solid fa-file-excel me-1"></i>
+                            Export Excel
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </div>
 
-                <h5 class="mb-0 fw-semibold text-primary">
-                    Timesheet Summary Report
-                </h5>
+        <div class="tsr-card">
 
-                @if (request()->has('search'))
-                    <a href="{{ route('timesheet.summary-export', request()->query()) }}" class="btn btn-success btn-sm">
-
-                        <i class="fa fa-file-excel me-1"></i>
-                        Export
-
-                    </a>
-                @endif
-
+            <div class="tsr-card-header">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-sliders text-primary"></i>
+                    <span class="fw-semibold text-dark" style="font-size: 14px;">Report Filters</span>
+                </div>
+                <span class="text-muted" style="font-size: 12px;">
+                    Select employees, date range, customer or project
+                </span>
             </div>
 
 
@@ -121,7 +422,7 @@
             {{-- FILTERS --}}
             {{-- ===================================================== --}}
 
-            <div class="card-body">
+            <div class="tsr-card-body">
 
                 <form method="GET" action="{{ route('timesheet.summary-report') }}" id="summaryFilterForm">
 
@@ -161,7 +462,7 @@
 
                             <div class="dropdown">
 
-                                <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button"
+                                <button class="btn dropdown-toggle w-100 text-start tsr-dropdown-btn" type="button"
                                     data-bs-toggle="dropdown" data-bs-auto-close="outside">
 
                                     Select Employee
@@ -323,7 +624,7 @@
 
                             <div class="dropdown">
 
-                                <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button"
+                                <button class="btn dropdown-toggle w-100 text-start tsr-dropdown-btn" type="button"
                                     data-bs-toggle="dropdown" data-bs-auto-close="outside">
 
                                     Select Customer
@@ -407,7 +708,7 @@
 
                             <div class="dropdown">
 
-                                <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button"
+                                <button class="btn dropdown-toggle w-100 text-start tsr-dropdown-btn" type="button"
                                     data-bs-toggle="dropdown" data-bs-auto-close="outside">
 
                                     Select Project
@@ -465,18 +766,23 @@
                         {{-- BUTTONS --}}
                         {{-- ================================================= --}}
 
-                        <div class="col-lg-3 col-md-6 mb-3 d-flex align-items-end">
+                        <div class="col-lg-3 col-md-6 mb-3 d-flex align-items-end gap-2">
 
-                            <button type="submit" name="search" value="1" class="btn btn-primary btn-sm me-2">
+                            <button type="submit" name="search" value="1"
+                                class="btn btn-primary fw-semibold px-4 rounded-3 d-inline-flex align-items-center justify-content-center"
+                                style="height: 40px;">
 
-                                <i class="fa fa-search me-1"></i>
+                                <i class="fa-solid fa-magnifying-glass me-2"></i>
                                 Search
 
                             </button>
 
 
-                            <a href="{{ route('timesheet.summary-report') }}" class="btn btn-secondary btn-sm">
+                            <a href="{{ route('timesheet.summary-report') }}"
+                                class="btn btn-light border fw-semibold px-3 rounded-3 d-inline-flex align-items-center justify-content-center text-secondary"
+                                style="height: 40px;">
 
+                                <i class="fa-solid fa-rotate-left me-1"></i>
                                 Reset
 
                             </a>
@@ -498,191 +804,262 @@
 
         @if (request()->has('search'))
 
-            <div class="card mt-3">
+            @php
+                $pageItems = collect($reports instanceof \Illuminate\Pagination\LengthAwarePaginator ? $reports->items() : $reports);
+                $totalRecords = $reports instanceof \Illuminate\Pagination\LengthAwarePaginator
+                    ? $reports->total()
+                    : $reports->count();
+                $pageHoursSum = $pageItems->sum(fn ($r) => (float) ($r->total_time ?? 0));
+                $uniqueEmployeesCount = $pageItems->pluck('timesheet.user_id')->filter()->unique()->count();
+            @endphp
+
+            {{-- Summary KPI Grid --}}
+            <div class="tsr-kpi-grid">
+                <div class="tsr-kpi-card">
+                    <span class="tsr-kpi-icon bg-primary-subtle text-primary">
+                        <i class="fa-solid fa-list-check"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted" style="font-size: 11px; font-weight: 700; text-transform: uppercase;">Total Entries</div>
+                        <div class="fw-bold text-dark" style="font-size: 18px;">{{ number_format($totalRecords) }}</div>
+                    </div>
+                </div>
+
+                <div class="tsr-kpi-card">
+                    <span class="tsr-kpi-icon bg-success-subtle text-success">
+                        <i class="fa-solid fa-clock"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted" style="font-size: 11px; font-weight: 700; text-transform: uppercase;">Page Total Hours</div>
+                        <div class="fw-bold text-dark" style="font-size: 18px;">{{ number_format($pageHoursSum, 2) }} hrs</div>
+                    </div>
+                </div>
+
+                <div class="tsr-kpi-card">
+                    <span class="tsr-kpi-icon bg-warning-subtle text-warning">
+                        <i class="fa-solid fa-users"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted" style="font-size: 11px; font-weight: 700; text-transform: uppercase;">Employees (Page)</div>
+                        <div class="fw-bold text-dark" style="font-size: 18px;">{{ number_format($uniqueEmployeesCount) }}</div>
+                    </div>
+                </div>
+
+                <div class="tsr-kpi-card">
+                    <span class="tsr-kpi-icon bg-info-subtle text-info">
+                        <i class="fa-regular fa-calendar"></i>
+                    </span>
+                    <div>
+                        <div class="text-muted" style="font-size: 11px; font-weight: 700; text-transform: uppercase;">Date Period</div>
+                        <div class="fw-bold text-dark" style="font-size: 13.5px;">
+                            @if (request('from_date') || request('to_date'))
+                                {{ request('from_date') ?: '...' }} &rarr; {{ request('to_date') ?: '...' }}
+                            @else
+                                All Dates
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tsr-table-card">
 
 
                 {{-- ===================================================== --}}
                 {{-- TABLE --}}
                 {{-- ===================================================== --}}
 
-                <div class="card-body p-0">
+                <div class="table-responsive tsr-table-scroll">
 
-                    <div class="table-responsive">
+                    <table class="table table-hover mb-0 report-table">
 
-                        <table class="table table-bordered table-striped mb-0 report-table">
+                        <thead>
 
-                            <thead class="table-light">
+                            <tr>
 
+                                <th>Employee</th>
+                                <th>Month</th>
+                                <th>Date</th>
+                                <th>Day</th>
+                                <th>Project</th>
+                                <th>Activity</th>
+                                <th>Sub Activity</th>
+                                <th>Customer</th>
+                                <th>Reference ID</th>
+                                <th class="text-center">Hours</th>
+                                <th class="text-center">Minutes</th>
+                                <th class="text-end">Total Time</th>
+                                <th>Remarks</th>
+                                <th class="text-center">Status</th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            @forelse ($reports as $entry)
+                                @php
+                                    $empName = $entry->timesheet->user->name ?? '-';
+                                    $empInitial = strtoupper(mb_substr(trim($empName), 0, 1)) ?: 'U';
+                                    $entryStatus = strtolower($entry->timesheet->status ?? '');
+                                @endphp
                                 <tr>
 
-                                    <th>Employee</th>
-                                    <th>Month</th>
-                                    <th>Date</th>
-                                     <th>Day</th>
-                                    <th>Project</th>
-                                    <th>Activity</th>
-                                    <th>Sub Activity</th>
-                                    <th>Customer</th>
-                                    <th>Reference ID</th>
-                                    <th>Hours</th>
-                                    <th>Minutes</th>
-                                    <th>Total Time</th>
-                                    <th>Remarks</th>
-                                    <th>Status</th>
+                                    {{-- Employee --}}
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="tsr-avatar">{{ $empInitial }}</span>
+                                            <span class="fw-semibold text-dark">{{ $empName }}</span>
+                                        </div>
+                                    </td>
+
+
+                                    {{-- Month --}}
+                                    <td class="text-muted">
+
+                                        @if ($entry->work_date)
+                                            {{ \Carbon\Carbon::parse($entry->work_date)->format('F - Y') }}
+                                        @else
+                                            -
+                                        @endif
+
+                                    </td>
+
+
+                                    {{-- Date --}}
+                                    <td class="fw-medium">
+
+                                        @if ($entry->work_date)
+                                            {{ \Carbon\Carbon::parse($entry->work_date)->format('d-M-Y') }}
+                                        @else
+                                            -
+                                        @endif
+
+                                    </td>
+
+
+                                    {{-- Day --}}
+                                    <td>
+                                        @if ($entry->work_date)
+                                            <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fw-medium">
+                                                {{ \Carbon\Carbon::parse($entry->work_date)->format('l') }}
+                                            </span>
+                                        @else
+                                            -
+                                        @endif
+                                    </td>
+
+
+                                    {{-- Project --}}
+                                    <td class="fw-medium">
+                                        {{ $entry->subActivity->project->name ?? '-' }}
+                                    </td>
+
+
+                                    {{-- Activity --}}
+                                    <td>
+                                        {{ $entry->subActivity->activity->name ?? '-' }}
+                                    </td>
+
+
+                                    {{-- Sub Activity --}}
+                                    <td>
+                                        {{ $entry->subActivity->name ?? '-' }}
+                                    </td>
+
+
+                                    {{-- Customer --}}
+                                    <td>
+                                        {{ $entry->customer->customer ?? '-' }}
+                                    </td>
+
+
+                                    {{-- Reference ID --}}
+                                    <td>
+                                        @if (!empty($entry->request_id))
+                                            <span class="badge bg-primary-subtle text-primary rounded-2 px-2 py-1">
+                                                {{ $entry->request_id }}
+                                            </span>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+
+
+                                    {{-- Hours --}}
+                                    <td class="text-center fw-semibold">
+                                        {{ (int) ($entry->hours ?? 0) }}
+                                    </td>
+
+
+                                    {{-- Minutes --}}
+                                    <td class="text-center text-muted">
+                                        {{ (int) ($entry->minutes ?? 0) }}
+                                    </td>
+
+
+                                    {{-- Total Time --}}
+                                    <td class="text-end fw-bold text-primary">
+                                        {{ number_format((float) ($entry->total_time ?? 0), 2) }} hrs
+                                    </td>
+
+
+                                    {{-- Remarks --}}
+                                    <td>
+                                        <div class="tsr-remarks-cell text-muted" title="{{ $entry->remarks ?? '' }}">
+                                            {{ $entry->remarks ?? '-' }}
+                                        </div>
+                                    </td>
+
+
+                                    {{-- Status --}}
+                                    <td class="text-center">
+
+                                        @if ($entryStatus === 'approved')
+                                            <span class="badge rounded-pill bg-success-subtle text-success px-3 py-1 fw-semibold">
+                                                Approved
+                                            </span>
+                                        @elseif ($entryStatus === 'submitted')
+                                            <span class="badge rounded-pill bg-info-subtle text-info px-3 py-1 fw-semibold">
+                                                Submitted
+                                            </span>
+                                        @elseif ($entryStatus === 'pending')
+                                            <span class="badge rounded-pill bg-warning-subtle text-warning px-3 py-1 fw-semibold">
+                                                Pending
+                                            </span>
+                                        @elseif ($entryStatus === 'rejected')
+                                            <span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-1 fw-semibold">
+                                                Rejected
+                                            </span>
+                                        @else
+                                            <span class="badge rounded-pill bg-secondary-subtle text-secondary px-3 py-1 fw-semibold">
+                                                {{ ucfirst($entry->timesheet->status ?? '-') }}
+                                            </span>
+                                        @endif
+
+                                    </td>
 
                                 </tr>
 
-                            </thead>
+                            @empty
 
+                                <tr>
 
-                            <tbody>
+                                    <td colspan="14" class="text-center py-5 text-muted">
 
-                                @forelse ($reports as $entry)
-                                    <tr>
+                                        <i class="fa-regular fa-folder-open fs-2 mb-2 d-block opacity-50"></i>
+                                        No Approved Timesheet Found
 
-                                        {{-- Employee --}}
-                                        <td>
-                                            {{ $entry->timesheet->user->name ?? '-' }}
-                                        </td>
+                                    </td>
 
+                                </tr>
+                            @endforelse
 
-                                        {{-- Month --}}
-                                        <td>
+                        </tbody>
 
-                                            @if ($entry->work_date)
-                                                {{ \Carbon\Carbon::parse($entry->work_date)->format('F - Y') }}
-                                            @else
-                                                -
-                                            @endif
-
-                                        </td>
-
-
-                                        {{-- Date --}}
-                                        <td>
-
-                                            @if ($entry->work_date)
-                                                {{ \Carbon\Carbon::parse($entry->work_date)->format('d-M-Y') }}
-                                            @else
-                                                -
-                                            @endif
-
-                                        </td>
-                                        
-                                        
-                                       {{-- Day --}}
-<td>
-    @if ($entry->work_date)
-        {{ \Carbon\Carbon::parse($entry->work_date)->format('l') }}
-    @else
-        -
-    @endif
-</td>
-
-
-                                        {{-- Project --}}
-                                        <td>
-                                            {{ $entry->subActivity->project->name ?? '-' }}
-                                        </td>
-
-
-                                        {{-- Activity --}}
-                                        <td>
-                                            {{ $entry->subActivity->activity->name ?? '-' }}
-                                        </td>
-
-
-                                        {{-- Sub Activity --}}
-                                        <td>
-                                            {{ $entry->subActivity->name ?? '-' }}
-                                        </td>
-
-
-                                        {{-- Customer --}}
-                                        <td>
-                                            {{ $entry->customer->customer ?? '-' }}
-                                        </td>
-
-
-                                        {{-- Reference ID --}}
-                                        <td>
-                                            {{ $entry->request_id ?? '-' }}
-                                        </td>
-
-
-                                        {{-- Hours --}}
-                                        <td>
-                                            {{ (int) ($entry->hours ?? 0) }}
-                                        </td>
-
-
-                                        {{-- Minutes --}}
-                                        <td>
-                                            {{ (int) ($entry->minutes ?? 0) }}
-                                        </td>
-
-
-                                        {{-- Total Time --}}
-                                        <td>
-                                            {{ number_format((float) ($entry->total_time ?? 0), 2) }}
-                                        </td>
-
-
-                                        {{-- Remarks --}}
-                                        <td>
-                                            {{ $entry->remarks ?? '-' }}
-                                        </td>
-
-
-                                        {{-- Status --}}
-                                        <td>
-
-                                            @if (($entry->timesheet->status ?? '') === 'approved')
-                                                <span class="badge bg-success">
-                                                    Approved
-                                                </span>
-                                            @elseif (($entry->timesheet->status ?? '') === 'submitted')
-                                                <span class="badge bg-info">
-                                                    Submitted
-                                                </span>
-                                            @elseif (($entry->timesheet->status ?? '') === 'pending')
-                                                <span class="badge bg-warning text-dark">
-                                                    Pending
-                                                </span>
-                                            @elseif (($entry->timesheet->status ?? '') === 'rejected')
-                                                <span class="badge bg-danger">
-                                                    Rejected
-                                                </span>
-                                            @else
-                                                <span class="badge bg-secondary">
-                                                    {{ ucfirst($entry->timesheet->status ?? '-') }}
-                                                </span>
-                                            @endif
-
-                                        </td>
-
-                                    </tr>
-
-                                @empty
-
-                                    <tr>
-
-                                        <td colspan="13" class="text-center py-5">
-
-                                            <i class="fa fa-info-circle me-1"></i>
-
-                                            No Approved Timesheet Found
-
-                                        </td>
-
-                                    </tr>
-                                @endforelse
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
+                    </table>
 
                 </div>
 
@@ -692,14 +1069,16 @@
                 {{-- ===================================================== --}}
 
                 @if ($reports instanceof \Illuminate\Pagination\LengthAwarePaginator)
-                    <div class="card-footer bg-white border-top report-pagination">
-
-                        <div class="d-flex justify-content-center">
-
-                            {{ $reports->withQueryString()->links() }}
-
+                    <div class="report-pagination d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="text-muted" style="font-size: 12.5px;">
+                            Showing <strong>{{ $reports->firstItem() ?? 0 }}</strong> to
+                            <strong>{{ $reports->lastItem() ?? 0 }}</strong> of
+                            <strong>{{ $reports->total() }}</strong> entries
                         </div>
 
+                        <div>
+                            {{ $reports->withQueryString()->links() }}
+                        </div>
                     </div>
                 @endif
 
@@ -710,18 +1089,20 @@
             {{-- INITIAL MESSAGE --}}
             {{-- ========================================================= --}}
 
-            <div class="card mt-3">
+            <div class="tsr-card mt-3">
 
-                <div class="card-body text-center py-5">
+                <div class="tsr-card-body text-center py-5">
 
-                    <i class="fa fa-search fa-3x text-primary"></i>
+                    <div class="tsr-empty-icon mb-3">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    </div>
 
-                    <h5 class="mt-3">
-                        Please select filters and click Search
+                    <h5 class="fw-bold text-dark mb-1">
+                        Select Filters to Generate Report
                     </h5>
 
-                    <p class="text-muted mb-0">
-                        To view Timesheet Summary Report
+                    <p class="text-muted mb-0" style="font-size: 13.5px;">
+                        Choose employees, date range, customer, or project above and click <strong>Search</strong> to view the Timesheet Summary Report.
                     </p>
 
                 </div>

@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\TimesheetApiController;
 use App\Http\Controllers\Api\GetAssetAllocationApiController;
 use App\Http\Controllers\Api\MobileAppUserDeviceIdApiController;
 use App\Http\Controllers\Api\NaukriMitrApiController;
+use App\Http\Controllers\Api\UserActivityLogApiController;
 
 // PROTECTED ROUTES
 Route::middleware('auth:sanctum')->group(function () {
@@ -65,10 +66,62 @@ Route::post('/mobile-app/device-register', [
     Route::middleware(['tenant', 'auth:sanctum'])->group(function () {
         
         
+        
+        
+        // Mobile Device Approval APIs
+// Admin & IT Admin - Get Pending Requests
+Route::get('/mobile-device/pending', [
+    MobileAppUserDeviceIdApiController::class,
+    'getPendingDeviceRequests'
+]);
+
+// Admin & IT Admin - Approve / Reject Request
+Route::post('/mobile-device/approval', [
+    MobileAppUserDeviceIdApiController::class,
+    'updateDeviceApproval'
+]);
+
+// face  aproval  
+
+
+Route::get('/face-recognition/pending', [
+    FaceRecognitionApiController::class,
+    'getPendingFaceRequests'
+]);
+
+Route::post('/face-recognition/approval', [
+    FaceRecognitionApiController::class,
+    'updateFaceApproval'
+]);
+        
+        
        
         
         
        Route::post('/user/edit', [UsersApiController::class, 'editUser']);
+       
+       
+       // User Activity Log APIs
+
+Route::post('/user-activity', [
+    UserActivityLogApiController::class,
+    'store'
+]);
+
+Route::get('/getLastLogin', [
+    UserActivityLogApiController::class,
+    'getLastLogin'
+]);
+
+Route::get('/getLastActive', [
+    UserActivityLogApiController::class,
+    'getLastActive'
+]);
+
+Route::get('/getUserActivities', [
+    UserActivityLogApiController::class,
+    'getUserActivities'
+]);
         
         
                 // Timesheet APIs
@@ -126,6 +179,44 @@ Route::get('/getAssetAllocation', [
         Route::get('/user-locations/{user_id}', [AttendanceApiController::class, 'userLocations']);
         Route::post('/user-punch', [AttendanceApiController::class, 'userPunch']);
         Route::get('/user-punches', [AttendanceApiController::class, 'getUserPunches']);
+        
+        //   Route::post('/attendance-duration-reason', [AttendanceApiController::class, 'storeAttendanceDuration']);
+        
+        Route::post(
+    '/attendance-duration-reason',
+    [AttendanceApiController::class, 'storeAttendanceDuration']
+);
+
+
+Route::get(
+    '/attendance-duration-reason',
+    [AttendanceApiController::class, 'getAttendanceDuration']
+);
+        
+ 
+ Route::post(
+    '/employee/home-location-change-request',
+    [AttendanceApiController::class, 'employeeHomeLocationChangeRequest']
+);
+
+
+Route::post(
+    '/home/location/update',
+    [AttendanceApiController::class, 'reviewHomeLocationUpdate']
+);
+
+
+Route::get(
+    '/home/location/requests',
+    [AttendanceApiController::class, 'getHomeLocationRequests']
+);
+
+
+Route::post(
+    '/review-home-location-update',
+    [AttendanceApiController::class, 'reviewHomeLocationUpdate']
+);
+
 
 
         // Attendance Punch Audit
@@ -193,6 +284,8 @@ Route::get('/getAssetAllocation', [
         Route::get('/leads/{lead_id}/recordings', [CallReviewApiController::class, 'getLeadRecordings']);
         Route::get('/candidates/{candidate_id}/recordings',[CallReviewApiController::class, 'getCandidateRecordings']);
         Route::post('/update-call-review', [CallReviewApiController::class, 'updateCallReview']);
+        Route::post('/reviews/saveCalllogHistory', [CallReviewApiController::class, 'storeCalllogReviewHistory']);
+        Route::get('/reviews/getCalllogHistory', [CallReviewApiController::class, 'getCalllogReviewHistory']);
  
         
 
@@ -243,8 +336,10 @@ Route::get('/getAssetAllocation', [
         Route::get('/user/location', [UserLocationApiController::class, 'index']);
         Route::post('/user/fcm-token', [UsersApiController::class, 'updateFcmToken']);
         
-        
-        
+        Route::get(
+    '/get-user-location-report',
+    [UserLocationApiController::class, 'getUserLocationReport']
+);
         // Live Tracking Batch API
         Route::post('/live-tracking/batch', [UserLocationApiController::class, 'batch']);
         

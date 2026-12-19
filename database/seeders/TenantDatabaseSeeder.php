@@ -137,8 +137,16 @@ class TenantDatabaseSeeder extends Seeder
             $existingAdmin = $db->table('users')->where('email', $adminEmail)->first();
             if (!$existingAdmin) {
                 $allRoles = [
-                    'admin', 'manager', 'office admin', 'it admin', 
-                    'hr', 'accounts', 'sourcing', 'sales', 'employee', 'tender executive'
+                    'admin',
+                    'manager',
+                    'office admin',
+                    'it admin',
+                    'hr',
+                    'accounts',
+                    'sourcing',
+                    'sales',
+                    'employee',
+                    'tender executive'
                 ];
 
                 $userData = [
@@ -172,7 +180,7 @@ class TenantDatabaseSeeder extends Seeder
                     $userData['offical_imei_1']  = 'N/A';
                     $userData['offical_imei_2']  = 'N/A';
                     $userData['personal_device_id'] = 'N/A';
-                    $userData['offical_device_id']  = 'N/A';
+                    $userData['offical_device_id'] = 'N/A';
                 }
 
                 $adminUserId = $db->table('users')->insertGetId($userData);
@@ -208,14 +216,14 @@ class TenantDatabaseSeeder extends Seeder
             $settings = [
                 ['param_name' => 'Enable_Auto_Punch_In',                 'param_value' => 'true',                 'remarks' => 'Automatic Punch In Trigger'],
                 ['param_name' => 'Enable_Auto_Punch_Out',                'param_value' => 'true',                 'remarks' => 'Automatic Punch Out Trigger'],
-                ['param_name' => 'app_manual_punch_remarks',            'param_value' => 'Manual Punch On Mobile','remarks' => 'Default note for manual mobile punch'],
+                ['param_name' => 'app_manual_punch_remarks',            'param_value' => 'Manual Punch On Mobile', 'remarks' => 'Default note for manual mobile punch'],
                 ['param_name' => 'app_auto_punch_remarks',              'param_value' => 'Auto Punch by App',    'remarks' => 'Default note for automated app punch'],
                 ['param_name' => 'auto_punch_scan_intervel',            'param_value' => '15',                   'remarks' => 'Scan interval in minutes'],
                 ['param_name' => 'geo_fencing_enabled',                 'param_value' => 'true',                 'remarks' => 'Enforce geofence boundary validation'],
                 ['param_name' => 'required_face_match',                 'param_value' => 'true',                 'remarks' => 'Biometric face match verification'],
                 ['param_name' => 'track_user_live_location',            'param_value' => 'true',                 'remarks' => 'Background GPS location streaming'],
                 ['param_name' => 'past_attendance_max_regularize_Days', 'param_value' => '5',                    'remarks' => 'Max days allowed for attendance regularization'],
-                ['param_name' => 'max_regularization_requests_per_week','param_value' => '2',                    'remarks' => 'Maximum regularization requests allowed per week'],
+                ['param_name' => 'max_regularization_requests_per_week', 'param_value' => '2',                    'remarks' => 'Maximum regularization requests allowed per week'],
             ];
 
             foreach ($settings as $s) {
@@ -405,9 +413,19 @@ class TenantDatabaseSeeder extends Seeder
                 [
                     'name' => 'Accounts & Finance',
                     'activities' => [
-                        'Invoicing', 'Tally', 'GST', 'TDS', 'EPF', 'ESI', 
-                        'Expense Management', 'Account Reconciliation', 'Assets Management', 
-                        'Attendance Management', 'Tools Management', 'Payroll Processing', 'Others'
+                        'Invoicing',
+                        'Tally',
+                        'GST',
+                        'TDS',
+                        'EPF',
+                        'ESI',
+                        'Expense Management',
+                        'Account Reconciliation',
+                        'Assets Management',
+                        'Attendance Management',
+                        'Tools Management',
+                        'Payroll Processing',
+                        'Others'
                     ]
                 ]
             ];
@@ -790,6 +808,43 @@ class TenantDatabaseSeeder extends Seeder
                         'updated_on' => $now,
                         'updated_by' => $adminUserId,
                     ]));
+                }
+            }
+        }
+
+        // ----------------------------------------------------
+        // 17. Payroll statutory settings
+        // ----------------------------------------------------
+        if ($schema->hasTable('settings')) {
+            $payrollSettings = [
+                'PAYROLL_EPF_EMPLOYEE_PERCENT' => '12',
+                'PAYROLL_EPF_EMPLOYER_PERCENT' => '12',
+                'PAYROLL_EPF_WAGE_CEILING' => '15000',
+                'PAYROLL_ESI_EMPLOYEE_PERCENT' => '0.75',
+                'PAYROLL_ESI_EMPLOYER_PERCENT' => '3.25',
+                'PAYROLL_ESI_WAGE_LIMIT' => '21000',
+                'PAYROLL_TDS_STANDARD_DEDUCTION' => '75000',
+                'PAYROLL_TDS_CESS_PERCENT' => '4',
+                'PAYROLL_TDS_SLABS' => json_encode([
+                    ['upto' => 400000, 'rate' => 0],
+                    ['upto' => 800000, 'rate' => 5],
+                    ['upto' => 1200000, 'rate' => 10],
+                    ['upto' => 1600000, 'rate' => 15],
+                    ['upto' => 2000000, 'rate' => 20],
+                    ['upto' => 2400000, 'rate' => 25],
+                    ['upto' => null, 'rate' => 30],
+                ]),
+            ];
+
+            foreach ($payrollSettings as $paramName => $paramValue) {
+                if (!$db->table('settings')->where('param_name', $paramName)->exists()) {
+                    $db->table('settings')->insert([
+                        'param_name' => $paramName,
+                        'param_value' => $paramValue,
+                        'description' => 'Automatic payroll statutory calculation setting',
+                        'updated_on' => $now,
+                        'updated_by' => $adminUserId,
+                    ]);
                 }
             }
         }

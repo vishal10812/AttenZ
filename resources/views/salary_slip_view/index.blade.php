@@ -2,32 +2,48 @@
 
 @section('title', 'Salary Slip')
 
+@push('styles')
+    <style>
+        .ssv-wrap { max-width: 1460px; margin: 0 auto; }
+        .ssv-hero {
+            position: relative; overflow: hidden; border-radius: 20px;
+            background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 54%, #2563eb 100%);
+            border: 1px solid rgba(147, 197, 253, 0.22);
+            padding: 24px 28px; color: #ffffff;
+            box-shadow: 0 14px 32px rgba(30, 58, 138, 0.2); margin-bottom: 18px;
+        }
+        .ssv-card {
+            border-radius: 18px !important; border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.04) !important; overflow: hidden;
+        }
+    </style>
+@endpush
+
 @section('content')
 
-    <div class="container-fluid">
+    <div class="container-fluid ssv-wrap py-2">
 
-        {{-- =========================================================
-            Header
-        ========================================================== --}}
-        <div class="d-flex justify-content-between align-items-center mb-3">
-
-            <div>
-                <h4 class="mb-0">
-                    Salary Slip
-                </h4>
-
-                <small class="text-muted">
-                    View Salary Slip
-                </small>
+        {{-- Executive Hero Banner --}}
+        <div class="ssv-hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2"
+                        style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); font-size: 12px; font-weight: 600;">
+                        <i class="fa-solid fa-file-invoice-dollar"></i> Monthly Payslip
+                    </span>
+                    <h3 class="mb-1 fw-bold text-white">Salary Slip</h3>
+                    <p class="mb-0" style="color: rgba(226, 232, 240, 0.85); font-size: 13.5px;">
+                        View and download itemized monthly salary slips with earnings, deductions &amp; net pay
+                    </p>
+                </div>
             </div>
-
         </div>
 
 
         {{-- =========================================================
             Filter
         ========================================================== --}}
-        <div class="card mb-4">
+        <div class="card ssv-card mb-4">
 
             <div class="card-body">
 
@@ -189,17 +205,22 @@
 
                 if (
                     $payrollRun->payrollPeriod &&
-                    $payrollRun->payrollPeriod->period_start &&
-                    $payrollRun->payrollPeriod->period_end
+                    $payrollRun->payrollPeriod->payroll_month &&
+                    $payrollRun->payrollPeriod->payroll_year
                 ) {
-                    $payPeriod =
-                        \Carbon\Carbon::parse($payrollRun->payrollPeriod->period_start)->format('d M Y') .
-                        ' - ' .
-                        \Carbon\Carbon::parse($payrollRun->payrollPeriod->period_end)->format('d M Y');
+                    $periodStart = \Carbon\Carbon::create(
+                        (int) $payrollRun->payrollPeriod->payroll_year,
+                        (int) $payrollRun->payrollPeriod->payroll_month,
+                        1,
+                    )->startOfDay();
+
+                    $periodEnd = $periodStart->copy()->endOfMonth();
+
+                    $payPeriod = $periodStart->format('d M Y') . ' - ' . $periodEnd->format('d M Y');
                 } else {
                     $periodStart = \Carbon\Carbon::create()->month((int) $month)->year((int) $year)->startOfMonth();
 
-                    $periodEnd = \Carbon\Carbon::create()->month((int) $month)->year((int) $year)->endOfMonth();
+                    $periodEnd = $periodStart->copy()->endOfMonth();
 
                     $payPeriod = $periodStart->format('d M Y') . ' - ' . $periodEnd->format('d M Y');
                 }
@@ -226,23 +247,23 @@
                 |--------------------------------------------------------------------------
                 */
 
-                $basicSalaryComponent = $earnings->firstWhere('component_name', 'Basic Salary');
+                $basicSalaryComponent = $earnings->first(function ($row) {
+                    $name = strtolower(trim($row->component->component_name ?? ''));
+                    return in_array($name, ['basic', 'basic salary'], true);
+                });
 
                 $basicSalary = $basicSalaryComponent?->amount ?? 0;
 
-                $hraComponent = $earnings->firstWhere('component_name', 'HRA');
+                $hraComponent = $earnings->first(function ($row) {
+                    return strtolower(trim($row->component->component_name ?? '')) === 'hra';
+                });
 
                 $hra = $hraComponent?->amount ?? 0;
 
-                /*
-                |--------------------------------------------------------------------------
-                | Other Allowances
-                |--------------------------------------------------------------------------
-                */
-
                 $otherAllowances = $earnings
-                    ->filter(function ($component) {
-                        return !in_array(strtolower(trim($component->component_name)), ['basic salary', 'hra'], true);
+                    ->filter(function ($row) {
+                        $name = strtolower(trim($row->component->component_name ?? ''));
+                        return !in_array($name, ['basic', 'basic salary', 'hra'], true);
                     })
                     ->sum('amount');
 
@@ -252,17 +273,30 @@
                 |--------------------------------------------------------------------------
                 */
 
-                $pfComponent = $deductions->firstWhere('component_name', 'PF');
+                $pfComponent = $deductions->first(function ($row) {
+                    $name = strtolower(trim($row->component->component_name ?? ''));
+                    return in_array($name, ['pf', 'epf'], true);
+                });
 
                 $pf = $pfComponent?->amount ?? 0;
 
-                $esiComponent = $deductions->firstWhere('component_name', 'ESI');
+                $esiComponent = $deductions->first(function ($row) {
+                    return strtolower(trim($row->component->component_name ?? '')) === 'esi';
+                });
 
                 $esi = $esiComponent?->amount ?? 0;
 
-                $professionalTaxComponent = $deductions->firstWhere('component_name', 'Professional Tax');
+                $professionalTaxComponent = $deductions->first(function ($row) {
+                    return strtolower(trim($row->component->component_name ?? '')) === 'professional tax';
+                });
 
                 $professionalTax = $professionalTaxComponent?->amount ?? 0;
+
+                $tdsComponent = $deductions->first(function ($row) {
+                    return strtolower(trim($row->component->component_name ?? '')) === 'tds';
+                });
+
+                $tds = $tdsComponent?->amount ?? 0;
 
                 /*
                 |--------------------------------------------------------------------------
@@ -270,70 +304,15 @@
                 |--------------------------------------------------------------------------
                 */
 
-                $templateHtml = $selectedTemplate?->html_content ?? '';
-
-                /*
-                |--------------------------------------------------------------------------
-                | Placeholder Values
-                |--------------------------------------------------------------------------
-                |
-                | Main salary totals PayrollRun se aa rahe hain.
-                |
-                */
-
-                $replacements = [
-                    'employee_name' => $employee?->name ?? '-',
-
-                    'employee_id' => $payrollRun->employee_id ?? '-',
-
-                    'department' => $department,
-
-                    'designation' => $designation,
-
-                    'pay_period' => $payPeriod,
-
-                    'payment_date' => $paymentDate,
-
-                    'working_days' => number_format((float) $payrollRun->working_days, 2),
-
-                    'present_days' => number_format((float) $payrollRun->present_days, 2),
-
-                    'paid_days' => number_format((float) $payrollRun->paid_days, 2),
-
-                    'lop_days' => number_format((float) $payrollRun->lop_days, 2),
-
-                    'basic_salary' => number_format((float) $basicSalary, 2),
-
-                    'hra' => number_format((float) $hra, 2),
-
-                    'other_allowances' => number_format((float) $otherAllowances, 2),
-
-                    'gross_salary' => number_format((float) $payrollRun->gross_earnings, 2),
-
-                    'pf' => number_format((float) $pf, 2),
-
-                    'esi' => number_format((float) $esi, 2),
-
-                    'professional_tax' => number_format((float) $professionalTax, 2),
-
-                    'total_deductions' => number_format((float) $payrollRun->total_deductions, 2),
-
-                    'net_salary' => number_format((float) $payrollRun->net_salary, 2),
-                ];
-
-                /*
-                |--------------------------------------------------------------------------
-                | Replace {{ placeholders }}
-                |--------------------------------------------------------------------------
-                */
-
-                foreach ($replacements as $key => $value) {
-                    $templateHtml = preg_replace(
-                        '/\{\{\s*' . preg_quote($key, '/') . '\s*\}\}/',
-                        e($value),
-                        $templateHtml,
-                    );
-                }
+                $templateHtml = $selectedTemplate
+                    ? app(\App\Http\Controllers\SalarySlipController::class)->renderTemplateHtml(
+                        $selectedTemplate->html_content,
+                        $payrollRun,
+                        $earnings,
+                        $deductions,
+                        $employerContributions
+                    )
+                    : '';
             @endphp
 
 
@@ -427,6 +406,33 @@
                         </div>
                     @endif
 
+                    {{-- Informational CTC & Employer Contributions Breakdown --}}
+                    <div class="card border mt-4">
+                        <div class="card-header bg-light">
+                            <strong>Employer Contributions & CTC Summary (Informational — Not Deducted from Take-Home)</strong>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <small class="text-muted d-block">Monthly CTC</small>
+                                    <strong>₹{{ number_format((float) ($payrollRun->ctc_monthly ?? 0), 2) }}</strong>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted d-block">Employer EPF</small>
+                                    <strong>₹{{ number_format((float) ($payrollRun->employer_epf ?? 0), 2) }}</strong>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted d-block">Employer ESI</small>
+                                    <strong>₹{{ number_format((float) ($payrollRun->employer_esi ?? 0), 2) }}</strong>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted d-block">Total Employer Cost</small>
+                                    <strong>₹{{ number_format((float) ($payrollRun->employer_contributions_total ?? 0), 2) }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
 
             </div>
@@ -465,8 +471,7 @@
         Salary Template CSS
     ============================================================== --}}
     {{-- Select2 CSS for searchable employee dropdown --}}
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css"
-          rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
 
     <style>
         .salary-template-wrapper {
@@ -518,12 +523,12 @@
 
     {{-- Load jQuery only if the main layout has not already loaded it, then load Select2. --}}
     <script>
-        (function () {
+        (function() {
             function loadScript(src, callback) {
                 var script = document.createElement('script');
                 script.src = src;
                 script.onload = callback;
-                script.onerror = function () {
+                script.onerror = function() {
                     console.error('Could not load script:', src);
                 };
                 document.head.appendChild(script);
@@ -554,7 +559,8 @@
                 if ($.fn.select2) {
                     initialiseSelect2();
                 } else {
-                    loadScript('https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js', initialiseSelect2);
+                    loadScript('https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js',
+                        initialiseSelect2);
                 }
             }
 

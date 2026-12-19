@@ -14,6 +14,9 @@ class SalaryStructureComponent extends Model
     protected $fillable = [
         'salary_structure_id',
         'component_id',
+        'calculation_type',
+        'percentage_of',
+        'percentage_value',
         'amount',
         'display_order',
         'is_active',
@@ -22,6 +25,7 @@ class SalaryStructureComponent extends Model
     ];
 
     protected $casts = [
+        'percentage_value' => 'decimal:4',
         'amount' => 'decimal:2',
         'display_order' => 'integer',
         'is_active' => 'boolean',

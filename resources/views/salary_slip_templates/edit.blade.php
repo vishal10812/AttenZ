@@ -2,30 +2,46 @@
 
 @section('title', 'Edit Salary Slip Template')
 
+@push('styles')
+    <style>
+        .sst-form-hero {
+            position: relative; overflow: hidden; border-radius: 20px;
+            background: linear-gradient(125deg, #0b162c 0%, #1e3a8a 54%, #2563eb 100%);
+            border: 1px solid rgba(147, 197, 253, 0.22);
+            padding: 22px 26px; color: #ffffff;
+            box-shadow: 0 14px 32px rgba(30, 58, 138, 0.2); margin-bottom: 18px;
+        }
+    </style>
+@endpush
+
 @section('content')
 
-    <div class="container-fluid">
+    <div class="container-fluid py-2" style="max-width: 1180px;">
 
-        {{-- Header --}}
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        {{-- Hero Header --}}
+        <div class="sst-form-hero">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2"
+                        style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); font-size: 12px; font-weight: 600;">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit Payslip Template
+                    </span>
+                    <h4 class="mb-1 fw-bold text-white">Edit Salary Slip Template</h4>
+                    <p class="mb-0" style="color: rgba(226, 232, 240, 0.85); font-size: 13px;">
+                        Update salary slip template layout and default settings
+                    </p>
+                </div>
 
-            <div>
-                <h4 class="mb-0">Edit Salary Slip Template</h4>
-                <small class="text-muted">
-                    Update salary slip template
-                </small>
+                <a href="{{ route('salary-slip-templates.index') }}"
+                    class="btn btn-light fw-semibold px-3 py-2 rounded-3 text-primary shadow-sm">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
             </div>
-
-            <a href="{{ route('salary-slip-templates.index') }}" class="btn btn-secondary">
-                <i class="fa fa-arrow-left"></i>
-                Back
-            </a>
-
         </div>
 
 
         {{-- Form --}}
-        <div class="card">
+        <div class="card rounded-4 border shadow-sm overflow-hidden">
 
             <div class="card-body">
 

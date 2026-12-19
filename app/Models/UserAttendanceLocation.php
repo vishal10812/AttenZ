@@ -14,6 +14,7 @@ class UserAttendanceLocation extends Model
         'status',
         'created_by',
         'updated_by',
+        'shift_schedule_id',
     ];
 
     public function user()
@@ -34,5 +35,10 @@ class UserAttendanceLocation extends Model
     public function updater()
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function shiftSchedule()
+    {
+        return $this->belongsTo(ShiftSchedule::class, 'shift_schedule_id');
     }
 }

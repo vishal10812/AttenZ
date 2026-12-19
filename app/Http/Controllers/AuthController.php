@@ -13,7 +13,7 @@ use App\Services\TenantService;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
-{ 
+{
     protected $tenantService;
 
     public function __construct(TenantService $tenantService)
@@ -21,9 +21,9 @@ class AuthController extends Controller
         $this->tenantService = $tenantService;
     }
 
-   
-    
-    
+
+
+
     //  public function login($customer_code = null)
     // {
     //     // URL me code nahi hai → default uni
@@ -42,8 +42,8 @@ class AuthController extends Controller
     //         'customerCode' => $customerCode,
     //     ]);
     // }
-    
-     public function login($customer_code = null)
+
+    public function login($customer_code = null)
     {
         $customerCode = strtolower(trim($customer_code ?? 'uni'));
 
@@ -54,37 +54,8 @@ class AuthController extends Controller
     }
 
 
-    // public function verifyClientCode(Request $request)
-    // {
-    //     $request->validate([
-    //         'client_code' => 'required|string',
-    //     ]);
 
-    //     $customerCode = $request->client_code;
 
-    //     $token = $this->tenantService->getAccessToken($customerCode);
-
-    //     $tenant = $this->tenantService->getTenantConfig(
-    //         $customerCode,
-    //         $token
-    //     );
-
-    //     if (!$tenant) {
-    //         return back()
-    //             ->withInput()
-    //             ->withErrors([
-    //                 'client_code' => 'Invalid Client Code.',
-    //             ]);
-    //     }
-
-    //     session([
-    //         'client_code' => $customerCode,
-    //         'tenant_config' => $tenant,
-    //     ]);
-
-    //     return redirect()->route('login.form');
-    // }
-    
     public function verifyClientCode(Request $request)
     {
         $request->validate([
@@ -119,9 +90,61 @@ class AuthController extends Controller
             'customer_code' => $customerCode,
         ]);
     }
-    
-    
-    
+
+
+
+    // public function verifyClientCodeAjax(Request $request)
+    // {
+    //     $validator = Validator::make($request->all(), [
+    //         'client_code' => 'required|string|max:100',
+    //     ]);
+
+    //     if ($validator->fails()) {
+    //         return response()->json([
+    //             'valid' => false,
+    //             'message' => 'Please enter a valid client code.',
+    //         ], 422);
+    //     }
+
+    //     $customerCode = strtolower(trim($request->client_code));
+
+    //     try {
+    //         $token = $this->tenantService->getAccessToken($customerCode);
+
+    //         $tenant = $this->tenantService->getTenantConfig(
+    //             $customerCode,
+    //             $token
+    //         );
+
+    //         if (empty($tenant['system_config']['db_name'])) {
+    //             return response()->json([
+    //                 'valid' => false,
+    //                 'message' => 'Invalid client configuration.',
+    //             ], 422);
+    //         }
+
+    //         session([
+    //             'client_code' => $customerCode,
+    //             'tenant_config' => $tenant,
+    //         ]);
+
+    //         return response()->json([
+    //             'valid' => true,
+    //             'message' => 'Client code verified successfully.',
+    //         ]);
+    //     } catch (\Throwable $e) {
+    //         report($e);
+
+    //         session()->forget(['client_code', 'tenant_config']);
+
+    //         return response()->json([
+    //             'valid' => false,
+    //             'message' => 'Invalid client code. Please try again.',
+    //         ], 422);
+    //     }
+    // }
+
+
     public function verifyClientCodeAjax(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -162,6 +185,14 @@ class AuthController extends Controller
                 'message' => 'Client code verified successfully.',
             ]);
         } catch (\Throwable $e) {
+
+            logger()->error('Client Code Verification Failed', [
+                'client_code' => $customerCode,
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
             report($e);
 
             session()->forget(['client_code', 'tenant_config']);
@@ -173,9 +204,8 @@ class AuthController extends Controller
         }
     }
 
-  
-    
-     public function showLogin($customer_code)
+
+    public function showLogin($customer_code)
     {
         $sessionClientCode = session('client_code');
 
@@ -209,142 +239,8 @@ class AuthController extends Controller
         ]);
     }
 
-    // BASIC LOGIN
-    // public function authenticate(Request $request)
-    // {
-    //     $request->validate([
-    //         'email'    => 'required|email',
-    //         'password' => 'required',
-    //     ]);
 
-    //     $tenant = session('tenant_config');
-
-    //     if (!$tenant) {
-    //         return redirect()->route('login')->withErrors([
-    //             'client_code' => 'Tenant configuration not found.',
-    //         ]);
-    //     }
-
-    //     // Configure tenant connection
-    //     $this->tenantService->configureTenant($tenant);
-
-    //     $user = User::where('email', $request->email)->first();
-
-    //     if (!$user) {
-    //         return back()
-    //             ->withInput($request->only('email'))
-    //             ->withErrors([
-    //                 'email' => 'User not found.',
-    //             ]);
-    //     }
-
-    //     if (!Hash::check($request->password, $user->password)) {
-    //         return back()
-    //             ->withInput($request->only('email'))
-    //             ->withErrors([
-    //                 'password' => 'Invalid password.',
-    //             ]);
-    //     }
-
-    //     // $remember = $request->boolean('remember');
-
-    //     Auth::login($user);
-
-    //     $request->session()->regenerate();
-
-    //     return redirect()->route('dashboard.index');
-    // }
-    
-    //   public function authenticate(Request $request)
-    // {
-    //     $request->validate([
-    //         'email'    => 'required|email',
-    //         'password' => 'required',
-    //     ]);
-
-    //     $tenant = session('tenant_config');
-
-    //     if (!$tenant) {
-    //         return redirect()->route('login')
-    //             ->withErrors([
-    //                 'client_code' => 'Please enter Client Code first.',
-    //             ]);
-    //     }
-
-    //     // Configure tenant before checking user
-    //     $this->tenantService->configureTenant($tenant);
-
-    //     $user = User::where('email', $request->email)->first();
-
-    //     if (!$user) {
-    //         return back()
-    //             ->withInput($request->only('email'))
-    //             ->withErrors([
-    //                 'email' => 'User not found.',
-    //             ]);
-    //     }
-
-    //     if (!Hash::check($request->password, $user->password)) {
-    //         return back()
-    //             ->withInput($request->only('email'))
-    //             ->withErrors([
-    //                 'password' => 'Invalid password.',
-    //             ]);
-    //     }
-
-    //     Auth::login($user);
-
-    //     $request->session()->regenerate();
-
-    //     return redirect()->route('dashboard.index');
-    // }
-    
-    //  public function authenticate(Request $request)
-    // {
-    //     $request->validate([
-    //         'email'    => 'required|email',
-    //         'password' => 'required',
-    //     ]);
-
-    //     $tenant = session('tenant_config');
-
-    //     if (!$tenant) {
-    //         return redirect()->route('login')
-    //             ->withErrors([
-    //                 'client_code' => 'Please enter Client Code first.',
-    //             ]);
-    //     }
-
-    //     // Configure tenant before checking user
-    //     $this->tenantService->configureTenant($tenant);
-
-    //     $user = User::where('email', $request->email)->first();
-
-    //     if (!$user) {
-    //         return back()
-    //             ->withInput($request->only('email'))
-    //             ->withErrors([
-    //                 'email' => 'User not found.',
-    //             ]);
-    //     }
-
-    //     if (!Hash::check($request->password, $user->password)) {
-    //         return back()
-    //             ->withInput($request->only('email'))
-    //             ->withErrors([
-    //                 'password' => 'Invalid password.',
-    //             ]);
-    //     }
-
-    //     Auth::login($user);
-
-    //     $request->session()->regenerate();
-
-    //     return redirect()->route('dashboard.index');
-    // }
-    
-    
-     public function authenticate(Request $request)
+    public function authenticate(Request $request)
     {
         $request->validate([
             'email'    => 'required|email',
@@ -410,7 +306,7 @@ class AuthController extends Controller
                 ]);
         }
     }
-    
+
 
     // ✅ REDIRECT TO MICROSOFT
     public function redirectToMicrosoft()

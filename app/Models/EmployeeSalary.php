@@ -18,13 +18,21 @@ class EmployeeSalary extends Model
         'ctc_monthly',
         'ctc_annual',
         'gross_salary',
+        'employer_epf',
+        'employer_esi',
+        'employer_contributions_total',
+        'total_deductions',
+        'net_take_home',
         'component_name',
         'amount',
         'pf_applicable',
         'esi_applicable',
         'pt_applicable',
+        'pt_state',
         'tds_applicable',
+        'tax_regime',
         'status',
+        'ctc_reconciled',
         'created_by',
         'updated_by',
     ];
@@ -35,13 +43,27 @@ class EmployeeSalary extends Model
         'ctc_monthly' => 'decimal:2',
         'ctc_annual' => 'decimal:2',
         'gross_salary' => 'decimal:2',
+        'employer_epf' => 'decimal:2',
+        'employer_esi' => 'decimal:2',
+        'employer_contributions_total' => 'decimal:2',
+        'total_deductions' => 'decimal:2',
+        'net_take_home' => 'decimal:2',
         'amount' => 'decimal:2',
 
         'pf_applicable' => 'boolean',
         'esi_applicable' => 'boolean',
         'pt_applicable' => 'boolean',
         'tds_applicable' => 'boolean',
+        'ctc_reconciled' => 'boolean',
     ];
+
+    public function components()
+    {
+        return $this->hasMany(
+            EmployeeSalaryComponent::class,
+            'employee_salary_id'
+        );
+    }
 
     /*
     |--------------------------------------------------------------------------

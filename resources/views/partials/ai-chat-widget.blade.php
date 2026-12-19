@@ -39,8 +39,8 @@
         ========================================================= */
 
         .attenz-ai-button {
-            width: 62px;
-            height: 62px;
+            width: 58px;
+            height: 58px;
             border: 0;
             border-radius: 50%;
             cursor: pointer;
@@ -52,12 +52,13 @@
             color: #ffffff;
 
             background: linear-gradient(135deg,
-                    var(--ai-primary),
-                    #7c3aed);
+                    #0f172a 0%,
+                    #1e3a8a 55%,
+                    #2563eb 100%);
 
             box-shadow:
-                0 10px 30px rgba(37, 99, 235, 0.30),
-                0 4px 10px rgba(0, 0, 0, 0.12);
+                0 12px 30px rgba(30, 58, 138, 0.35),
+                0 4px 10px rgba(0, 0, 0, 0.14);
 
             transition:
                 transform 0.25s ease,
@@ -154,11 +155,26 @@
             justify-content: space-between;
 
             background: linear-gradient(135deg,
-                    #2563eb 0%,
-                    #4f46e5 55%,
-                    #7c3aed 100%);
+                    #0b162c 0%,
+                    #1e3a8a 58%,
+                    #2563eb 100%);
 
             color: #ffffff;
+        }
+
+        .attenz-ai-role-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            color: #e0f2fe;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            margin-left: 6px;
+            vertical-align: middle;
         }
 
         .attenz-ai-header-left {
@@ -724,8 +740,125 @@
         .attenz-ai-button.pulse {
             animation: attzButtonPulse 2.5s infinite;
         }
+
+        /* =========================================================
+           GLOBAL DARK THEME SUPPORT FOR AI WIDGET
+        ========================================================= */
+        body.dashboard-dark #attenz-ai-widget {
+            --ai-bg: #0f172a;
+            --ai-text: #f1f5f9;
+            --ai-muted: #94a3b8;
+            --ai-border: rgba(148, 163, 184, 0.2);
+            --ai-ai-bg: #1e293b;
+        }
+
+        body.dashboard-dark .attenz-ai-window {
+            background: #0f172a;
+            border-color: rgba(148, 163, 184, 0.22);
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55);
+        }
+
+        body.dashboard-dark .attenz-ai-messages {
+            background: #0b1324;
+        }
+
+        body.dashboard-dark .attenz-ai-welcome h4,
+        body.dashboard-dark .attenz-ai-message-row.ai .attenz-ai-message {
+            color: #f1f5f9;
+        }
+
+        body.dashboard-dark .attenz-ai-welcome p,
+        body.dashboard-dark .attenz-ai-footer-note {
+            color: #94a3b8;
+        }
+
+        body.dashboard-dark .attenz-ai-quick-btn {
+            background: #1e293b;
+            border-color: rgba(148, 163, 184, 0.25);
+            color: #e2e8f0;
+        }
+
+        body.dashboard-dark .attenz-ai-quick-btn:hover {
+            background: rgba(37, 99, 235, 0.25);
+            border-color: #60a5fa;
+            color: #ffffff;
+        }
+
+        body.dashboard-dark .attenz-ai-footer {
+            background: #0f172a;
+            border-top-color: rgba(148, 163, 184, 0.18);
+        }
+
+        body.dashboard-dark .attenz-ai-input {
+            background: #1e293b;
+            border-color: rgba(148, 163, 184, 0.25);
+            color: #f1f5f9;
+        }
     </style>
 
+
+    @php
+        $aiUser = auth()->user();
+        $aiRawRoles = $aiUser->roles ?? [];
+        if (is_string($aiRawRoles)) {
+            $decodedRoles = json_decode($aiRawRoles, true);
+            $aiRawRoles = json_last_error() === JSON_ERROR_NONE ? $decodedRoles : [$aiRawRoles];
+        }
+        $aiRoles = collect(is_array($aiRawRoles) ? $aiRawRoles : [])
+            ->map(fn ($r) => strtolower(trim(is_array($r) ? ($r['name'] ?? ($r['role'] ?? '')) : (string) $r)))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $aiPrimaryRole = $aiRoles->first() ?? 'employee';
+        $aiRoleLabel = $aiRoles->isNotEmpty()
+            ? $aiRoles->map(fn ($r) => ucwords($r))->take(2)->implode(', ')
+            : 'Employee';
+
+        if ($aiRoles->contains('admin')) {
+            $aiQuickPrompts = [
+                ['label' => 'Admin capabilities', 'msg' => 'What modules and admin controls can I manage in AttenZ as Admin?'],
+                ['label' => 'Attendance settings', 'msg' => 'How do I configure Attendance Settings and User Attendance Settings?'],
+                ['label' => 'Timesheet reports', 'msg' => 'How can I view and export Timesheet Summary and Status Reports?'],
+            ];
+            $aiWelcomeText = 'Ask about system settings, approvals, payroll, timesheet reports, user management, or HR workflows.';
+        } elseif ($aiRoles->contains('it admin')) {
+            $aiQuickPrompts = [
+                ['label' => 'Face & device approvals', 'msg' => 'How do I review and approve pending Face Recognition and Mobile Device requests?'],
+                ['label' => 'Biometric & devices', 'msg' => 'How do I manage biometric devices and technical configurations?'],
+                ['label' => 'API & access setup', 'msg' => 'What technical and access management features are available for IT Admin?'],
+            ];
+            $aiWelcomeText = 'Ask about device approvals, face recognition requests, biometric setup, permissions, or APIs.';
+        } elseif ($aiRoles->contains('hr')) {
+            $aiQuickPrompts = [
+                ['label' => 'HR & onboarding', 'msg' => 'How do I manage employee onboarding, HR Corner, and policies?'],
+                ['label' => 'Leave & attendance', 'msg' => 'How do I review attendance workflows, leave requests, and violations?'],
+                ['label' => 'Payroll & reports', 'msg' => 'How do I check payroll settings and timesheet reports as HR?'],
+            ];
+            $aiWelcomeText = 'Ask about onboarding, HR Corner, policies, attendance, leave workflows, or employee records.';
+        } elseif ($aiRoles->contains('manager')) {
+            $aiQuickPrompts = [
+                ['label' => 'Team approvals', 'msg' => 'How do I approve team Leave, WFH, On Duty, and Comp Off requests?'],
+                ['label' => 'Team timesheets', 'msg' => 'How do I review and approve my team weekly timesheets?'],
+                ['label' => 'Team attendance', 'msg' => 'How can I track my team attendance and reports?'],
+            ];
+            $aiWelcomeText = 'Ask about team approvals, weekly timesheets, team attendance, leave, WFH, and Comp Off.';
+        } elseif ($aiRoles->contains('accounts')) {
+            $aiQuickPrompts = [
+                ['label' => 'Payroll & salary', 'msg' => 'How do I manage employee salary structures and payroll settings?'],
+                ['label' => 'Expenses & advances', 'msg' => 'How do I review and approve employee expense and advance requests?'],
+                ['label' => 'Accounts workflows', 'msg' => 'What financial workflows can I access as Accounts?'],
+            ];
+            $aiWelcomeText = 'Ask about payroll, salary structures, TDS/deductions, expenses, advances, and accounts workflows.';
+        } else {
+            $aiQuickPrompts = [
+                ['label' => 'Submit timesheet', 'msg' => 'How do I create and submit my weekly timesheet?'],
+                ['label' => 'Apply Leave / WFH', 'msg' => 'How do I apply for Leave, WFH, On Duty, or Comp Off?'],
+                ['label' => 'My attendance & profile', 'msg' => 'How can I check my attendance logs, notifications, and profile?'],
+            ];
+            $aiWelcomeText = 'Ask about your attendance, weekly timesheets, leave, WFH, Comp Off, or notifications.';
+        }
+    @endphp
 
     <div id="attenz-ai-widget">
 
@@ -757,11 +890,12 @@
 
                         <h3 class="attenz-ai-title">
                             AttenZ AI
+                            <span class="attenz-ai-role-badge">{{ $aiRoleLabel }}</span>
                         </h3>
 
                         <div class="attenz-ai-status">
                             <span class="attenz-ai-status-dot"></span>
-                            <span>Online · AI Assistant</span>
+                            <span>Online · Role-Aware Assistant</span>
                         </div>
 
                     </div>
@@ -825,31 +959,24 @@
                     </div>
 
                     <h4>
-                        How can I help you?
+                        How can I help you{{ $aiUser ? ', ' . explode(' ', trim($aiUser->name))[0] : '' }}?
                     </h4>
 
                     <p>
-                        Ask me about AttenZ, attendance, leave,
-                        requests, HR workflows, or other available features.
+                        {{ $aiWelcomeText }}
                     </p>
 
                 </div>
 
 
-                {{-- Quick Questions --}}
+                {{-- Quick Questions (Role-Wise) --}}
                 <div class="attenz-ai-quick" id="attenzAiQuick">
 
-                    <button type="button" class="attenz-ai-quick-btn" data-message="What can you help me with?">
-                        What can you help me with?
-                    </button>
-
-                    <button type="button" class="attenz-ai-quick-btn" data-message="Explain my available features.">
-                        My available features
-                    </button>
-
-                    <button type="button" class="attenz-ai-quick-btn" data-message="How does AttenZ work?">
-                        How does AttenZ work?
-                    </button>
+                    @foreach ($aiQuickPrompts as $qp)
+                        <button type="button" class="attenz-ai-quick-btn" data-message="{{ $qp['msg'] }}">
+                            {{ $qp['label'] }}
+                        </button>
+                    @endforeach
 
                 </div>
 
