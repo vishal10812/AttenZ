@@ -1,78 +1,60 @@
 <div align="center">
+  <img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:312E81,100:06B6D4&height=180&section=header&text=AttenZ%20Platform&fontSize=38&fontColor=FFFFFF&animation=fadeIn&fontAlignY=38&desc=Attendance%2C%20Timesheet%20%26%20Expense%20Management%20System&descAlignY=62&descSize=15" alt="AttenZ Header" />
+</div>
 
-# AttenZ — Attendance, Timesheet & Expense Management System
+<div align="center">
 
-A full-featured **Laravel 12** enterprise workforce management platform for **Attendance Tracking**, **Timesheets**, **Expense Approvals**, **Email Notifications**, **Firebase Push Alerts**, and **REST APIs**.
-
-[![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-[![PHP](https://img.shields.io/badge/PHP-8.2+-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net/)
-[![Sanctum](https://img.shields.io/badge/Auth-Laravel%20Sanctum-0EA5E9?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com/docs/sanctum)
-[![OpenAPI](https://img.shields.io/badge/API%20Docs-Scramble-10B981?style=for-the-badge)](https://scramble.dedoc.co/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3.x-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Laravel](https://img.shields.io/badge/Laravel-12.x-6366F1?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.2+-0F172A?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net/)
+[![Sanctum](https://img.shields.io/badge/Auth-Laravel%20Sanctum-06B6D4?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com/docs/sanctum)
+[![OpenAPI](https://img.shields.io/badge/API%20Docs-Scramble-1E293B?style=for-the-badge)](https://scramble.dedoc.co/)
 
 </div>
 
 ---
 
-## Key Features
+## Overview
 
-- **Attendance Management**
-  - Daily check-in / check-out tracking & scheduled attendance reminders (`AttendanceReminder` console command)
-  - Email-based attendance approval workflows
-- **Timesheet Tracking**
-  - Employee timesheet submissions, manager notifications, and approval tracking
-- **Expense Management**
-  - Expense submission, templated email notifications, and one-click email approval support
-- **Reports & Exports**
-  - PDF report generation with **DomPDF** (`barryvdh/laravel-dompdf`)
-  - Excel / CSV exports with **Maatwebsite Excel** (`maatwebsite/excel`)
-- **Notifications & Integrations**
-  - Push notifications via **Firebase** (`kreait/firebase-php`)
-  - **Microsoft Graph** integration (`microsoft/microsoft-graph`)
-- **REST API & Interactive Docs**
-  - Token-based authentication using **Laravel Sanctum**
-  - Auto-generated OpenAPI documentation via **Dedoc Scramble**
+**AttenZ** is an enterprise workforce management platform built with **Laravel 12**, **Tailwind CSS**, and **Laravel Sanctum**. It streamlines daily attendance tracking, timesheet submissions, expense approvals, automated email workflows, push notifications, and PDF/Excel reporting.
+
+---
+
+## Core Modules
+
+| Module | Capabilities |
+| :--- | :--- |
+| **Attendance** | Daily check-in/check-out tracking, scheduled reminders (`AttendanceReminder`), email approval flows |
+| **Timesheets** | Employee timesheet submission, manager email notifications, approval tracking |
+| **Expenses** | Expense claim submission, templated email alerts, one-click email approval |
+| **Reports & Exports** | PDF generation via **DomPDF** & spreadsheet exports via **Maatwebsite Excel** |
+| **Notifications & Sync** | Push alerts via **Firebase** (`kreait/firebase-php`) & **Microsoft Graph** integration |
+| **REST API & Docs** | Token auth via **Laravel Sanctum** & auto-generated OpenAPI docs via **Scramble** (`/docs/api`) |
 
 ---
 
 ## Tech Stack
 
-- **Backend:** PHP 8.2+, Laravel 12, Laravel Sanctum
-- **Frontend:** Blade Templates, Tailwind CSS, Vite
-- **Integrations:** Firebase Cloud Messaging, Microsoft Graph API, DomPDF, Maatwebsite Excel
-- **API Documentation:** Dedoc Scramble (`/docs/api`)
-- **Database:** MySQL / SQLite
+<p>
+  <img src="https://skillicons.dev/icons?i=php,laravel,tailwind,mysql,js,git&theme=dark" alt="Tech Stack" />
+</p>
 
 ---
 
 ## Local Setup
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/vishal10812/AttenZ.git
 cd AttenZ
-
-# 2. Install PHP & frontend dependencies
 composer install
 npm install
-
-# 3. Configure environment
 cp .env.example .env
 php artisan key:generate
-
-# 4. Run database migrations & seeders
 php artisan migrate --seed
-
-# 5. Link storage
 php artisan storage:link
-
-# 6. Start the development server
 composer run dev
 ```
 
----
-
-## Running Tests
+### Run Tests
 
 ```bash
 php artisan test
@@ -84,6 +66,6 @@ php artisan test
 
 **Vishal Kumar Pandey** — *Software Developer*
 
-- Portfolio: [vishalkumarpandey.vercel.app](https://vishalkumarpandey.vercel.app/)
-- LinkedIn: [linkedin.com/in/vishal-kumar-pandey-081640261](https://linkedin.com/in/vishal-kumar-pandey-081640261)
-- GitHub: [@vishal10812](https://github.com/vishal10812)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-06B6D4?style=flat-square&logo=vercel&logoColor=white)](https://vishalkumarpandey.vercel.app/)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-6366F1?style=flat-square&logo=linkedin&logoColor=white)](https://linkedin.com/in/vishal-kumar-pandey-081640261)
+[![GitHub](https://img.shields.io/badge/GitHub-vishal10812-0F172A?style=flat-square&logo=github&logoColor=white)](https://github.com/vishal10812)
